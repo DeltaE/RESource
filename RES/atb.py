@@ -8,45 +8,43 @@ print_level_base=2
 
 @dataclass
 class NREL_ATBProcessor:
-    """ 
-    NREL_ATBProcessor is a class from RESource module, designed to process the Annual Technology Baseline (ATB) data 
-    sourced from the National Renewable Energy Laboratory (NREL). This class provides methods 
-    to pull, process, and store cost data for various renewable energy technologies, including 
-    utility-scale photovoltaic (PV) systems, land-based wind turbines, and battery energy 
-    storage systems (BESS).
+    """Annual Technology Baseline (ATB) data processor for renewable energy cost analysis.
+    
+    This class processes NREL's Annual Technology Baseline data to extract and standardize
+    cost information for renewable energy technologies including utility-scale photovoltaic
+    (PV) systems, land-based wind turbines, and battery energy storage systems (BESS).
+    
+    The processor automatically downloads ATB data, applies technology-specific filters,
+    and exports cost data in standardized formats for downstream energy system modeling.
     
     Attributes:
-        config_file_path (Path): Path to the configuration file.
-        region_short_code (str): Short code for the region.
-        resource_type (str): Type of resource being processed.
-        atb_config (dict): Configuration dictionary containing paths and settings for ATB data.
-        atb_data_save_to (Path): Path to the directory where ATB data will be saved.
-        atb_parquet_source (str): Source URL or path for the ATB Parquet file.
-        atb_datafile (str): Name of the ATB data file.
-        atb_file_path (Path): Full path to the ATB data file.
-        datahandler (DataHandler): Instance of DataHandler for storing processed data.
+        config_file_path (Path): Path to the configuration file containing processing parameters.
+        region_short_code (str): Regional identifier for data organization and storage.
+        resource_type (str): Technology type being processed ('solar', 'wind', 'bess').
         
-    Methods:
-        __post_init__():
-            Initializes the processor by loading configurations, setting up paths, 
-            and creating necessary directories.
-        pull_data():
-            Pulls and processes the ATB data, extracting cost data for utility-scale PV, 
-            land-based wind, and BESS. Returns the processed data as a tuple.
-        _check_and_download_data():
-            Checks for the existence of the ATB data file locally and downloads it if 
-            necessary.
-        _process_solar_cost(atb_cost):
-            Filters and processes solar cost data from the ATB dataset based on specific 
-            criteria. Saves the processed data to a CSV file and stores it in the data handler.
-        _process_wind_cost(atb_cost):
-            Filters and processes land-based wind cost data from the ATB dataset based on 
-            specific criteria. Saves the processed data to a CSV file and stores it in the 
-            data handler.
-        _process_bess_cost(atb_cost):
-            Filters and processes battery energy storage system (BESS) cost data from the 
-            ATB dataset based on specific criteria. Saves the processed data to a CSV file 
-            and stores it in the data handler.
+    Generated Attributes:
+        atb_config (dict): ATB-specific configuration loaded from config file.
+        atb_data_save_to (Path): Local directory path for storing ATB data files.
+        atb_parquet_source (str): Source URL for downloading ATB parquet data.
+        atb_datafile (str): Filename of the ATB data parquet file.
+        atb_file_path (Path): Complete local path to the ATB data file.
+        res_data (DataHandler): Handler for storing processed data in HDF5 format.
+        utility_pv_cost (pd.DataFrame): Processed utility-scale PV cost data.
+        land_based_wind_cost (pd.DataFrame): Processed land-based wind cost data.
+        bess_cost (pd.DataFrame): Processed battery storage cost data.
+        
+    Example:
+        >>> processor = NREL_ATBProcessor(
+        ...     config_file_path=Path('config/config_CAN.yaml'),
+        ...     region_short_code='BC',
+        ...     resource_type='solar'
+        ... )
+        >>> pv_cost, wind_cost = processor.pull_data()
+        >>> print(f"PV CAPEX range: {pv_cost['value'].min():.2f} - {pv_cost['value'].max():.2f}")
+        
+    Note:
+        Requires internet connection for initial data download from NREL servers.
+        Processed data is cached locally to avoid repeated downloads.
     """
     
     # Input parameters
@@ -55,25 +53,23 @@ class NREL_ATBProcessor:
     resource_type: str = field(default='None')
     
     def __post_init__(self):
-        """
-        Post-initialization method for setting up ATB-related configurations and paths.
+        """Initialize ATB processor configuration and setup data handling infrastructure.
         
-        This method performs the following tasks:
-        - Creates an AttributesParser instance to handle configuration loading.
-        - Retrieves the ATB configuration using `get_atb_config`.
-        - Sets up paths for saving ATB data and accessing ATB parquet files.
-        - Ensures that the directory for the ATB data file exists, creating it if necessary.
-        - Initializes a `DataHandler` instance with the provided store.
+        Sets up the complete processing environment including configuration parsing,
+        data storage paths, and data handlers. Creates necessary directories and
+        establishes connections to the HDF5 data store.
         
-        Attributes initialized:
-        - attributes_parser: AttributesParser instance for configuration handling.
-        - atb_config: Configuration dictionary for ATB settings.
-        - atb_data_save_to: Path object representing the root directory for saving ATB data.
-        - atb_parquet_source: Path to the source parquet file as specified in the configuration.
-        - atb_datafile: Name of the ATB data parquet file as specified in the configuration.
-        - atb_file_path: Full path to the ATB data file.
-        - datahandler: Instance of `DataHandler` initialized with the provided store.
+        This method is automatically called after dataclass initialization and
+        configures all required attributes for ATB data processing.
         
+        Raises:
+            FileNotFoundError: If the configuration file cannot be found.
+            PermissionError: If unable to create required directories.
+            
+        Side Effects:
+            - Creates local directories for ATB data storage if they don't exist
+            - Initializes HDF5 data store connection
+            - Loads and validates configuration parameters
         """
         utils.print_update(level=print_level_base,message='NREL_ATBProcessor initiated...')
         
@@ -99,22 +95,36 @@ class NREL_ATBProcessor:
         self.res_data = DataHandler(self.store)
         
     def pull_data(self):
-        """
-        Pulls and processes the Annual Technology Baseline (ATB) data sourced from NREL.
+        """Retrieve and process NREL Annual Technology Baseline cost data for renewable technologies.
         
-        Jobs:
-            - Loads the config file, checks and downloads the required data file (from defined source url in config) if not already available.
-            - Reads the ATB cost data from a Parquet file.
-            - Processes the ATB cost data to extract -
-                - Utility-scale photovoltaic (PV) cost.
-                - Land-based wind cost.
-                - Battery energy storage system (BESS) cost.
+        Downloads the latest ATB dataset if not available locally, loads cost data from
+        parquet format, and processes technology-specific cost information for solar PV,
+        onshore wind, and battery energy storage systems.
+        
+        The method orchestrates the complete data pipeline from acquisition to processed
+        cost metrics that can be used for renewable energy economic analysis.
         
         Returns:
-            tuple: A tuple containing the processed cost data for:
-                - Utility-scale PV (self.utility_pv_cost)
-                - Land-based wind (self.land_based_wind_cost)
-                - BESS (self.bess_cost)
+            tuple: Processed cost data for renewable energy technologies:
+                - utility_pv_cost (pd.DataFrame): Utility-scale solar PV cost projections
+                - land_based_wind_cost (pd.DataFrame): Onshore wind cost projections  
+                - bess_cost (pd.DataFrame): Battery energy storage system cost projections
+                  (Note: BESS processing currently commented out in implementation)
+        
+        Raises:
+            FileNotFoundError: If ATB data file cannot be downloaded or located.
+            pd.errors.ParserError: If parquet file is corrupted or incompatible.
+            KeyError: If expected cost data columns are missing from ATB dataset.
+        
+        Side Effects:
+            - Downloads ATB data file to local storage if not present
+            - Updates instance attributes with processed cost data
+            - Prints progress messages during processing stages
+        
+        Examples:
+            >>> processor = NREL_ATBProcessor(store=my_store)
+            >>> pv_costs, wind_costs, bess_costs = processor.pull_data()
+            >>> print(f"Solar PV cost scenarios: {pv_costs.columns.tolist()}")
         """
         
         utils.print_update(level=print_level_base+1,message=f"{__name__}| Processing Annual Technology Baseline (ATB) data sourced from NREL...")
@@ -137,23 +147,24 @@ class NREL_ATBProcessor:
                 )
 
     def __check_and_download_data(self):
-        """
-        Checks the existence of a local copy of the ATB data file and downloads it if necessary.
-
-        This method ensures that the required ATB data file is available locally. If the file
-        does not exist, it triggers a download from the specified source. The download is
-        skipped if the file already exists and `force_update` is set to False.
-
-        Uses:
-            - `utils.check_LocalCopy_and_run_function` to verify the local copy and execute
-              the download function if needed.
-            - `utils.download_data` to handle the actual data download process.
-
-        Parameters:
-            None
-
-        Returns:
-            None
+        """Verify local ATB data availability and download from NREL source if needed.
+        
+        Implements smart caching by checking for existing local ATB data files before
+        attempting downloads. Downloads are performed only when data is missing or
+        when force_update is enabled in configuration.
+        
+        The method uses utility functions to handle file existence checks and robust
+        data download with error handling and retry logic.
+        
+        Raises:
+            ConnectionError: If unable to connect to NREL data source.
+            HTTPError: If download request fails with server error.
+            PermissionError: If unable to write to local data directory.
+            
+        Side Effects:
+            - Creates local data directories if they don't exist
+            - Downloads and saves ATB parquet file to configured location
+            - Updates file timestamps for cache management
         """
         utils.check_LocalCopy_and_run_function(
             self.atb_file_path,
@@ -162,30 +173,41 @@ class NREL_ATBProcessor:
         )
 
     def __process_solar_cost(self, atb_cost):
-        """
-        Processes solar cost data from the ATB (Annual Technology Baseline) dataset.
-
-        This method filters the ATB cost data for utility-scale photovoltaic (PV) systems
-        based on specific criteria such as technology alias, core metric parameters, scenario,
-        core metric case, technology details, and other attributes. The filtered data is then
-        saved to a specified file and stored using the data handler.
-
+        """Extract and process utility-scale solar PV cost data from NREL ATB dataset.
+        
+        Filters the complete ATB dataset to extract cost parameters specifically for
+        utility-scale photovoltaic systems under moderate cost scenarios. Applies
+        filtering criteria based on technology specifications, cost parameters, and
+        market assumptions configured for the analysis region.
+        
+        The filtering process selects data for:
+        - Technology: Utility-scale PV systems
+        - Cost metrics: CAPEX, Fixed O&M, Variable O&M, Overnight Capital Cost (OCC)
+        - Scenario: Moderate cost trajectory
+        - Market case: Market-based cost assumptions
+        - Capital recovery: 20-year period
+        - Base year: 2022 cost values
+        
         Args:
-            atb_cost (pd.DataFrame): The ATB cost dataset containing cost information
-                                     for various technologies and scenarios.
-
+            atb_cost (pd.DataFrame): Complete NREL ATB cost dataset with columns:
+                                    technology_alias, core_metric_parameter, scenario,
+                                    core_metric_case, techdetail, crpyears, 
+                                    core_metric_variable, and cost values.
+        
         Returns:
-            pd.DataFrame: A DataFrame containing the filtered and processed solar cost data.
-
+            pd.DataFrame: Filtered solar PV cost data containing CAPEX, O&M costs,
+                         and overnight capital costs for utility-scale systems,
+                         sorted by metric variable for consistent processing.
+        
         Raises:
-            KeyError: If required keys are missing in the configuration dictionary.
-            FileNotFoundError: If the specified save path is invalid or inaccessible.
-
-        Notes:
-            - The method assumes the configuration dictionary (`self.config`) contains
-              the necessary keys and paths for filtering and saving the data.
-            - The `self.datahandler.to_store` method is used to store the processed data
-              for further use.
+            KeyError: If required configuration keys for solar capacity disaggregation
+                     or cost data paths are missing.
+            ValueError: If configured techdetail type is not found in ATB data.
+            
+        Side Effects:
+            - Saves processed cost data to CSV file at configured path
+            - Stores data in HDF5 store under 'cost/atb/solar' key
+            - Creates output directories if they don't exist
         """
         utils.print_update(level=print_level_base+2,message="Extracting Solar PV technology cost...")
         pv_cost_mask = (
@@ -207,29 +229,42 @@ class NREL_ATBProcessor:
         return utility_pv_cost
 
     def __process_wind_cost(self, atb_cost):
-        """
-        Processes wind cost data from the ATB (Annual Technology Baseline) dataset 
-        and saves the filtered results to a CSV file and a data store.
+        """Extract and process land-based wind turbine cost data from NREL ATB dataset.
+        
+        Filters the complete ATB dataset to extract cost parameters specifically for
+        land-based wind turbine systems under moderate cost scenarios. Applies region-
+        specific filtering based on turbine technology specifications and cost parameters
+        configured for the analysis area.
+        
+        The filtering process selects data for:
+        - Technology: Land-based wind turbines
+        - Cost metrics: CAPEX, Fixed O&M, Variable O&M, Overnight Capital Cost (OCC)  
+        - Scenario: Moderate cost trajectory
+        - Market case: Market-based cost assumptions
+        - Turbine type: Based on regional NREL ATB type configuration
+        - Capital recovery: 20-year period
+        - Base year: 2024 cost values
+        
         Args:
-            atb_cost (pd.DataFrame): A DataFrame containing ATB cost data with 
-                various attributes such as technology alias, core metric parameters, 
-                scenarios, and more.
+            atb_cost (pd.DataFrame): Complete NREL ATB cost dataset with columns:
+                                    technology_alias, core_metric_parameter, scenario,
+                                    core_metric_case, techdetail2, crpyears,
+                                    core_metric_variable, and cost values.
+        
         Returns:
-            pd.DataFrame: A filtered and sorted DataFrame containing land-based wind 
-            cost data based on the specified criteria.
-        Filtering Criteria:
-            - Technology alias is 'Land-Based Wind'.
-            - Core metric parameter is one of ['CAPEX', 'Fixed O&M', 'Variable O&M', 'OCC'].
-            - Scenario is 'Moderate'.
-            - Core metric case is 'Market'.
-            - Technology detail matches the NREL_ATB_type specified in the configuration.
-            - CRP years is '20'.
-            - Core metric variable is 2024.
+            pd.DataFrame: Filtered land-based wind cost data containing CAPEX, O&M costs,
+                         and overnight capital costs for configured turbine types,
+                         sorted by metric variable for consistent processing.
+        
+        Raises:
+            KeyError: If required configuration keys for wind capacity disaggregation
+                     or turbine specifications are missing.
+            ValueError: If configured turbine type is not found in ATB data.
+            
         Side Effects:
-            - Saves the filtered DataFrame to a CSV file at the path specified in 
-              the configuration under 'capacity_disaggregation' -> 'wind' -> 'cost_data'.
-            - Stores the filtered DataFrame in the data handler under the key 
-              'cost/atb/wind' with force update enabled.
+            - Saves processed cost data to CSV file at configured wind cost path
+            - Stores data in HDF5 store under 'cost/atb/wind' key
+            - Creates output directories if they don't exist
         """
         utils.print_update(level=print_level_base+2,message="Extracting Wind Turbine technology cost...")
         land_based_wind_cost_mask = (
@@ -251,27 +286,42 @@ class NREL_ATBProcessor:
         return land_based_wind_cost
 
     def __process_bess_cost(self, atb_cost):
-        """
-        Processes the cost data for Utility-Scale Battery Storage (BESS) from the ATB dataset.
-
-        This method filters the ATB cost data based on specific criteria such as technology alias,
-        core metric parameters, scenario, core metric case, technology details, and other attributes.
-        The filtered data is then sorted, saved to a CSV file, and stored in the data handler.
-
+        """Extract and process utility-scale battery energy storage system cost data from NREL ATB dataset.
+        
+        Filters the complete ATB dataset to extract cost parameters specifically for
+        utility-scale battery energy storage systems (BESS) under moderate cost scenarios.
+        Applies filtering criteria based on battery technology specifications and cost
+        parameters configured for grid-scale energy storage analysis.
+        
+        The filtering process selects data for:
+        - Technology: Utility-scale battery storage systems
+        - Cost metrics: CAPEX, Fixed O&M, Variable O&M, Overnight Capital Cost (OCC)
+        - Scenario: Moderate cost trajectory  
+        - Market case: Market-based cost assumptions
+        - Battery type: Based on configured NREL ATB type specification
+        - Capital recovery: 20-year period
+        - Base year: 2024 cost values
+        
         Args:
-            atb_cost (pd.DataFrame): The ATB cost dataset containing cost information for various technologies.
-
+            atb_cost (pd.DataFrame): Complete NREL ATB cost dataset with columns:
+                                    technology_alias, core_metric_parameter, scenario,
+                                    core_metric_case, techdetail, crpyears,
+                                    core_metric_variable, and cost values.
+        
         Returns:
-            pd.DataFrame: The filtered and processed cost data for Utility-Scale Battery Storage (BESS).
-
+            pd.DataFrame: Filtered BESS cost data containing CAPEX, O&M costs,
+                         and overnight capital costs for utility-scale systems,
+                         sorted by metric variable for consistent processing.
+        
         Raises:
-            KeyError: If required configuration keys are missing in `self.config`.
-            FileNotFoundError: If the specified save path is invalid or inaccessible.
-
-        Notes:
-            - The method assumes that the configuration dictionary (`self.config`) contains the necessary
-              keys and values for filtering and saving the data.
-            - The filtered data is stored in the data handler under the key 'cost/atb/bess'.
+            KeyError: If required configuration keys for BESS capacity disaggregation
+                     or cost data paths are missing.
+            ValueError: If configured BESS type is not found in ATB data.
+            
+        Side Effects:
+            - Saves processed cost data to CSV file at configured BESS cost path
+            - Stores data in HDF5 store under 'cost/atb/bess' key
+            - Creates output directories if they don't exist
         """
         utils.print_update(level=print_level_base+2,message="Extracting BESS technology cost...")
         bess_cost_mask = (

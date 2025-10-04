@@ -14,6 +14,11 @@ Scenario:
 
 country: 'Western Balkan Regions' # Western Balkan Regions
 
+default_CRS:
+  degrees: EPSG:4326
+  meters: EPSG:3035 # ETRS89 / LAEA Europe (EPSG:3035): Equal-area, centered on Europe. Widely used by Eurostat, CORINE, and EU energy datasets. Excellent for area consistency across countries, though local shapes are more distorted than in UTM.
+  # meters: EPSG:3034 # ETRS89 / LCC Europe (EPSG:3034): Good compromise; preserves both area and distances moderately well.
+
 multi_country_flag: True # True if the 'country' represents a multi-country region   and 'regions' are nations, False if it is a single country and 'regions' are sub-nations.
 
 # Note: All WB states are east of London. Use GMT+1 (CET) in winter, GMT+2 (CEST) in summer (last Sunday of March to last Sunday of October).
@@ -28,6 +33,7 @@ region_mapping:
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     # region_mapping: {}
     GWA_country_code: 'ALB'
+    CRS_meters: 'EPSG:32633' # UTM zone 33N
 
   'BA':
     name: "Bosnia and Herzegovina"
@@ -36,6 +42,7 @@ region_mapping:
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     # region_mapping: {}
     GWA_country_code: 'BIH'
+    CRS_meters: 'EPSG:32633' # UTM zone 33N
 
   'XK':
     name: "Kosovo"
@@ -44,6 +51,7 @@ region_mapping:
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     # region_mapping: {}
     GWA_country_code: 'XKX'
+    CRS_meters: 'EPSG:32634' # UTM zone 34N
 
   'ME':
     name: "Montenegro"
@@ -51,6 +59,7 @@ region_mapping:
     percentage_national_land_area: "100%"
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     GWA_country_code: 'MNE'
+    CRS_meters: 'EPSG:32634' # UTM zone 34N
 
   'MK':
     name: "North Macedonia"
@@ -58,14 +67,15 @@ region_mapping:
     percentage_national_land_area: "100%"
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     GWA_country_code: 'MKD'
+    CRS_meters: 'EPSG:32634' # UTM zone 34N
 
   'RS':
     name: "Serbia"
     land_area_km2: 77, 474 # The conflict between Serbia and Kosovo spills over into this data. The area of Serbia stated here (i.e. 88361 km2) includes Kosovo (as Serbia does not recognise it as a sovereign state). Without Kosovo (which is what we are going for here), it is 77474 km2. 
-
     percentage_national_land_area: "100%"
     timezone_convert: 'Etc/GMT-2' # Central European Time (CET, GMT+1) / Central European Summer Time (CEST, GMT+2)
     GWA_country_code: 'SRB'
+    CRS_meters: 'EPSG:32634' # UTM zone 34N
 
 GADM:
   root: data/downloaded_data/GADM
@@ -75,8 +85,6 @@ GADM:
     'NAME_0': 'Country'
     'NAME_1': 'Municipality'
     'NAME_2': 'City'
-  # Gov:
-  # not configured for Wb6
 
 NREL:
   ATB:
@@ -204,6 +212,7 @@ CORINE:
   - name: 'CORINE_land_cover'
     source: 'https://copernicus-fme.eea.europa.eu/fmedatadownload/results/13521.zip' #2024 version
     # zip_file: '13521.zip'
+    readme: 'https://eea.github.io/clms-api-docs/download.html#download-prepackaged-files'
     raster: 'U2018_CLC2018_V2020_20u1.tif'
     color_map: 'tab20'
     stepwise_plot_title: "Excluding not-Suitable CORINE Landcovers"
@@ -271,16 +280,16 @@ capacity_disaggregation:
     WCSS_tolerance: 0.08 # Within-cluster Sum of Square # Bigger number denotes bigger tolerance, hence reduced number of clusters
     vector_buffers:
     #list of dictionaries
+    vector_buffers:
     - aeroway:
-        buffer_mapping_key: 'aeroway'
+        buffer_mapping_key: aeroway
         buffer_mapping_key_buffers:
-          # Buffer distances in meters for each aeroway type
-          aerodrome: 100 # m
-          runway: 100 # m
-          taxiway: 100 # m
-          helipad: 100 # m
-          apron: 100 # m
-          gate: 100 # m
+          aerodrome: 2000
+          runway: 1500
+          taxiway: 500
+          helipad: 1000
+          apron: 500
+          gate: 500
 
   wind:
     max_capacity: 20 # GW
@@ -321,15 +330,14 @@ capacity_disaggregation:
     vector_buffers:
     #list of dictionaries
     - aeroway:
-        buffer_mapping_key: 'aeroway'
+        buffer_mapping_key: aeroway
         buffer_mapping_key_buffers:
-          # Buffer distances in meters for each aeroway type
-          aerodrome: 100 # m
-          runway: 100 # m
-          taxiway: 100 # m
-          helipad: 100 # m
-          apron: 100 # m
-          gate: 100 # m
+          aerodrome: 5000
+          runway: 3000
+          taxiway: 500
+          helipad: 1500
+          apron: 1000
+          gate: 1000
 
   transmission:
     grid_connection_cost_per_Km: 2.6 # M$/km   # from MISO , may try NREL method for different range of distance
