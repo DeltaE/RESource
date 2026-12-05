@@ -32,7 +32,7 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=4e11bf62" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=ff3f6aef" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -462,7 +462,7 @@ outputs are absent or incomplete.</p>
 <td><p>A 1–6 row input whose expected output can be worked out by hand. The test docstring shows the arithmetic.</p></td>
 </tr>
 <tr class="row-odd"><td><p><strong>Pinned</strong></p></td>
-<td><p>Current behaviour that may be surprising (for example, a units inconsistency). The test fixes it in place so that any change is deliberate. It is listed under <a class="reference internal" href="#open-questions-for-maintainers"><span class="std std-ref">Open questions</span></a>.</p></td>
+<td><p>Current behaviour that may be surprising (for example, a units inconsistency). The test fixes it in place so that any change is deliberate. Maintainers track each one as an open question.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">xfail(strict=True)</span></code></p></td>
 <td><p>A known defect. The test states the <em>correct</em> behaviour and is expected to fail. When someone fixes the defect, the test starts passing, and pytest reports that as an error until the <code class="docutils literal notranslate"><span class="pre">xfail</span></code> marker is removed. Known defects therefore stay visible and can't be fixed by accident without anyone noticing.</p></td>
@@ -723,95 +723,6 @@ git<span class="w"> </span>diff<span class="w"> </span>tests/fixtures/config_sna
 <p>A new scenario file fails <code class="docutils literal notranslate"><span class="pre">test_every_scenario_has_a_snapshot</span></code> until it has a
 snapshot.</p>
 </section>
-<section id="fixed-with-regression-tests-2026-12-05">
-<h3>Fixed with regression tests (2026-12-05)<a class="headerlink" href="#fixed-with-regression-tests-2026-12-05" title="Link to this heading">#</a></h3>
-<div class="pst-scrollable-table-container"><table class="table">
-<thead>
-<tr class="row-odd"><th class="head"><p>Defect</p></th>
-<th class="head"><p>Effect before the fix</p></th>
-<th class="head"><p>Test</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>CRF at r = 0</p></td>
-<td><p>Raised ZeroDivisionError; the result is now 1/N</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_crf_zero_discount_rate_limit_is_one_over_n</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>HDF5 CRS</p></td>
-<td><p>Every geometry read back as EPSG:4326; the CRS is now stored with the table (old stores still read as 4326)</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_projected_crs_survives_round_trip</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">to_store</span></code> without <code class="docutils literal notranslate"><span class="pre">force_update</span></code></p></td>
-<td><p>Changed values in existing columns were silently dropped; the new values now win</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_update_without_force_overwrites_existing_columns</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">from_store</span></code></p></td>
-<td><p>Only the first geometry column was rebuilt, and reading the <code class="docutils literal notranslate"><span class="pre">timeseries</span></code> key returned <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_every_geometry_column_is_rebuilt</span></code>, <code class="docutils literal notranslate"><span class="pre">test_timeseries_key_returns_data</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p>VOM/FOM unit labels</p></td>
-<td><p>VOM was labelled M$/MW; it is now M$/MWh. FOM is now M$/MW/yr.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_om_unit_labels_match_score_maths</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Grid distance</p></td>
-<td><p>degrees × 111.32 overstated east–west distances by up to 1/cos(lat), about 1.5–2× in BC</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p>uint8 class rasters</p></td>
-<td><p>Nodata and codes above 255 wrapped into valid class codes</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_nodata_becomes_255_not_a_valid_class</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>GWA pixel lookup (<code class="docutils literal notranslate"><span class="pre">windspeed.get_speed</span></code>)</p></td>
-<td><p>Returned the pixel one row south, and raised IndexError on the southern edge</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_get_speed_nearest_pixel</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">windspeed.get_XY</span></code></p></td>
-<td><p>A point off the grid fell back to index 0, reading another cell's wind</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_get_xy_rejects_point_off_grid</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build_region_aggregated_capacity</span></code></p></td>
-<td><p>A store without <code class="docutils literal notranslate"><span class="pre">cells</span></code> crashed instead of being skipped</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_region_aggregation_skips_store_without_cells</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">assign_raster_class_to_points</span></code></p></td>
-<td><p>Points outside the raster took the edge class, and the call crashed without its &quot;optional&quot; arguments</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">test_point_outside_raster_or_on_nodata_gets_no_class</span></code></p></td>
-</tr>
-</tbody>
-</table>
-</div>
-</section>
-<section id="open-questions-for-maintainers">
-<h3>Open questions for maintainers<a class="headerlink" href="#open-questions-for-maintainers" title="Link to this heading">#</a></h3>
-<p>These behaviours are pinned by tests. Changing them affects results, so each needs a
-decision rather than a quiet code edit.</p>
-<ol class="arabic simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">tx_line_rebuild_cost</span></code> is M$/km</strong> (confirmed). The LCOE path
-(<code class="docutils literal notranslate"><span class="pre">calculate_total_cost_smooth_scaling</span></code>) adds it <strong>once</strong>, not × distance, while the
-tiered <code class="docutils literal notranslate"><span class="pre">calculate_total_cost</span></code> multiplies it by distance.
-(<code class="docutils literal notranslate"><span class="pre">test_tx_rebuild_cost_is_lump_sum_in_smooth_but_per_km_in_tiered</span></code>)</p></li>
-<li><p><strong>The debug LCOE breakdown</strong> (<code class="docutils literal notranslate"><span class="pre">calculate_score_debug</span></code>) recomputes grid cost
-without the power-law scaling above 100 MW, so for large sites it reports a
-different LCOE from <code class="docutils literal notranslate"><span class="pre">calculate_score</span></code>.</p></li>
-<li><p><strong>ATB VOM conversion.</strong> <code class="docutils literal notranslate"><span class="pre">_get_atb_value</span></code> divides every ATB value by 1e3. That is
-right for $/kW → M$/MW, but ATB VOM is reported in $/MWh, which would need 1e6 to
-reach M$/MWh. All current configs set <code class="docutils literal notranslate"><span class="pre">vom:</span> <span class="pre">None</span></code>, so VOM is 0 today.</p></li>
-<li><p><strong>Optimal K.</strong> The tolerance is a fraction of the <em>sum</em> of WCSS over k = 1..max_k
-(max_k is fixed at 15). If no k meets it, the function returns <code class="docutils literal notranslate"><span class="pre">None</span></code> and the
-caller drops that region from clustering with only a warning.
-(<code class="docutils literal notranslate"><span class="pre">test_threshold_depends_on_max_k_and_may_be_unmet</span></code>)</p></li>
-<li><p><strong>Duplicate cell IDs.</strong> <code class="docutils literal notranslate"><span class="pre">utility.assign_cell_id</span></code> keeps only the first row when a
-region has two pieces at the same x, y, so the second piece's area is lost.
-<code class="docutils literal notranslate"><span class="pre">cluster.assign_cluster_id</span></code> keeps duplicates. Both remove spaces from region names
-in the caller's frame.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">windspeed.py</span></code> vs <code class="docutils literal notranslate"><span class="pre">wind.py</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">wind.py</span></code> holds an untested duplicate of
-<code class="docutils literal notranslate"><span class="pre">get_speed</span></code> that still has the one-row-south bug. The production path calls
-<code class="docutils literal notranslate"><span class="pre">windspeed.py</span></code>.</p></li>
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">__fix_timezone__</span></code></strong> returns a timezone-aware index. Its last line
-(<code class="docutils literal notranslate"><span class="pre">tz_localize(None)</span></code>) is discarded, so the docstring's &quot;without timezone metadata&quot;
-is not what happens.</p></li>
-</ol>
-</section>
 <section id="adding-a-test">
 <h3>Adding a test<a class="headerlink" href="#adding-a-test" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -885,8 +796,6 @@ skip it with a reason that names the exact missing path.</p></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#config-snapshots-reviewing-an-intentional-change">Config snapshots: reviewing an intentional change</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed-with-regression-tests-2026-12-05">Fixed with regression tests (2026-12-05)</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#open-questions-for-maintainers">Open questions for maintainers</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-test">Adding a test</a></li>
 </ul>
 </li>

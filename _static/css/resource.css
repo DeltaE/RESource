@@ -61,6 +61,7 @@ html {
   --pst-font-family-heading: var(--pst-font-family-base);
   --pst-font-family-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --pst-font-size-base: 1rem;
+  font-size: 93.75%; /* 15px base: everything scales down slightly */
   scroll-behavior: smooth;
 }
 
@@ -70,7 +71,6 @@ body {
     radial-gradient(900px 500px at 8% -10%, rgba(168, 208, 124, 0.22), transparent 60%),
     radial-gradient(800px 520px at 100% 0%, rgba(147, 194, 227, 0.26), transparent 60%),
     var(--rs-page);
-  background-attachment: fixed;
 }
 
 /* ---------- Header: frosted bar with clean tabs ---------- */
@@ -173,7 +173,23 @@ div.highlight, .bd-content pre {
 article:has(.rs-hero) section > h1:first-child {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
-.rs-landing .bd-article-container { max-width: 72rem; }
+.rs-landing .bd-article-container { max-width: 68rem; }
+/* Landing page: no frame around the hero; it starts right under the header. */
+body:has(.rs-hero) { overflow-x: clip; }
+body:has(.rs-hero) .bd-main .bd-content .bd-article-container { padding-top: 0; max-width: 68rem; }
+body:has(.rs-hero) .bd-container__inner { max-width: none; padding-left: 0; padding-right: 0; }
+body:has(.rs-hero) .bd-container,
+body:has(.rs-hero) .bd-container__inner,
+body:has(.rs-hero) .bd-main,
+body:has(.rs-hero) .bd-content,
+body:has(.rs-hero) .bd-article-container,
+body:has(.rs-hero) article.bd-article,
+body:has(.rs-hero) article.bd-article > section { overflow: visible !important; contain: none; }
+body:has(.rs-hero) .bd-main,
+body:has(.rs-hero) .bd-content,
+body:has(.rs-hero) article.bd-article,
+body:has(.rs-hero) .bd-article-container { padding-top: 0 !important; margin-top: 0 !important; }
+body:has(.rs-hero) .bd-header-article { display: none; }
 
 .rs-hero {
   position: relative;
@@ -181,20 +197,23 @@ article:has(.rs-hero) section > h1:first-child {
   grid-template-columns: 1.6fr 1fr;
   gap: 2rem;
   align-items: center;
-  margin: 0.5rem 0 1.5rem;
-  padding: 3rem 2.5rem;
-  border-radius: 24px;
+  /* Edge to edge: break out of the article column, content stays aligned to it. */
+  width: 100vw;
+  margin: 0 0 0 calc(50% - 50vw);
+  padding: 4rem max(1.25rem, calc((100vw - 68rem) / 2)) 7rem;
   color: #eaf3fb;
   background:
-    radial-gradient(600px 300px at 85% 20%, rgba(241, 210, 79, 0.25), transparent 70%),
-    radial-gradient(500px 360px at 10% 110%, rgba(59, 181, 74, 0.35), transparent 70%),
+    linear-gradient(to bottom, transparent 62%, var(--rs-page) 100%),
+    radial-gradient(600px 300px at 80% 25%, rgba(241, 210, 79, 0.22), transparent 70%),
+    radial-gradient(700px 420px at 12% 90%, rgba(59, 181, 74, 0.30), transparent 70%),
     linear-gradient(135deg, var(--rs-navy-deep) 0%, var(--rs-navy) 45%, var(--rs-teal) 100%);
   overflow: hidden;
-  box-shadow: 0 30px 60px rgba(8, 47, 82, 0.22);
 }
 .rs-hero::after { /* faint hexagon texture echoing the logo */
   content: "";
   position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 90%);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 1l26 15v30L28 61 2 46V16z' fill='none' stroke='white' stroke-opacity='.06'/%3E%3C/svg%3E");
   pointer-events: none;
 }
@@ -258,10 +277,10 @@ article:has(.rs-hero) section > h1:first-child {
 
 .rs-stats {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
-  margin: 0 0 2.5rem; border-radius: var(--rs-radius);
-  background: var(--rs-glass); border: 1px solid var(--rs-glass-line);
-  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  margin: -4.5rem 0 2.5rem; border-radius: var(--rs-radius);
+  background: var(--rs-glass-strong); border: 1px solid var(--rs-glass-line);
   box-shadow: var(--rs-shadow);
+  position: relative; z-index: 2;
 }
 .rs-stat { padding: 1.1rem 1.25rem; border-left: 1px solid var(--rs-glass-line); }
 .rs-stat:first-child { border-left: 0; }
@@ -290,11 +309,11 @@ html[data-theme="dark"] .rs-stat b { background: linear-gradient(135deg, var(--r
 .rs-card {
   position: relative; display: block; padding: 1.25rem 1.25rem 1.1rem;
   border-radius: var(--rs-radius);
-  background: var(--rs-glass); border: 1px solid var(--rs-glass-line);
-  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  background: var(--rs-glass-strong); border: 1px solid var(--rs-glass-line);
   box-shadow: var(--rs-shadow); color: var(--rs-ink) !important;
   text-decoration: none !important;
-  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  will-change: transform;
 }
 a.rs-card:hover { transform: translateY(-4px); border-color: rgba(28, 138, 120, 0.45); box-shadow: 0 18px 40px rgba(8, 47, 82, 0.14); }
 .rs-card b { display: block; font-size: 1.05rem; margin: 0.35rem 0 0.3rem; }
@@ -325,6 +344,42 @@ html[data-theme="dark"] .rs-tag { color: var(--rs-sage); background: rgba(168, 2
 .rs-present-txt b { margin-top: 0.1rem; }
 .rs-present-go { font-size: 1.4rem; color: var(--rs-teal); transition: transform 0.2s; }
 .rs-present:hover .rs-present-go { transform: translateX(4px); }
+.rs-pub {
+  position: relative; display: flex; gap: 1.5rem; align-items: flex-start;
+  margin: 1.5rem 0; padding: 2rem 2.25rem; border-radius: 22px; overflow: hidden;
+  color: var(--rs-ink) !important; text-decoration: none !important;
+  background:
+    radial-gradient(520px 260px at 100% 100%, rgba(168, 208, 124, 0.28), transparent 70%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(244, 248, 238, 0.92));
+  border: 1px solid var(--rs-glass-line);
+  box-shadow: var(--rs-shadow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+html[data-theme="dark"] .rs-pub {
+  background:
+    radial-gradient(520px 260px at 100% 100%, rgba(168, 208, 124, 0.12), transparent 70%),
+    linear-gradient(135deg, rgba(20, 34, 46, 0.95), rgba(16, 30, 30, 0.95));
+}
+.rs-pub:hover { transform: translateY(-3px); border-color: rgba(28, 138, 120, 0.45); box-shadow: 0 18px 40px rgba(8, 47, 82, 0.14); }
+.rs-pub-ico {
+  flex: none; display: grid; place-items: center; width: 64px; height: 84px; border-radius: 8px;
+  color: #fff; background: linear-gradient(160deg, var(--rs-green), var(--rs-teal) 55%, var(--rs-navy));
+  box-shadow: 0 10px 22px rgba(13, 76, 129, 0.25);
+}
+.rs-pub-body { display: flex; flex-direction: column; gap: 0.55rem; min-width: 0; }
+.rs-pub-chip {
+  align-self: flex-start; padding: 0.3rem 0.8rem; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--rs-sage); background: var(--rs-navy-deep);
+}
+.rs-pub-kicker { font-size: 0.76rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--rs-teal); }
+.rs-pub-title {
+  font-family: Georgia, "Source Serif 4", "Times New Roman", serif;
+  font-size: clamp(1.5rem, 3vw, 2.3rem); line-height: 1.15; letter-spacing: -0.01em; color: var(--rs-ink);
+}
+.rs-pub-text { white-space: pre-line; color: var(--rs-muted); line-height: 1.65; max-width: 48rem; }
+.rs-pub-link { font-weight: 700; color: var(--rs-teal); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 560px) { .rs-pub { flex-direction: column; padding: 1.5rem 1.25rem; } .rs-pub-ico { width: 48px; height: 62px; } }
 .rs-more { margin-top: 0.75rem; font-weight: 600; }
 
 .rs-figure { display: block; width: 100%; max-width: 100%; height: auto; margin: 1.25rem 0; border-radius: var(--rs-radius); box-shadow: var(--rs-shadow); }
@@ -342,7 +397,7 @@ html[data-theme="dark"] .rs-tag { color: var(--rs-sage); background: rgba(168, 2
 .rs-motion .rs-reveal.rs-in { opacity: 1; transform: none; }
 
 @media (max-width: 960px) {
-  .rs-hero { grid-template-columns: 1fr; padding: 2rem 1.4rem; }
+  .rs-hero { grid-template-columns: 1fr; padding: 2rem 1.25rem 6rem; }
   .rs-hero-art { order: -1; justify-items: start; }
   .rs-intro { width: 150px; border-radius: 20px; padding: 8px; }
   .rs-grid-4, .rs-grid-3 { grid-template-columns: repeat(2, 1fr); }
