@@ -3,7 +3,19 @@
   "use strict";
   var doc = document.documentElement;
   var isLanding = !!document.querySelector(".rs-hero");
-  if (isLanding) document.body.classList.add("rs-landing");
+  if (isLanding) {
+    document.body.classList.add("rs-landing");
+    // Make the hero meet both window edges, wherever the theme places the content column.
+    var hero = document.querySelector(".rs-hero");
+    var bleed = function () {
+      hero.style.marginLeft = "0px";
+      var left = hero.parentElement.getBoundingClientRect().left;
+      hero.style.width = doc.clientWidth + "px";
+      hero.style.marginLeft = -left + "px";
+    };
+    bleed();
+    window.addEventListener("resize", bleed, { passive: true });
+  }
 
   // Gentle scroll reveal for landing-page cards, skipped under reduced motion.
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
