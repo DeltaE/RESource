@@ -1,0 +1,978 @@
+
+<!DOCTYPE html>
+
+
+<html lang="Python" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Testing &#8212; RESource</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=4ca49d85" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=b6ee29b4"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'sections/testing';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script defer="defer" src="../_static/js/resource.js?v=e90e58e4"></script>
+    <link rel="icon" href="../_static/logo_mark.jpg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Developers" href="developers.html" />
+    <link rel="prev" title="Citation" href="../notes/citation.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="Python"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../_static/resource-mark.svg" class="logo__image only-light" alt="RESource home"/>
+    <img src="../_static/resource-mark.svg" class="logo__image only-dark pst-js-only" alt="RESource home"/>
+  
+  
+    <p class="title logo__title">RESource</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="#">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Testing</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="testing">
+<h1>Testing<a class="headerlink" href="#testing" title="Link to this heading">#</a></h1>
+<p>What the RESource test suite guarantees, and how to run it.</p>
+<div class="tip admonition">
+<p class="admonition-title">Run the suite</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>uv sync --locked --all-extras
+uv run pytest
+</pre></div>
+</div>
+</div>
+<p>The catalogue below is the suite's own guide, included from
+<a class="reference external" href="https://github.com/DeltaE/RESource/blob/main/tests/README.md"><code class="docutils literal notranslate"><span class="pre">tests/README.md</span></code></a>
+so that it has a single source.</p>
+<hr class="docutils" />
+<section id="resource-test-suite">
+<h2>RESource test suite<a class="headerlink" href="#resource-test-suite" title="Link to this heading">#</a></h2>
+<p>This guide explains what each test file protects, using small &quot;toy&quot; inputs where
+that helps. RESource results feed planning decisions, so the tests do more than
+check that the code runs. They pin units, coordinate reference systems (CRS),
+identifiers, config contracts and how data is stored.</p>
+<section id="running">
+<h3>Running<a class="headerlink" href="#running" title="Link to this heading">#</a></h3>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--all-extras
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w">                         </span><span class="c1"># whole suite (about 25 s, no network)</span>
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_score_lcoe.py<span class="w"> </span>-v
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-k<span class="w"> </span>snapshot<span class="w">             </span><span class="c1"># select by name</span>
+uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>--cov<span class="o">=</span>RESource<span class="w"> </span>--cov-report<span class="o">=</span>term-missing
+</pre></div>
+</div>
+<p>No test downloads data or needs credentials. Tests that read real pipeline outputs
+from <code class="docutils literal notranslate"><span class="pre">results/</span></code> <strong>skip with a reason that names the missing file</strong> when those
+outputs are absent or incomplete.</p>
+</section>
+<section id="conventions">
+<h3>Conventions<a class="headerlink" href="#conventions" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Convention</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>Toy</strong></p></td>
+<td><p>A 1–6 row input whose expected output can be worked out by hand. The test docstring shows the arithmetic.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>Pinned</strong></p></td>
+<td><p>Current behaviour that may be surprising (for example, a units inconsistency). The test fixes it in place so that any change is deliberate. It is listed under <a class="reference internal" href="#open-questions-for-maintainers"><span class="std std-ref">Open questions</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">xfail(strict=True)</span></code></p></td>
+<td><p>A known defect. The test states the <em>correct</em> behaviour and is expected to fail. When someone fixes the defect, the test starts passing, and pytest reports that as an error until the <code class="docutils literal notranslate"><span class="pre">xfail</span></code> marker is removed. Known defects therefore stay visible and can't be fixed by accident without anyone noticing.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Snapshot</p></td>
+<td><p>A reviewed JSON copy of a resolved config (<code class="docutils literal notranslate"><span class="pre">fixtures/config_snapshots/</span></code>). Any change shows up as a key-by-key diff.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tmp_path</span></code></p></td>
+<td><p>Every test that writes files works in pytest's temporary directory, never in <code class="docutils literal notranslate"><span class="pre">data/</span></code> or <code class="docutils literal notranslate"><span class="pre">results/</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Ignored folders: <code class="docutils literal notranslate"><span class="pre">tests/_pending_deletion/</span></code> holds superseded tests that git
+ignores. They wait for a maintainer decision and are not collected
+(<code class="docutils literal notranslate"><span class="pre">norecursedirs</span></code> in <code class="docutils literal notranslate"><span class="pre">pyproject.toml</span></code>).</p>
+</section>
+<section id="catalogue">
+<h3>Catalogue<a class="headerlink" href="#catalogue" title="Link to this heading">#</a></h3>
+<section id="science-and-numerical-core">
+<h4>Science and numerical core<a class="headerlink" href="#science-and-numerical-core" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>What it guarantees</p></th>
+<th class="head"><p>Toy example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_score_lcoe.py</span></code></p></td>
+<td><p>Capital recovery factor (CRF), the grid-cost variants and per-cell LCOE in <code class="docutils literal notranslate"><span class="pre">score.py</span></code></p></td>
+<td><p>1 MW at CF 0.5 gives 4380 MWh/yr. 1 M$ capex × CRF 0.1 gives <strong>22.83 $/MWh</strong>. Adding FOM 0.02 M$/MW/yr and VOM 1 $/MWh gives 28.40. CF 0 returns the sentinel 999999. CRF(7 %, 25 yr) = 0.0858, and CRF(0 %, 20 yr) = 1/20.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_units_labels.py</span></code></p></td>
+<td><p>The LCOE unit label (<code class="docutils literal notranslate"><span class="pre">UNITS[&quot;p_lcoe&quot;]</span></code>) is USD/MWh, matching <code class="docutils literal notranslate"><span class="pre">score.py</span></code></p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_capacity_metrics.py</span></code></p></td>
+<td><p>Land availability from atlite becomes developable km² of the clipped piece, then MW, then sums per admin unit with GW and % columns</p></td>
+<td><p>A 100 km² ERA5 cell has a 40 km² piece on our side of a border. atlite's 0.2 means 20 km² developable, which is <strong>50 %</strong> of the piece. 1500 MW gives 1.5 GW.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_windspeed.py</span></code></p></td>
+<td><p>ERA5 wind is rescaled so its mean equals the GWA mean while keeping the hourly shape. GWA pixel lookup picks the nearest pixel.</p></td>
+<td><p>Hours [2, 4, 6, 8] (mean 5) with a GWA mean of 7.5 give [3, 6, 9, 12].</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_k_and_timezone.py</span></code></p></td>
+<td><p>How K is chosen (elbow tolerance) and UTC → local time for hourly profiles</p></td>
+<td><p>Three LCOE groups at 40/80/120 $/MWh give K = 3. 08:00 UTC is 00:00 in Vancouver.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cf_filter.py</span></code></p></td>
+<td><p>The wind CF_low/CF_high filter sets capacity to 0 outside the band and keeps the raw value. The filter is opt-in and idempotent.</p></td>
+<td><p>Band 0.15–1.0 on capacities [5, 6, 7, 8] gives [0, 6, 7, 0]. <code class="docutils literal notranslate"><span class="pre">potential_capacity_wind_unfiltered</span></code> keeps [5, 6, 7, 8], and re-filtering starts from those values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_capacity_haircut_application.py</span></code></p></td>
+<td><p>Capacity haircuts are applied exactly once (store and dashboard). Stale data is flagged and never partly adjusted.</p></td>
+<td><p>Applying solar 0.8 <strong>twice</strong> to [100, 50] MW still gives [80, 40]. The raw <code class="docutils literal notranslate"><span class="pre">cells</span></code> table is unchanged; adjusted values go to <code class="docutils literal notranslate"><span class="pre">capacity_haircuts/</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_wb6_cell_haircut.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_wb6_notebook_storage.py</span></code></p></td>
+<td><p>The WB6 notebook cells write haircut metadata only to the stores they loaded, and refuse factors that don't match</p></td>
+<td><p>Region AL has solar factor 0.8 and BA has no metadata, so BA gets the notebook fallback noted as &quot;not adjusted&quot;.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_ids.py</span></code></p></td>
+<td><p>Cell ID format <code class="docutils literal notranslate"><span class="pre">{Region}_{x}_{y}</span></code> and its side effects. Spatial K-means labels are 1-based, deterministic, and k is capped at the number of rows.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">('British</span> <span class="pre">Columbia',</span> <span class="pre">-123.5,</span> <span class="pre">49.25)</span></code> gives <code class="docutils literal notranslate"><span class="pre">BritishColumbia_-123.5_49.25</span></code>. Two groups of 3 points 10° apart with k=2 give two clean clusters.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
+<td><p>Clustering runs only when requested, and the CLI and multi-year runs pass that choice through</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
+<td><p>The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
+<td><p>Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes.</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="weather-era5">
+<h4>Weather (ERA5)<a class="headerlink" href="#weather-era5" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>What it guarantees</p></th>
+<th class="head"><p>Toy example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_sources.py</span></code></p></td>
+<td><p>Exactly one ERA5 source per config (<code class="docutils literal notranslate"><span class="pre">era5</span></code> = CDS or <code class="docutils literal notranslate"><span class="pre">era5-edh</span></code> = Earth Data Hub). There is no silent fallback between them, and the key-loading order is fixed.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">module:</span> <span class="pre">[era5,</span> <span class="pre">era5-edh]</span></code> is rejected.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_retry.py</span></code></p></td>
+<td><p>Temporary CDS queue-limit errors are retried. Invalid requests are not.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cutout_multiyear.py</span></code></p></td>
+<td><p>Multi-year cutout manifest: hour counts handle leap years, and the manifest is written atomically</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">expected_hours(2016)</span></code> = 8784 and <code class="docutils literal notranslate"><span class="pre">expected_hours(2017)</span></code> = 8760.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_weather_drought.py</span></code></p></td>
+<td><p>Drought detection drops incomplete days, never bridges a gap of missing days, and uses a separate threshold for each month</p></td>
+<td><p>Daily values [1, 1, NaN, 1, 1, 10, 10, 10] give two 2-day events, not one 5-day event.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_weather_map.py</span></code></p></td>
+<td><p>Annual maps: circular mean for wind direction, NaN handling, fixed colour scales</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="data-inputs-and-storage">
+<h4>Data inputs and storage<a class="headerlink" href="#data-inputs-and-storage" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>What it guarantees</p></th>
+<th class="head"><p>Toy example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_hdf5_datahandler.py</span></code></p></td>
+<td><p>Results-store round trips, CRS kept, merge-on-update semantics, all geometry columns rebuilt, metadata</p></td>
+<td><p>Store <code class="docutils literal notranslate"><span class="pre">cf=[0.2,0.3]</span></code> for rows a, b, then save <code class="docutils literal notranslate"><span class="pre">cf=[0.7,0.5]</span></code> for rows b, c. The result is a=0.2, b=0.7, c=0.5. A UTM 10N layer reads back as EPSG:32610.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_step_cache.py</span></code></p></td>
+<td><p>A pipeline step is skipped only if its config keys are unchanged <strong>and</strong> its output is in the store</p></td>
+<td><p>Changing the grid resolution from 0.25 to 0.1 forces <code class="docutils literal notranslate"><span class="pre">grid_cells</span></code> to rerun. Toggling a plot-only option doesn't.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
+<td><p>Cell-to-grid distances are geodesic, and the connection point lies on the nearest line</p></td>
+<td><p>1° of longitude is 111.3 km at the equator, 102.0 km at Dhaka, 73.1 km at 49°N and 55.8 km at 60°N.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_lands_helpers.py</span></code></p></td>
+<td><p>Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points</p></td>
+<td><p>A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_utility_helpers.py</span></code></p></td>
+<td><p>Cell and site IDs, path creation, pickle and JSON round trips, duration format</p></td>
+<td><p>Regions [A, B, A] give site IDs A_1, A_2, B_1.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_store.py</span></code></p></td>
+<td><p>Rasters stored in HDF5 keep their CRS, transform and values</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_browser_reader.py</span></code></p></td>
+<td><p>The dashboard's HDF5 reader (no PyTables) returns exactly what <code class="docutils literal notranslate"><span class="pre">pandas.read_hdf</span></code> returns</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_download_utility.py</span></code></p></td>
+<td><p>Downloads are atomic and skipped when the file exists. Active configs keep custom layers under <code class="docutils literal notranslate"><span class="pre">data/downloaded_data/custom_land_layers/</span></code>.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_gaez_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gwa_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gadm_storage.py</span></code></p></td>
+<td><p>Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary.</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_clip_output.py</span></code></p></td>
+<td><p>Clipped rasters can be written to a separate output directory</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_osm_pbf.py</span></code></p></td>
+<td><p>OSM tags are read from a local <code class="docutils literal notranslate"><span class="pre">.pbf</span></code> with exact value matching and boundary clipping</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_coders_fallback.py</span></code></p></td>
+<td><p>Grid nodes: when CODERS credentials or the API are unavailable, the code falls back to OSM. Distances are in km.</p></td>
+<td><p>Half a degree due south near the equator is 55.29 km.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_store_locations.py</span></code></p></td>
+<td><p>Stores are found under <code class="docutils literal notranslate"><span class="pre">results/</span></code> first, then in legacy locations</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_assets.py</span></code></p></td>
+<td><p>Packaged legends and mappings exist and can't be addressed with path traversal</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">legend_file(&quot;../secret.csv&quot;)</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="configuration-contract">
+<h4>Configuration contract<a class="headerlink" href="#configuration-contract" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>What it guarantees</p></th>
+<th class="head"><p>Toy example</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_config_inheritance.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">extends:</span></code> deep-merges mappings, replaces lists (or appends with <code class="docutils literal notranslate"><span class="pre">$append</span></code>), rejects typos and cycles. <strong>Every scenario matches its reviewed snapshot.</strong></p></td>
+<td><p>Base <code class="docutils literal notranslate"><span class="pre">tags:</span> <span class="pre">[base]</span></code> plus scenario <code class="docutils literal notranslate"><span class="pre">tags:</span> <span class="pre">[policy]</span></code> gives <code class="docutils literal notranslate"><span class="pre">[policy]</span></code>. A <code class="docutils literal notranslate"><span class="pre">Scenairo:</span></code> key is rejected.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_validate_environment.py</span></code></p></td>
+<td><p>The minimal CLI parse works, and CODERS credentials are optional and stored locally</p></td>
+<td><p>—</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="cli-reporting-notebooks-and-packaging">
+<h4>CLI, reporting, notebooks and packaging<a class="headerlink" href="#cli-reporting-notebooks-and-packaging" title="Link to this heading">#</a></h4>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>File</p></th>
+<th class="head"><p>What it guarantees</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cli_logging.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_cli_exit_code.py</span></code></p></td>
+<td><p>Verbose and config-inspection flags exist. Logs keep the full error text. The exit code is non-zero if any job fails.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_timing_report.py</span></code></p></td>
+<td><p>Run timing lists only the slow steps plus the total</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_reporting.py</span></code></p></td>
+<td><p>Scenario discovery picks the latest run. The on-disk BC report smoke test runs only when that run is complete.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_run_configurator.py</span></code></p></td>
+<td><p>The standalone HTML command builder</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_study_output.py</span></code></p></td>
+<td><p>Study outputs are isolated per run and names can't escape the output folder</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_notebooks.py</span></code></p></td>
+<td><p>Notebooks that git can see live in <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>, are valid JSON with at least one cell, and workflow notebooks don't use <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> or <code class="docutils literal notranslate"><span class="pre">%cd</span></code> hacks</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_google_drive.py</span></code></p></td>
+<td><p>Mounted-Drive lookups refuse ambiguous names and paths outside the mount</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
+<td><p>Package metadata and entry points are installed</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</section>
+<section id="config-snapshots-reviewing-an-intentional-change">
+<h3>Config snapshots: reviewing an intentional change<a class="headerlink" href="#config-snapshots-reviewing-an-intentional-change" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">test_scenario_matches_reviewed_snapshot</span></code> fails with a list of the keys that changed:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">config</span><span class="o">/</span><span class="n">CAN</span><span class="o">/</span><span class="n">scenarios</span><span class="o">/</span><span class="n">baseline</span><span class="o">.</span><span class="n">yaml</span> <span class="n">drifted</span> <span class="kn">from</span><span class="w"> </span><span class="nn">CAN__baseline.json</span><span class="p">:</span>
+  <span class="n">weather</span><span class="o">.</span><span class="n">cutout</span><span class="o">.</span><span class="n">module</span><span class="p">:</span> <span class="s1">&#39;era5&#39;</span> <span class="o">-&gt;</span> <span class="s1">&#39;era5-edh&#39;</span>
+</pre></div>
+</div>
+<p>If the change is intended:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="nv">RESOURCE_UPDATE_CONFIG_SNAPSHOTS</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>tests/test_config_inheritance.py
+git<span class="w"> </span>diff<span class="w"> </span>tests/fixtures/config_snapshots/<span class="w">   </span><span class="c1"># review, then commit with the config change</span>
+</pre></div>
+</div>
+<p>A new scenario file fails <code class="docutils literal notranslate"><span class="pre">test_every_scenario_has_a_snapshot</span></code> until it has a
+snapshot.</p>
+</section>
+<section id="fixed-with-regression-tests-2026-12-05">
+<h3>Fixed with regression tests (2026-12-05)<a class="headerlink" href="#fixed-with-regression-tests-2026-12-05" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Defect</p></th>
+<th class="head"><p>Effect before the fix</p></th>
+<th class="head"><p>Test</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>CRF at r = 0</p></td>
+<td><p>Raised ZeroDivisionError; the result is now 1/N</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_crf_zero_discount_rate_limit_is_one_over_n</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>HDF5 CRS</p></td>
+<td><p>Every geometry read back as EPSG:4326; the CRS is now stored with the table (old stores still read as 4326)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_projected_crs_survives_round_trip</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">to_store</span></code> without <code class="docutils literal notranslate"><span class="pre">force_update</span></code></p></td>
+<td><p>Changed values in existing columns were silently dropped; the new values now win</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_update_without_force_overwrites_existing_columns</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">from_store</span></code></p></td>
+<td><p>Only the first geometry column was rebuilt, and reading the <code class="docutils literal notranslate"><span class="pre">timeseries</span></code> key returned <code class="docutils literal notranslate"><span class="pre">None</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_every_geometry_column_is_rebuilt</span></code>, <code class="docutils literal notranslate"><span class="pre">test_timeseries_key_returns_data</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>VOM/FOM unit labels</p></td>
+<td><p>VOM was labelled M$/MW; it is now M$/MWh. FOM is now M$/MW/yr.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_om_unit_labels_match_score_maths</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Grid distance</p></td>
+<td><p>degrees × 111.32 overstated east–west distances by up to 1/cos(lat), about 1.5–2× in BC</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>uint8 class rasters</p></td>
+<td><p>Nodata and codes above 255 wrapped into valid class codes</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_nodata_becomes_255_not_a_valid_class</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>GWA pixel lookup (<code class="docutils literal notranslate"><span class="pre">windspeed.get_speed</span></code>)</p></td>
+<td><p>Returned the pixel one row south, and raised IndexError on the southern edge</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_get_speed_nearest_pixel</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">windspeed.get_XY</span></code></p></td>
+<td><p>A point off the grid fell back to index 0, reading another cell's wind</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_get_xy_rejects_point_off_grid</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">build_region_aggregated_capacity</span></code></p></td>
+<td><p>A store without <code class="docutils literal notranslate"><span class="pre">cells</span></code> crashed instead of being skipped</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_region_aggregation_skips_store_without_cells</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">assign_raster_class_to_points</span></code></p></td>
+<td><p>Points outside the raster took the edge class, and the call crashed without its &quot;optional&quot; arguments</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">test_point_outside_raster_or_on_nodata_gets_no_class</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="open-questions-for-maintainers">
+<h3>Open questions for maintainers<a class="headerlink" href="#open-questions-for-maintainers" title="Link to this heading">#</a></h3>
+<p>These behaviours are pinned by tests. Changing them affects results, so each needs a
+decision rather than a quiet code edit.</p>
+<ol class="arabic simple">
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">tx_line_rebuild_cost</span></code> is M$/km</strong> (confirmed). The LCOE path
+(<code class="docutils literal notranslate"><span class="pre">calculate_total_cost_smooth_scaling</span></code>) adds it <strong>once</strong>, not × distance, while the
+tiered <code class="docutils literal notranslate"><span class="pre">calculate_total_cost</span></code> multiplies it by distance.
+(<code class="docutils literal notranslate"><span class="pre">test_tx_rebuild_cost_is_lump_sum_in_smooth_but_per_km_in_tiered</span></code>)</p></li>
+<li><p><strong>The debug LCOE breakdown</strong> (<code class="docutils literal notranslate"><span class="pre">calculate_score_debug</span></code>) recomputes grid cost
+without the power-law scaling above 100 MW, so for large sites it reports a
+different LCOE from <code class="docutils literal notranslate"><span class="pre">calculate_score</span></code>.</p></li>
+<li><p><strong>ATB VOM conversion.</strong> <code class="docutils literal notranslate"><span class="pre">_get_atb_value</span></code> divides every ATB value by 1e3. That is
+right for $/kW → M$/MW, but ATB VOM is reported in $/MWh, which would need 1e6 to
+reach M$/MWh. All current configs set <code class="docutils literal notranslate"><span class="pre">vom:</span> <span class="pre">None</span></code>, so VOM is 0 today.</p></li>
+<li><p><strong>Optimal K.</strong> The tolerance is a fraction of the <em>sum</em> of WCSS over k = 1..max_k
+(max_k is fixed at 15). If no k meets it, the function returns <code class="docutils literal notranslate"><span class="pre">None</span></code> and the
+caller drops that region from clustering with only a warning.
+(<code class="docutils literal notranslate"><span class="pre">test_threshold_depends_on_max_k_and_may_be_unmet</span></code>)</p></li>
+<li><p><strong>Duplicate cell IDs.</strong> <code class="docutils literal notranslate"><span class="pre">utility.assign_cell_id</span></code> keeps only the first row when a
+region has two pieces at the same x, y, so the second piece's area is lost.
+<code class="docutils literal notranslate"><span class="pre">cluster.assign_cluster_id</span></code> keeps duplicates. Both remove spaces from region names
+in the caller's frame.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">windspeed.py</span></code> vs <code class="docutils literal notranslate"><span class="pre">wind.py</span></code>.</strong> <code class="docutils literal notranslate"><span class="pre">wind.py</span></code> holds an untested duplicate of
+<code class="docutils literal notranslate"><span class="pre">get_speed</span></code> that still has the one-row-south bug. The production path calls
+<code class="docutils literal notranslate"><span class="pre">windspeed.py</span></code>.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">__fix_timezone__</span></code></strong> returns a timezone-aware index. Its last line
+(<code class="docutils literal notranslate"><span class="pre">tz_localize(None)</span></code>) is discarded, so the docstring's &quot;without timezone metadata&quot;
+is not what happens.</p></li>
+</ol>
+</section>
+<section id="adding-a-test">
+<h3>Adding a test<a class="headerlink" href="#adding-a-test" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Put it next to the module it covers (<code class="docutils literal notranslate"><span class="pre">test_&lt;module&gt;.py</span></code>) and use <code class="docutils literal notranslate"><span class="pre">tmp_path</span></code> for files.</p></li>
+<li><p>Give it a docstring with the toy input and the expected result worked out by hand.</p></li>
+<li><p>Don't use the network, credentials or <code class="docutils literal notranslate"><span class="pre">results/</span></code>. If a test must read real outputs,
+skip it with a reason that names the exact missing path.</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">xfail(strict=True)</span></code> for a known defect rather than leaving the test out.</p></li>
+<li><p>Update this catalogue.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="../notes/citation.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Citation</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="developers.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Developers</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resource-test-suite">RESource test suite</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#running">Running</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#conventions">Conventions</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#catalogue">Catalogue</a><ul class="nav section-nav flex-column">
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#science-and-numerical-core">Science and numerical core</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#weather-era5">Weather (ERA5)</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#data-inputs-and-storage">Data inputs and storage</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#configuration-contract">Configuration contract</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#cli-reporting-notebooks-and-packaging">CLI, reporting, notebooks and packaging</a></li>
+</ul>
+</li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#config-snapshots-reviewing-an-intentional-change">Config snapshots: reviewing an intentional change</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#fixed-with-regression-tests-2026-12-05">Fixed with regression tests (2026-12-05)</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#open-questions-for-maintainers">Open questions for maintainers</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#adding-a-test">Adding a test</a></li>
+</ul>
+</li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/DeltaE/RESource/edit/main/docs/source/sections/testing.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/sections/testing.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2025, Md Eliasinul Islam.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.20.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -2,19 +2,19 @@
 <!DOCTYPE html>
 
 
-<html lang="Python" data-content_root="./" >
+<html lang="Python" data-content_root="./" data-theme="light">
 
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>RESource &#8212; RESource 2025.7.0 documentation</title>
+    <title>RESource &#8212; RESource</title>
   
   
   
   <script data-cfasync="false">
-    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
-    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
   </script>
   <!--
     this give us a css class that will be invisible only if js is disabled
@@ -31,7 +31,8 @@
 <link href="_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
-    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=4418a689" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="_static/css/resource.css?v=4ca49d85" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -39,17 +40,17 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="_static/documentation_options.js?v=1faeb039"></script>
+    <script src="_static/documentation_options.js?v=b6ee29b4"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
-    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script defer="defer" src="_static/js/resource.js?v=e90e58e4"></script>
     <link rel="icon" href="_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
-    <link rel="next" title="RESource workflow" href="notes/resource_builder.html" />
+    <link rel="next" title="Get started" href="sections/get_started.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="Python"/>
   <meta name="docsearch:version" content="" />
@@ -60,7 +61,7 @@
     <script src="searchindex.js"></script>
   
   </head>
-  <body data-default-mode="">
+  <body data-default-mode="light">
   
   
   <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
@@ -83,8 +84,8 @@
   <input type="search"
          class="form-control"
          name="q"
-         placeholder="Search..."
-         aria-label="Search..."
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
          autocomplete="off"
          autocorrect="off"
          autocapitalize="off"
@@ -105,41 +106,137 @@
   </button>
   
   
-  <div class="col-lg-9 navbar-header-items">
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="#">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="_static/resource-mark.svg" class="logo__image only-light" alt="RESource home"/>
+    <img src="_static/resource-mark.svg" class="logo__image only-dark pst-js-only" alt="RESource home"/>
+  
+  
+    <p class="title logo__title">RESource</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
     
     
     <div class="navbar-header-items__end">
       
-        <div class="navbar-item navbar-persistent--container">
-          
-
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
- <i class="fa-solid fa-magnifying-glass"></i>
- <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-</button>
-        </div>
       
+        <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
       
     </div>
     
   </div>
   
   
-    <div class="navbar-persistent--mobile">
 
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
- <i class="fa-solid fa-magnifying-glass"></i>
- <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-</button>
-    </div>
-  
-
-  
-    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
-      <span class="fa-solid fa-outdent"></span>
-    </button>
   
 </div>
 
@@ -154,80 +251,115 @@
         
       
       <dialog id="pst-primary-sidebar-modal"></dialog>
-      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar hide-on-wide">
         
 
   
   <div class="sidebar-header-items sidebar-primary__section">
     
     
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
     
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+        
+      </div>
     
   </div>
-  
-    <div class="sidebar-primary-items__start sidebar-primary__section">
-        <div class="sidebar-primary-item">
-
-  
-    
-  
-
-<a class="navbar-brand logo" href="#">
-  
-  
-  
-  
-  
-    
-    
-      
-    
-    
-    <img src="_static/logo_dash_animated.svg" class="logo__image only-light" alt="RESource 2025.7.0 documentation - Home"/>
-    <img src="_static/logo_dash_animated.svg" class="logo__image only-dark pst-js-only" alt="RESource 2025.7.0 documentation - Home"/>
-  
-  
-</a></div>
-        <div class="sidebar-primary-item">
-
-<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
- <i class="fa-solid fa-magnifying-glass"></i>
- <span class="search-button__default-text">Search</span>
- <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
-</button></div>
-        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
-    <div class="bd-toc-item navbar-nav active">
-        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents:</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="notes/resource_builder.html">RESource workflow</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/quickstart.html">Quick start</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/setup_guide.html">Installation and environment setup</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/run_usage.html">Command-line usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/citation.html">Citation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/case_BC.html">Case study: VRE site selection in British Columbia</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/config.html">How to use the CONFIG</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/assumptions.html">Modeling assumptions</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/learning.html">Best Practices and Guidelines</a></li>
-
-<li class="toctree-l1"><a class="reference internal" href="notes/data.html">Data Sources and Supply Chain</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/developers.html">Contributing Developers</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/development_pipeline.html">Development pipeline</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/wind_bias_correction.html">ERA5–GWA wind-speed bias correction</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/era5_reference_climatology.html">Ten-year ERA5 reference climatology</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/step_cache.html">RESource Step Cache</a></li>
-</ul>
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">for Developers:</span></p>
-<ul class="nav bd-sidenav">
-<li class="toctree-l1"><a class="reference internal" href="notes/api.html">API reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/documentation_guide.html">Documentation guide</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/deployment.html">Developer deployment guide</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/publishing.html">Publishing to PyPI</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/licensing.html">License transition assessment</a></li>
-</ul>
-
-    </div>
-</nav></div>
-    </div>
   
   
   <div class="sidebar-primary-items__end sidebar-primary__section">
@@ -246,161 +378,12 @@
       <main id="main-content" class="bd-main" role="main">
         
         
-
-<div class="sbt-scroll-pixel-helper"></div>
-
           <div class="bd-content">
             <div class="bd-article-container">
               
-              <div class="bd-header-article d-print-none">
-<div class="header-article-items header-article__inner">
-  
-    <div class="header-article-items__start">
-      
-        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
-  <span class="fa-solid fa-bars"></span>
-</button></div>
-      
-    </div>
-  
-  
-    <div class="header-article-items__end">
-      
-        <div class="header-article-item">
-
-<div class="article-header-buttons">
-
-
-<a href="https://github.com/DeltaE/RESource" target="_blank"
-   class="btn btn-sm btn-source-repository-button"
-   title="Source repository"
-   data-bs-placement="bottom" data-bs-toggle="tooltip"
->
-  
-
-<span class="btn__icon-container">
-  <i class="fab fa-github"></i>
-  </span>
-
-</a>
-
-
-
-
-
-
-<div class="dropdown dropdown-download-buttons">
-  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
-    <i class="fas fa-download"></i>
-  </button>
-  <ul class="dropdown-menu">
-      
-      
-      
-      <li><a href="_sources/index.md" target="_blank"
-   class="btn btn-sm btn-download-source-button dropdown-item"
-   title="Download source file"
-   data-bs-placement="left" data-bs-toggle="tooltip"
->
-  
-
-<span class="btn__icon-container">
-  <i class="fas fa-file"></i>
-  </span>
-<span class="btn__text-container">.md</span>
-</a>
-</li>
-      
-      
-      
-      
-      <li>
-<button onclick="window.print()"
-  class="btn btn-sm btn-download-pdf-button dropdown-item"
-  title="Print to PDF"
-  data-bs-placement="left" data-bs-toggle="tooltip"
->
-  
-
-<span class="btn__icon-container">
-  <i class="fas fa-file-pdf"></i>
-  </span>
-<span class="btn__text-container">.pdf</span>
-</button>
-</li>
-      
-  </ul>
-</div>
-
-
-
-
-<button onclick="toggleFullScreen()"
-  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
-  title="Fullscreen mode"
-  data-bs-placement="bottom" data-bs-toggle="tooltip"
->
-  
-
-<span class="btn__icon-container">
-  <i class="fas fa-expand"></i>
-  </span>
-
-</button>
-
-
-
-<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
-  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
-    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
-    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
-    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
-  </button>
-  <ul class="dropdown-menu dropdown-menu-end">
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
-    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
-  </ul>
-</div>
-
-
-<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
-</button>
-<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
-    <span class="fa-solid fa-list"></span>
-</button>
-</div></div>
-      
-    </div>
-  
-</div>
-</div>
+              <div class="bd-header-article d-print-none"></div>
               
               
-
-<div id="jb-print-docs-body" class="onlyprint">
-    <h1>RESource</h1>
-    <!-- Table of contents -->
-    <div id="print-main-content">
-        <div id="jb-print-toc">
-            
-            <div>
-                <h2> Contents </h2>
-            </div>
-            <nav aria-label="Page">
-                <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workflow-overview">Workflow overview</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resource-dash">RESource Dash</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick start</a><ul class="nav section-nav flex-column">
-</ul>
-</li>
-</ul>
-            </nav>
-        </div>
-    </div>
-</div>
-
               
                 
 <div id="searchbox"></div>
@@ -408,84 +391,99 @@
                   
   <section id="resource">
 <h1>RESource<a class="headerlink" href="#resource" title="Link to this heading">#</a></h1>
-<img src="_static/Issue_msg_box.png" alt="Issue" width="600"/>
-<p><strong>One of the many solutions ?</strong></p>
-<!-- <img src="_static/RESource_logo_2025.07.jpg" alt="RESource logo" width="200"/> -->
-<!-- # RESource  -->
-<img src="_static/graphic_RES_banner_common.jpg" alt="assessment_steps" width="600"/>
-<p><strong>A Modular and Transparent Open-Source Framework for Sub-National Assessment of Solar and Land-based Wind Potential.</strong></p>
+<section class="rs-hero">
+  <div class="rs-hero-copy">
+    <span class="rs-chip"><i></i>Open source · peer-reviewed method</span>
+    <h2 class="rs-h1">Where can wind and solar <em>really</em> be built?</h2>
+    <p class="rs-lede">RESource is a modular, transparent framework for sub-national
+    assessment of solar and land-based wind potential. It combines land eligibility,
+    ERA5 weather, grid access and cost into site-level capacity, capacity factors
+    and supply curves you can rebuild from a locked checkout.</p>
+    <div class="rs-actions">
+      <a class="rs-cta rs-primary" href="sections/get_started.html">
+        <b>Get started</b><small>Install and run your first region</small>
+      </a>
+      <a class="rs-cta rs-ghost" href="notes/case_BC.html">
+        <b>See a case study</b><small>British Columbia, wind and solar</small>
+      </a>
+    </div>
+  </div>
+  <div class="rs-hero-art" aria-hidden="true">
+    <img src="_static/brand/resource-mark.svg" alt="">
+  </div>
+</section>
+<div class="rs-stats">
+  <div class="rs-stat"><b>2</b><span>Technologies: solar PV and land-based wind</span></div>
+  <div class="rs-stat"><b>Hourly</b><span>ERA5 profiles, wind bias-corrected to GWA</span></div>
+  <div class="rs-stat"><b>248</b><span>Test functions across 49 files</span></div>
+  <div class="rs-stat"><b>1 CLI</b><span><code>resource CONFIG --year YEAR</code></span></div>
+</div>
+<h2 class="rs-sec">Explore</h2>
+<div class="rs-grid rs-grid-4">
+  <a class="rs-card" href="sections/get_started.html"><span class="rs-n">01</span><b>Get started</b><p>Install, configure and run from the command line.</p></a>
+  <a class="rs-card" href="sections/user_guide.html"><span class="rs-n">02</span><b>User guide</b><p>Configuration, assumptions, data sources and methods.</p></a>
+  <a class="rs-card" href="sections/studies.html"><span class="rs-n">03</span><b>Studies</b><p>Applied regional assessments and citation.</p></a>
+  <a class="rs-card" href="sections/testing.html"><span class="rs-n">04</span><b>Testing</b><p>What the suite guarantees, and how to run it.</p></a>
+</div>
+<h2 class="rs-sec" id="robust">Why you can trust the numbers</h2>
+<p class="rs-sub">Results feed planning decisions, so the tests pin units, CRS, identifiers,
+the configuration contract and storage, not only "the code runs". The suite runs
+offline, with no credentials, in a temporary directory.</p>
+<div class="rs-grid rs-grid-3">
+  <div class="rs-card rs-static"><span class="rs-tag">14 files</span><b>Science core</b><p>LCOE and capital recovery, capacity from land availability, GWA wind rescaling, CF filters, cluster choice and time zones, each checked against hand-worked toy inputs.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">5 files</span><b>Weather (ERA5)</b><p>One ERA5 source per config with no silent fallback, retry only on queue limits, leap-year hour counts, and drought events that never bridge missing days.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">16 files</span><b>Data and storage</b><p>Store round trips keep CRS and merge correctly, geodesic grid distances, atomic downloads, and step caching that reruns only when relevant config changes.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">2 files · 8 snapshots</span><b>Config contract</b><p>Reviewed snapshots of resolved regional configs. Any change shows up as a key-by-key diff before it reaches a result.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">9 files</span><b>CLI and reporting</b><p>Exit codes, logging, run folders, provenance and timing reports, notebooks and packaged assets behave the same on every machine.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">Regression guard</span><b>Bugs stay fixed</b><p>Every fixed defect gets a regression test. A known, unfixed defect is written as the correct behaviour and marked strict xfail, so it cannot change silently.</p></div>
+</div>
+<p class="rs-more"><a href="sections/testing.html">Read the full test catalogue →</a></p>
+<h2 class="rs-sec">Run it</h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>deltae-resource
+resource<span class="w"> </span>--help
+</pre></div>
+</div>
+<p>Contributors working from source use <code class="docutils literal notranslate"><span class="pre">uv</span></code> only:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>sync<span class="w"> </span>--locked<span class="w"> </span>--all-extras
+uv<span class="w"> </span>run<span class="w"> </span>resource<span class="w"> </span>CONFIG<span class="w"> </span>--year<span class="w"> </span>YEAR<span class="w"> </span>-r<span class="w"> </span>REGION<span class="w">   </span><span class="c1"># start with one small region</span>
+uv<span class="w"> </span>run<span class="w"> </span>pytest
+</pre></div>
+</div>
+<p>See the <a class="reference internal" href="notes/quickstart.html"><span class="std std-doc">quick-start guide</span></a>, the
+<a class="reference internal" href="notes/setup_guide.html"><span class="std std-doc">installation guide</span></a> and the
+<a class="reference internal" href="notes/run_usage.html"><span class="std std-doc">command-line guide</span></a>.</p>
+<h2 class="rs-sec">The method</h2>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>RESource is described and applied in the peer-reviewed publication
 <a class="reference external" href="https://doi.org/10.1016/j.energ.2026.100077">Mapping feasible renewable transition space: Land-use, conservation, and grid-access constraints on wind and solar in British Columbia</a>.</p>
 </div>
-<p>RESource is developed to enable reproducible, adaptable assessments of VRE potential that are sensitive to local constraints and planning priorities. We developed a structured, modular workflow that integrates geospatial, temporal, economic, and regulatory data to evaluate site suitability for solar and wind energy development. This structured methodology ensures transparency and transferability, allowing RESource to be adapted for different regions and scaled for long-term strategic energy planning.</p>
-<img src="_static/Assessment_steps_highLevel.jpg" alt="assessment_steps" width="500"/>
-<section id="workflow-overview">
-<h2>Workflow overview<a class="headerlink" href="#workflow-overview" title="Link to this heading">#</a></h2>
-<img src="_static/workflow.jpg" alt="high_level_workflow" width="1000"/>
-</section>
-<hr class="docutils" />
-<section id="resource-dash">
-<h2>RESource Dash<a class="headerlink" href="#resource-dash" title="Link to this heading">#</a></h2>
-<p><video src="_static/videos/RESource_Dash_showcase_30s.mp4" controls width="600"></video></p>
-<p><em>30-second tour of the RESource Dash — an interactive, browser-based viewer for
-exploring assessment stores (land analytics, capacity, and country reports)
-without re-running the pipeline.</em></p>
-</section>
-<hr class="docutils" />
-<section id="quick-start">
-<h2>Quick start<a class="headerlink" href="#quick-start" title="Link to this heading">#</a></h2>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>deltae-resource
-resource<span class="w"> </span>--help
-</pre></div>
-</div>
-<p>See the <a class="reference internal" href="notes/quickstart.html"><span class="std std-doc">quick-start guide</span></a> for installation, notebook, and
-API examples. Contributors and source-checkout users use <code class="docutils literal notranslate"><span class="pre">uv</span></code> exclusively.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p><strong>Ready to dive deeper?</strong> Read the <a class="reference internal" href="notes/setup_guide.html"><span class="std std-doc">installation guide</span></a>,
-<a class="reference internal" href="notes/run_usage.html"><span class="std std-doc">command-line guide</span></a>, or <a class="reference internal" href="notes/case_BC.html"><span class="std std-doc">BC case study</span></a>.</p>
-</div>
-<hr class="docutils" />
-<div class="toctree-wrapper compound">
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">Contents:</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="notes/resource_builder.html">RESource workflow</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/quickstart.html">Quick start</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/setup_guide.html">Installation and environment setup</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/run_usage.html">Command-line usage</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/citation.html">Citation</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/case_BC.html">Case study: VRE site selection in British Columbia</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/config.html">How to use the CONFIG</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/assumptions.html">Modeling assumptions</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/learning.html">Best Practices and Guidelines</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/learning.html#why-subnational-dissolved-polygons-were-used-instead-of-a-single-country-boundary">Why subnational dissolved polygons were used instead of a single country boundary</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/data.html">Data Sources and Supply Chain</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/developers.html">Contributing Developers</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/development_pipeline.html">Development pipeline</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/wind_bias_correction.html">ERA5–GWA wind-speed bias correction</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/era5_reference_climatology.html">Ten-year ERA5 reference climatology</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/step_cache.html">RESource Step Cache</a></li>
-</ul>
+<p>RESource enables reproducible, adaptable assessments of VRE potential that respond to
+local constraints and planning priorities. Its modular workflow integrates
+geospatial, temporal, economic and regulatory data to evaluate site suitability for
+solar and wind energy, so it can be adapted to other regions and scaled for
+long-term planning.</p>
+<img class="rs-figure" src="_static/Assessment_steps_highLevel.jpg" alt="High-level assessment steps"/>
+<img class="rs-figure" src="_static/workflow.jpg" alt="RESource workflow overview"/>
+<h2 class="rs-sec">RESource Dash</h2>
+<p><video class="rs-figure" src="_static/videos/RESource_Dash_showcase_30s.mp4" controls></video></p>
+<p><em>A 30-second tour of RESource Dash, a browser-based viewer for exploring assessment
+stores (land analytics, capacity and country reports) without re-running the
+pipeline.</em></p>
+<div class="rs-footer-card">
+  <img src="_static/brand/delta-e.png" alt="Delta E+ Research Lab">
+  <p>RESource is developed at the <a href="https://github.com/DeltaE">Delta E+ Research Lab</a>,
+  Simon Fraser University. <a href="https://github.com/DeltaE/RESource">Source</a> ·
+  <a href="https://github.com/DeltaE/RESource/issues">Report an issue</a> ·
+  <a href="notes/citation.html">Cite</a></p>
 </div>
 <div class="toctree-wrapper compound">
-<p aria-level="2" class="caption" role="heading"><span class="caption-text">for Developers:</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="notes/api.html">API reference</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/documentation_guide.html">Documentation guide</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/deployment.html">Developer deployment guide</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/publishing.html">Publishing to PyPI</a></li>
-<li class="toctree-l1"><a class="reference internal" href="notes/licensing.html">License transition assessment</a></li>
-</ul>
 </div>
-</section>
 </section>
 
 
                 </article>
               
-
               
               
               
@@ -494,11 +492,11 @@ API examples. Contributors and source-checkout users use <code class="docutils l
                   
 <div class="prev-next-area">
     <a class="right-next"
-       href="notes/resource_builder.html"
+       href="sections/get_started.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">RESource workflow</p>
+        <p class="prev-next-title">Get started</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -509,65 +507,12 @@ API examples. Contributors and source-checkout users use <code class="docutils l
             
             
               
-                <dialog id="pst-secondary-sidebar-modal"></dialog>
-                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
-
-
-  <div class="sidebar-secondary-item"><div
-    id="pst-page-navigation-heading-2"
-    class="page-toc tocsection onthispage">
-    <i class="fa-solid fa-list"></i> Contents
-  </div>
-  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
-    <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#workflow-overview">Workflow overview</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#resource-dash">RESource Dash</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#quick-start">Quick start</a><ul class="nav section-nav flex-column">
-</ul>
-</li>
-</ul>
-  </nav></div>
-
-</div></div>
-              
             
           </div>
           <footer class="bd-footer-content">
             
-<div class="bd-footer-content__inner container">
-  
-  <div class="footer-item">
-    
-<p class="component-author">
-By Md Eliasinul Islam
-</p>
-
-  </div>
-  
-  <div class="footer-item">
-    
-
-  <p class="copyright">
-    
-      © Copyright 2025, Md Eliasinul Islam.
-      <br/>
-    
-  </p>
-
-  </div>
-  
-  <div class="footer-item">
-    
-  </div>
-  
-  <div class="footer-item">
-    
-  </div>
-  
-</div>
           </footer>
         
-
       </main>
     </div>
   </div>
@@ -577,6 +522,44 @@ By Md Eliasinul Islam
 <script defer src="_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
 
   <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2025, Md Eliasinul Islam.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.20.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
   </footer>
   </body>
 </html>
