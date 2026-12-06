@@ -27,7 +27,7 @@ classifiers = [
 ]
 dependencies = [
   "affine>=2.4",
-  "atlite>=0.4",
+  "atlite>=0.7.0",
   "cdsapi>=0.7.5",
   "cfgrib>=0.9.15",
   "cftime>=1.6",
@@ -133,6 +133,7 @@ include = ["RESource*"]
 RESource = [
   "assets/legends/*.csv",
   "assets/mappings/*.csv",
+  "assets/web_ui/*.html",
   "visual_styles/*.mplstyle",
   "reporting/templates/*.html.j2",
   "dash/templates/*.html.j2",
@@ -156,6 +157,8 @@ convention = "google"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
+# _pending_deletion holds git-ignored, superseded tests awaiting a maintainer decision.
+norecursedirs = [".*", "__pycache__", "build", "dist", "*.egg", "venv", "_pending_deletion"]
 
 [tool.coverage.run]
 source = ["RESource"]

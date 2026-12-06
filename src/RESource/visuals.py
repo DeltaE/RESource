@@ -76,10 +76,13 @@ from plotly.subplots import make_subplots
 
 import RESource.lands as lands
 import RESource.utility as utils
+import RESource.plot_style as ps
 import RESource.visual_styles as styles
 
+# Kept for notebooks that reference ``vis.style_path``. Styling is owned by RESource.plot_style:
+# functions here draw with the active theme instead of re-applying a style on every call.
 style_path = Path(styles.__file__).parent / "elsevier.mplstyle"
-plt.style.use(style_path)  # Custom style for publication quality figures
+ps.ensure_default()
 
 
 def size_for_legend(mw):
@@ -163,7 +166,7 @@ def add_compass_arrow(
         ha="center",
         va="top",
         fontsize=fontsize,
-        fontweight="bold",
+        fontweight=ps.weight(),
         color=color,
     )
 
@@ -209,7 +212,7 @@ def add_compass_arrow_custom(
         ha="center",
         va="top",
         fontsize=fontsize,
-        fontweight="bold",
+        fontweight=ps.weight(),
         color=color,
     )
 
@@ -247,7 +250,7 @@ def add_compass_to_plot(ax, x_offset=0.76, y_offset=0.92, size=14, triangle_size
         ha="center",
         va="center",
         fontsize=size,
-        fontweight="bold",
+        fontweight=ps.weight(),
         color="grey",
     )
 
@@ -286,14 +289,13 @@ def plot_region_complementarity(
     """
 
     # --- Global style ---
-    sns.set_theme(style="whitegrid")
-    sns.set_palette("Set2")
+    sns.set_style(
+        "whitegrid",
+        rc={k: plt.rcParams[k] for k in ("font.family", "font.sans-serif", "font.serif")},
+    )
+    sns.set_palette(ps.cycle())
     if font_family is not None:
         plt.rcParams["font.family"] = font_family
-    try:
-        plt.style.use(style_path)  # optional external style
-    except Exception:
-        pass
 
     # --- Diverging cmap for "diff" metric (as in your previous code) ---
     colors_neg = plt.cm.PuBu(np.linspace(0.3, 1, 128))
@@ -347,7 +349,7 @@ def plot_region_complementarity(
     if metric.lower() == "pearson":
         mat = hour_month_corr(solar_mean, wind_mean)  # [-1, 1]
         vmin, vmax, center = -1.0, 1.0, 0.0
-        cmap = "coolwarm"
+        cmap = ps.cmap("diverging")
         cbar_label = "Pearson r (negative = complementary)"
         comp_score = np.nanmean(np.clip(-mat.values, 0, 1))  # average negative r (0–1)
         title_metric = "Pearson r"
@@ -410,8 +412,8 @@ def plot_region_complementarity(
     ax.set_xticklabels(month_names, rotation=90, fontsize=9)
     ax.set_yticks(np.arange(0, 24, 4) + 0.5)
     ax.set_yticklabels(np.arange(0, 24, 4), fontsize=9)
-    ax.set_xlabel("Month", fontsize=9, fontweight="bold")
-    ax.set_ylabel("Hour of Day", fontsize=9, fontweight="bold")
+    ax.set_xlabel("Month", fontsize=9, fontweight=ps.weight())
+    ax.set_ylabel("Hour of Day", fontsize=9, fontweight=ps.weight())
 
     region_label = region if region is not None else "All Regions"
     ax.set_title(
@@ -430,7 +432,7 @@ def plot_region_complementarity(
         ha="left",
         va="bottom",
         fontsize=8,
-        fontweight="bold",
+        fontweight=ps.weight(),
         color="black",
         bbox=dict(boxstyle="round,pad=0.2", facecolor="lightgrey", alpha=0.7),
     )
@@ -457,7 +459,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="orange", alpha=0.7),
         )
 
@@ -480,7 +482,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="lightblue", alpha=0.7),
         )
 
@@ -503,7 +505,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="lightblue", alpha=0.7),
         )
 
@@ -729,8 +731,8 @@ def plot_region_complementarity(
         ax.set_xticklabels(month_names, rotation=90, fontsize=9)
         ax.set_yticks(np.arange(0, 24, 4) + 0.5)
         ax.set_yticklabels(np.arange(0, 24, 4), fontsize=9)
-        ax.set_xlabel("Month", fontsize=9, fontweight="bold")
-        ax.set_ylabel("Hour of Day", fontsize=9, fontweight="bold")
+        ax.set_xlabel("Month", fontsize=9, fontweight=ps.weight())
+        ax.set_ylabel("Hour of Day", fontsize=9, fontweight=ps.weight())
 
         # Peak solar and wind periods
         ax.add_patch(
@@ -752,7 +754,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="orange", alpha=0.7),
         )
 
@@ -775,7 +777,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="lightblue", alpha=0.7),
         )
 
@@ -798,7 +800,7 @@ def plot_region_complementarity(
             ha="center",
             va="center",
             fontsize=7,
-            fontweight="bold",
+            fontweight=ps.weight(),
             bbox=dict(boxstyle="round,pad=0.4", facecolor="lightblue", alpha=0.7),
         )
 
@@ -843,7 +845,7 @@ def plot_region_complementarity(
             ha="left",
             va="top",
             fontsize=8,
-            fontweight="bold",
+            fontweight=ps.weight(),
             color="black",
             bbox=dict(boxstyle="round,pad=0.1", facecolor="lightgrey", alpha=0.7),
         )
@@ -889,7 +891,6 @@ def plot_resources_scatter_metric_combined(
         set_transparent (bool, optional): Whether to set the background transparent. Defaults to False.
     """
 
-    plt.style.use(style_path)
     if font_family is not None:
         plt.rcParams["font.family"] = font_family
 
@@ -923,8 +924,8 @@ def plot_resources_scatter_metric_combined(
         label="Wind",
     )
 
-    ax.set_xlabel("Average Capacity Factor", fontweight="bold")
-    ax.set_ylabel("Relative Cost Score ($/MWh)", fontweight="bold")
+    ax.set_xlabel("Average Capacity Factor", fontweight=ps.weight())
+    ax.set_ylabel("Relative Cost Score ($/MWh)", fontweight=ps.weight())
     ax.set_title("CF vs Score for Solar and Wind resources", fontweight="bold")
 
     ax.xaxis.set_major_locator(MultipleLocator(0.02))
@@ -1004,7 +1005,6 @@ def get_CF_wind_check_plot(
     Plots GWA benchmark (left), CF_IEC3 (middle), and wind_CF_mean (right).
     """
     # assumes vis.add_compass_to_plot() exists
-    plt.style.use(style_path)
     if font_family is not None:
         plt.rcParams["font.family"] = font_family
     assert len(columns) == 2, "Expected exactly two columns: CF_IEC3 and wind_CF_mean"
@@ -1022,7 +1022,7 @@ def get_CF_wind_check_plot(
 
     # LEFT: GWA benchmark
     ax_gwa = fig.add_subplot(spec[0, 0])
-    gwa_raster_data.plot(ax=ax_gwa, cmap="BuPu", vmin=vmin, vmax=vmax, add_colorbar=False)
+    gwa_raster_data.plot(ax=ax_gwa, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, add_colorbar=False)
     boundary.plot(ax=ax_gwa, facecolor="none", edgecolor="white", linewidth=0.5)
     ax_gwa.set_title("GWA CF-IEC3 Reference (High-res)", fontsize=11)
     ax_gwa.axis("off")
@@ -1040,7 +1040,7 @@ def get_CF_wind_check_plot(
     )
 
     cells.plot(
-        column=col_mid, ax=ax_mid, cmap="BuPu", vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
+        column=col_mid, ax=ax_mid, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
     )
     ax_mid.set_title(col_mid.replace("_", " "), fontsize=10)
     ax_mid.axis("off")
@@ -1058,7 +1058,7 @@ def get_CF_wind_check_plot(
     )
 
     cells.plot(
-        column=col, ax=ax_right, cmap="BuPu", vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
+        column=col, ax=ax_right, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
     )
     ax_right.set_title(col.replace("_", " "), fontsize=10)
     ax_right.axis("off")
@@ -1067,7 +1067,7 @@ def get_CF_wind_check_plot(
 
     # Unified colorbar
     norm = mpl.colors.Normalize(vmin=vmin, vmax=vmax)
-    sm = mpl.cm.ScalarMappable(cmap="BuPu", norm=norm)
+    sm = mpl.cm.ScalarMappable(cmap=ps.cmap("wind"), norm=norm)
     cbar = fig.colorbar(sm, ax=axes, orientation="vertical", fraction=0.025, pad=0.02, shrink=0.6)
     cbar.set_label("Capacity Factor", fontsize=11)
 
@@ -1084,8 +1084,6 @@ def get_CF_wind_check_plot(
         fontsize=9,
         color="gray",
     )
-
-    plt.rcParams["font.family"] = font_family
 
     if save_to is not None:
         save_to = Path(save_to)
@@ -1162,9 +1160,9 @@ def plot_resources_scatter_metric(
 
     # Set labels and title
     ax.set_xlabel(
-        f"Average Capacity Factor for {resource_type.capitalize()} resources", fontweight="bold"
+        f"Average Capacity Factor for {resource_type.capitalize()} resources", fontweight=ps.weight()
     )
-    ax.set_ylabel("Score ($/MWh)", fontweight="bold")
+    ax.set_ylabel("Score ($/MWh)", fontweight=ps.weight())
     ax.set_title(f"CF vs Score for {resource_type.capitalize()} resources")
 
     # Customize x-axis ticks to show more levels and as percentages
@@ -2029,7 +2027,6 @@ def get_data_in_map_plot(
         ax (matplotlib.axes.Axes): The axes with the plotted map.
     """
 
-    plt.style.use(style_path)
     if font_family is not None:
         plt.rcParams["font.family"] = font_family
 
@@ -2065,7 +2062,7 @@ def get_data_in_map_plot(
             else:
                 fig = ax.figure
 
-            cmap = "YlOrRd" if resource_type == "solar" else "BuPu"
+            cmap = ps.cmap(resource_type)
             column = columns[column_keyword]
             if column_keyword == "SCORE":
                 cells = cells[cells[column] <= score_threshold]
@@ -2109,7 +2106,7 @@ def get_data_in_map_plot(
             cbar.ax.tick_params(labelsize=12)
             # Set font weight for colorbar tick labels
             for label in cbar.ax.get_yticklabels():
-                label.set_fontweight("bold")
+                label.set_fontweight(ps.weight())
 
             if title is not None:
                 ax.set_title(title, fontsize=14, fontweight="bold", loc="center")
@@ -2117,7 +2114,7 @@ def get_data_in_map_plot(
                 ax.set_title(
                     f"{resource_type.capitalize()} Resources",
                     fontsize=14,
-                    fontweight="bold",
+                    fontweight=ps.weight(),
                     loc="center",
                 )
             ax.set_axis_off()
@@ -2158,7 +2155,6 @@ def plot_grid_lines(
     lines = lines.copy()  # Avoid modifying the original GeoDataFrame
     fig, ax = plt.subplots(figsize=figsize, dpi=dpi)
     fig.suptitle("Transmission Lines by Voltage Levels", fontsize=16, fontweight="bold")
-    plt.style.use(style_path)
     if font_family is not None:
         plt.rcParams["font.family"] = font_family
 
@@ -2430,13 +2426,14 @@ def get_conservation_lands_plot(
     CPCAD_actual: gpd.GeoDataFrame,
     CPCAD_with_buffer: gpd.GeoDataFrame,
     save_to: Path | str,
-    font_family: str = "sans-serif",
+    font_family: str | None = None,
 ):
     """
     Creates a plot comparing original and buffered conservation lands.
     """
 
-    plt.rcParams["font.family"] = font_family
+    if font_family is not None:
+        plt.rcParams["font.family"] = font_family
 
     # 1. Define colormap and normalization
     unique_cats = CPCAD_actual["IUCN_CAT"].unique()
@@ -2507,8 +2504,6 @@ def get_stepwise_availability_plots(
     vector_configs: list[dict],
     save_to: str | Path,
 ):
-
-    plt.rcParams["font.family"] = "serif"
 
     n_rasters = len(raster_configs)
     n_vectors = len(vector_configs)
@@ -3178,7 +3173,7 @@ def plot_developable_land_and_vres(
                 ha="center",
                 va="center",
                 fontsize=12,
-                fontweight="bold",
+                fontweight=ps.weight(),
                 color="black",
                 path_effects=[pe.withStroke(linewidth=3, foreground="white")],
             )

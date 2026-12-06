@@ -31,6 +31,7 @@ docs/*.html
 # Personal credentials (templates and README remain tracked)
 credentials/coders_api.yaml
 credentials/gdrive.yaml
+credentials/edh_api.yaml
 
 # 1. Ignore everything inside the top-level directory
 data/downloaded_data/*
@@ -60,6 +61,12 @@ data/processed_data/*/*.csv
 # Results
 # =============================================================================
 results/
+
+# HDF stores and datasets stay local rather than being committed.
+*.h5
+*.hdf5
+*.hdf
+*.he5
 
 # =============================================================================
 # Generated reports (see docs/examples/ for a tracked showcase sample)
@@ -102,3 +109,8 @@ cleanup_review
 _pending_deletion/CODERS/data-pull/old-2022/demand/
 *.*.Identifier
 _pending_deletion
+OnTheGoTools
+# Packaged source assets are tracked despite the *.csv wildcard
+!src/RESource/assets/mappings/*.csv
+!src/RESource/assets/legends/*.csv
+.archify

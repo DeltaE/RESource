@@ -94,6 +94,8 @@ def scale_wind(row: pd.Series, wnd, method=2):
     """
     wind_at_location = wnd.sel(x=row["x"], y=row["y"]).values
 
+    if method not in (1, 2):
+        raise ValueError(f"Unknown wind scaling method {method!r}; use 1 or 2.")
     if method == 1:
         scaled = (
             wind_at_location * row["GWA_wind_speed"] / np.mean(wind_at_location)
@@ -167,13 +169,17 @@ def get_speed(row, xaxis, yaxis, data):
         yaxis = Linear space ranging from northmost point on wind_atlas to southmost point on wind_atlas
         data = The wind_atlas .tif data
     """
-    # Get indices of the nearest pixels
-    # xIdx = np.searchsorted(xaxis, row['longitude'], side='left')
-    xIdx = np.searchsorted(xaxis, row["x"], side="left")
-    # yIdx = len(yaxis) - np.searchsorted(yaxis, row['latitude'], side='left', sorter=np.arange(len(yaxis)-1, -1, -1))
-    yIdx = len(yaxis) - np.searchsorted(
-        yaxis, row["y"], side="left", sorter=np.arange(len(yaxis) - 1, -1, -1)
-    )
+    # Nearest pixel centre on each axis. The previous searchsorted-based lookup
+    # returned the pixel one row south of the point (and indexed past the last row
+    # for points on the southern edge).
+    xaxis = np.asarray(xaxis, dtype=float)
+    yaxis = np.asarray(yaxis, dtype=float)
+    xIdx = int(np.abs(xaxis - row["x"]).argmin())
+    yIdx = int(np.abs(yaxis - row["y"]).argmin())
+    dx = abs(xaxis[1] - xaxis[0]) if xaxis.size > 1 else 0.0
+    dy = abs(yaxis[1] - yaxis[0]) if yaxis.size > 1 else 0.0
+    if abs(xaxis[xIdx] - row["x"]) > dx / 2 + 1e-9 or abs(yaxis[yIdx] - row["y"]) > dy / 2 + 1e-9:
+        raise ValueError(f"Point (x={row['x']}, y={row['y']}) lies outside the wind atlas.")
 
     return data[yIdx][xIdx]  # Return the wind speed at the indices
 
@@ -226,16 +232,9 @@ def get_XY(row, wnd):
     row = Some row in the wind_assets.csv data frame
     wnd = cutout.wnd100m.data
     """
-    x = 0
-    y = 0
-    for i in range(wnd.x.size):
-        if row["x"] == wnd.x.values[i]:
-            x = i
-            break
-
-    for j in range(wnd.y.size):
-        if row["y"] == wnd.y.values[j]:
-            y = j
-            break
-
-    return [x, y]
+    xs = np.flatnonzero(wnd.x.values == row["x"])
+    ys = np.flatnonzero(wnd.y.values == row["y"])
+    if xs.size == 0 or ys.size == 0:
+        # Previously fell back to index 0, silently reading another cell's wind.
+        raise ValueError(f"Cell (x={row['x']}, y={row['y']}) is not on the cutout grid.")
+    return [int(xs[0]), int(ys[0])]

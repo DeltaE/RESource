@@ -69,7 +69,7 @@ def test_notebook_records_assumptions_in_loaded_stores_only(tmp_path):
     legacy_al = make_store(tmp_path, "AL", {"old": True}, legacy=True)
     env = environment(tmp_path, ["AL", "BA"])
     exec(cell("#All the regions should"), env)
-    exec(cell("solar_lcoe_threshold=70"), env)
+    exec(cell("solar_lcoe_threshold="), env)
 
     assert env["haircut"] == factors
     assert DataHandler(al).get_metadata("capacity_haircut_notes") == "Existing"

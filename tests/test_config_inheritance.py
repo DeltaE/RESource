@@ -1,11 +1,12 @@
 """Tests for deterministic YAML configuration inheritance."""
 
-import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
 
+from RESource.AttributesParser import AttributesParser
 from RESource.utility import load_config, resolve_config
 
 
@@ -70,51 +71,77 @@ def test_inheritance_rejects_cycles(tmp_path: Path) -> None:
         load_config(first)
 
 
-@pytest.mark.parametrize(
-    ("scenario", "expected_hash"),
-    [
-        ("baseline.yaml", "4afb1470f918d5e47b1a50f8d8ac1781eace06c5f7d3823b888e06caf5dcd15a"),
-        (
-            "grid_restricted.yaml",
-            "310a1fed13510126022f5d7b4de218289702a4ff6c1974a67e984fd7b411bb5e",
-        ),
-        (
-            "no_buffers.yaml",
-            "504911d25b4a2257b9554894f14d3583250ab2b6d4cfc3d82487e9b940e6fcd6",
-        ),
-        ("policy_1.yaml", "868a1780f9f97fa2b5b0703a8184296e4a34153f4a7c9db643562e8d374b2ccc"),
-    ],
-)
-def test_can_scenarios_preserve_legacy_resolved_contract(scenario: str, expected_hash: str) -> None:
-    """Inherited Canadian scenarios remain equivalent to reviewed full configs."""
-    config = load_config(Path("config/CAN/scenarios") / scenario)
-    canonical = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
+def test_bangladesh_base_config_initializes_parser(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("RESource.utility.ensure_path", lambda _path: tmp_path)
 
-    assert hashlib.sha256(canonical).hexdigest() == expected_hash
+    parser = AttributesParser(
+        config_file_path="config/BGD/base.yaml",
+        region_short_code="BD-01",
+        resource_type="wind",
+        weather_year=2024,
+    )
+
+    assert parser.RUN_ID.startswith("baseline_2024_")
+    assert parser.get_custom_land_layers_config() == {"rasters": [], "vectors": []}
 
 
-@pytest.mark.parametrize(
-    ("scenario", "expected_hash"),
-    [
-        (
-            "config/WB6/scenarios/baseline.yaml",
-            "269f398a8414d0f96a6d26778bf0c66158434511cb0f203b1d7e6b8b973ca1f2",
-        ),
-        (
-            "config/WB6/scenarios/legacy_2023.yaml",
-            "5c91f882576c134bd967be1abc62ad174c5a34a6488527e0fd8f2beab498f44c",
-        ),
-        (
-            "config/BGD/scenarios/baseline.yaml",
-            "16f522144d8694d432c8ec533e982d25ba5a71ead17601f3dd7610a0b8d15643",
-        ),
-    ],
-)
-def test_other_regional_scenarios_preserve_legacy_resolved_contract(
-    scenario: str, expected_hash: str
-) -> None:
-    """WB6 and Bangladesh inheritance preserves reviewed full configurations."""
-    config = load_config(scenario)
-    canonical = json.dumps(config, sort_keys=True, separators=(",", ":")).encode()
+# --------------------------------------------------------------------------------------
+# Resolved-configuration snapshots
+# --------------------------------------------------------------------------------------
+# Every scenario under config/<ISO3>/scenarios/ is resolved (extends + deep merge) and
+# compared with a reviewed JSON snapshot in tests/fixtures/config_snapshots/.  This is
+# the "public API" contract from AGENTS.md: any change to a CRS, threshold, buffer,
+# data source, etc. shows up as a readable key-level diff instead of an opaque hash.
+#
+# Intentional change?  Review the diff, then regenerate and commit the snapshots:
+#     RESOURCE_UPDATE_CONFIG_SNAPSHOTS=1 uv run pytest tests/test_config_inheritance.py
+SNAPSHOT_DIR = Path(__file__).parent / "fixtures" / "config_snapshots"
+SCENARIOS = sorted(Path("config").glob("*/scenarios/*.yaml"))
 
-    assert hashlib.sha256(canonical).hexdigest() == expected_hash
+
+def _snapshot_path(scenario: Path) -> Path:
+    return SNAPSHOT_DIR / f"{scenario.parts[-3]}__{scenario.stem}.json"
+
+
+def _flatten(value, prefix: str = "") -> dict:
+    """Toy: ``{"a": {"b": 1}}`` -> ``{"a.b": 1}`` (lists stay leaves)."""
+    if isinstance(value, dict) and value:
+        out = {}
+        for key, child in value.items():
+            out.update(_flatten(child, f"{prefix}.{key}" if prefix else str(key)))
+        return out
+    return {prefix: value}
+
+
+def test_flatten_toy() -> None:
+    assert _flatten({"a": {"b": 1, "c": [1, 2]}, "d": {}}) == {"a.b": 1, "a.c": [1, 2], "d": {}}
+
+
+def test_every_scenario_has_a_snapshot() -> None:
+    """A new scenario file must be reviewed and snapshotted before it is used."""
+    assert SCENARIOS, "no scenario configs discovered under config/*/scenarios/"
+    if os.environ.get("RESOURCE_UPDATE_CONFIG_SNAPSHOTS"):
+        pytest.skip("snapshot update run")
+    missing = [str(s) for s in SCENARIOS if not _snapshot_path(s).is_file()]
+    assert not missing, f"scenario(s) without a reviewed snapshot: {missing}"
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda p: f"{p.parts[-3]}/{p.stem}")
+def test_scenario_matches_reviewed_snapshot(scenario: Path) -> None:
+    """Resolved scenario equals its reviewed snapshot; failures list changed keys."""
+    resolved = json.loads(json.dumps(load_config(scenario), sort_keys=True, default=str))
+    snapshot = _snapshot_path(scenario)
+    if os.environ.get("RESOURCE_UPDATE_CONFIG_SNAPSHOTS"):
+        snapshot.parent.mkdir(parents=True, exist_ok=True)
+        snapshot.write_text(json.dumps(resolved, indent=2, sort_keys=True) + "\n")
+        return
+    if not snapshot.is_file():
+        pytest.fail(f"no snapshot for {scenario}; see header comment to create one")
+    expected = json.loads(snapshot.read_text())
+    got, want = _flatten(resolved), _flatten(expected)
+    diff = [
+        f"  {key}: {want.get(key, '<absent>')!r} -> {got.get(key, '<absent>')!r}"
+        for key in sorted(set(got) | set(want))
+        if got.get(key, "<absent>") != want.get(key, "<absent>")
+    ]
+    assert not diff, f"{scenario} drifted from {snapshot.name}:\n" + "\n".join(diff)

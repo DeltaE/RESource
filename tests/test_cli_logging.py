@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from RESource import utility as utils
-from RESource.cli import LiveStatus, build_parser, write_runtime_log
+from RESource.cli import build_parser, write_runtime_log
 
 
 def _emit_test_status() -> None:
@@ -60,7 +60,9 @@ def test_status_is_logged_with_source_location(tmp_path: Path) -> None:
 def test_runtime_log_keeps_full_error_message(tmp_path: Path) -> None:
     """Runtime logs should preserve the complete error text for failed jobs."""
     log_file = tmp_path / "runtime.log"
-    long_error = "This is a deliberately long error message that should stay intact in the runtime log"
+    long_error = (
+        "This is a deliberately long error message that should stay intact in the runtime log"
+    )
     write_runtime_log(
         log_file,
         config_path="config/test.yaml",

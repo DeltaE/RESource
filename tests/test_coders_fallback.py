@@ -69,7 +69,9 @@ def test_osm_connection_distance_is_reported_in_kilometers():
         None, Point(0.5, 0.5), cells.geometry.iloc[0], cells, lines
     )
 
-    assert distance_km == pytest.approx(55.66)
+    # 0.5 deg due south at ~0.5 deg N on the WGS84 ellipsoid (110.57 km per degree of
+    # latitude there); the old flat 111.32 km/deg factor gave 55.66.
+    assert distance_km == pytest.approx(55.29, abs=0.01)
 
 
 def test_missing_coders_credentials_fall_back_to_osm(monkeypatch):

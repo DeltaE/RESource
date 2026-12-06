@@ -13,9 +13,7 @@ def test_gadm_initialization_does_not_create_storage(monkeypatch, tmp_path: Path
     def initialize_parent(self) -> None:
         self.crs_d = "EPSG:4326"
 
-    monkeypatch.setattr(
-        "RESource.boundaries.AttributesParser.__post_init__", initialize_parent
-    )
+    monkeypatch.setattr("RESource.boundaries.AttributesParser.__post_init__", initialize_parent)
     monkeypatch.setattr(
         "RESource.boundaries.AttributesParser.get_gadm_config",
         lambda _self: {
@@ -29,9 +27,7 @@ def test_gadm_initialization_does_not_create_storage(monkeypatch, tmp_path: Path
             },
         },
     )
-    monkeypatch.setattr(
-        "RESource.boundaries.AttributesParser.get_country", lambda _self: "Canada"
-    )
+    monkeypatch.setattr("RESource.boundaries.AttributesParser.get_country", lambda _self: "Canada")
 
     GADMBoundaries("config.yaml", "BC", "solar")
 

@@ -87,9 +87,9 @@ admin_boundary:
 weather:
   cutout:
     root: data/downloaded_data/cutout/
-    module:
-    - era5
-    # - sarah
+    # ERA5 source: era5-edh = Earth Data Hub (no CDS queue; key in credentials/edh_api.yaml)
+    #              era5     = Copernicus CDS API (~/.cdsapirc). No automatic fallback.
+    module: era5-edh
 
     dx: 0.25 # Arc Length for cutout grids cells in Degrees
     dy: 0.25 # Arc Length for cutout grids cells in Degrees

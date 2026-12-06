@@ -1,12 +1,13 @@
 import json
 import warnings
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import geopandas as gpd
 import h5py
 import numpy as np
 import pandas as pd
+import pyproj
 from affine import Affine
 from colorama import Fore, Style
 from rasterio.crs import CRS
@@ -99,53 +100,51 @@ class DataHandler:
                 f"{__name__}| ❌ to be stored 'data' must be a DataFrame or GeoDataFrame."
             )
 
-        store = pd.HDFStore(self.store, mode="a")  # Open store in append mode ('a')
+        crs = data.crs if isinstance(data, gpd.GeoDataFrame) else None
+        self._serialise_geometries(self.data_new)
 
-        try:
-            if key not in store or force_update:
-                # Handle GeoDataFrame geometry if present
-                if "geometry" in self.data_new.columns:
-                    if isinstance(self.data_new["geometry"].iloc[0], BaseGeometry):
-                        self.data_new["geometry"] = self.data_new["geometry"].apply(dumps)
-                if "nearest_connection_point" in self.data_new.columns:
-                    if isinstance(self.data_new["nearest_connection_point"].iloc[0], BaseGeometry):
-                        self.data_new["nearest_connection_point"] = self.data_new[
-                            "nearest_connection_point"
-                        ].apply(dumps)
-                # Save the modified data to HDF5
-                self.data_new.to_hdf(self.store, key=key)
-                utils.print_update(
-                    level=3,
-                    message=f"{__name__}|💾 Data (GeoDataFrame/DataFrame) saved to {self.store} with key '{key}'",
-                )
-            else:
-                # Read existing data from HDF5
-                self.data_ext = store.get(key)
-
-                # Add new columns to the existing DataFrame if not present
+        with pd.HDFStore(self.store, mode="a") as store:
+            if key in store and not force_update:
+                # Merge into the existing table. The new values win wherever both define
+                # a cell; rows and columns that exist on only one side are kept. Before
+                # this change existing columns were silently left at their old values.
+                existing = store.get(key)
+                if crs is None:
+                    crs = self._stored_crs(store, key)
+                new_rows = self.data_new.index.difference(existing.index, sort=False)
+                merged = existing.reindex(existing.index.append(new_rows))
                 for column in self.data_new.columns:
-                    if not data.empty and column not in self.data_ext.columns:
-                        self.data_ext[column] = self.data_new[column]
+                    if column in merged.columns:
+                        merged.loc[self.data_new.index, column] = self.data_new[column]
+                    else:
+                        merged[column] = self.data_new[column].reindex(merged.index)
+                self.updated_data = merged
+                action = "Updated"
+            else:
+                self.updated_data = self.data_new
+                action = "Saved"
 
-                # Update the existing DataFrame in HDF5
-                self.updated_data = self.data_ext
-                for geom_col in self.geom_columns:
-                    if geom_col in self.updated_data.columns:
-                        if isinstance(self.updated_data[geom_col].iloc[0], BaseGeometry):
-                            self.updated_data[geom_col] = self.updated_data[geom_col].apply(dumps)
-                            utils.print_update(
-                                level=4,
-                                message=f"{__name__}| 💾 Updated key :'{key}' with column: '{geom_col}'",
-                            )
+            store.put(key, self.updated_data)
+            if crs is not None:
+                store.get_storer(key).attrs.resource_crs_wkt = pyproj.CRS(crs).to_wkt()
 
-                self.updated_data.to_hdf(self.store, key=key)
-                utils.print_update(
-                    level=3,
-                    message=f"{__name__}| 💾 Updated '{key}' saved to {self.store} with key '{key}'",
-                )
+        utils.print_update(
+            level=3,
+            message=f"{__name__}| 💾 {action} '{key}' in {self.store}",
+        )
 
-        finally:
-            store.close()
+    def _serialise_geometries(self, frame: pd.DataFrame) -> None:
+        """Convert shapely geometry columns to WKT text in place (HDF5 stores text)."""
+        for geom_col in self.geom_columns:
+            if geom_col in frame.columns and not frame.empty:
+                if isinstance(frame[geom_col].iloc[0], BaseGeometry):
+                    frame[geom_col] = frame[geom_col].apply(dumps)
+
+    @staticmethod
+    def _stored_crs(store: pd.HDFStore, key: str) -> pyproj.CRS | None:
+        """CRS saved with *key*, or None for tables written before CRS was recorded."""
+        wkt = getattr(store.get_storer(key).attrs, "resource_crs_wkt", None)
+        return pyproj.CRS.from_wkt(str(wkt)) if wkt else None
 
     def from_store(self, key: str):
         """Load data from HDF5 storage with geometry reconstruction.
@@ -171,20 +170,26 @@ class DataHandler:
                     )
                     return None
 
-                # Load the data
-                self.data = pd.read_hdf(self.store, key)
+                self.data = store.get(key)
+                stored_crs = self._stored_crs(store, key)
 
-                # Rename 'geometry' back to 'geometry' and convert WKT to geometry if applicable
+                # Rebuild every WKT geometry column, not just the first one found.
                 for geom_col in self.geom_columns:
                     if geom_col in self.data.columns:
-                        self.data[geom_col] = self.data[geom_col].apply(loads)
-                        return gpd.GeoDataFrame(self.data, geometry="geometry", crs="EPSG:4326")
+                        self.data[geom_col] = self.data[geom_col].apply(
+                            lambda v: loads(v) if isinstance(v, str) else v
+                        )
 
-                # If not geometry, return the regular DataFrame
+                if "geometry" in self.data.columns:
+                    # Tables written before CRS was recorded were always EPSG:4326.
+                    return gpd.GeoDataFrame(
+                        self.data, geometry="geometry", crs=stored_crs or "EPSG:4326"
+                    )
+
                 if key == "timeseries":
                     utils.print_info(
-                        {__name__}
-                        | "'timeseries' key access suggestions: use '.solar' to access Solar-timeseries and '.wind' for Wind-timeseries."
+                        f"{__name__}| 'timeseries' key access suggestions: use '.solar' to "
+                        "access Solar-timeseries and '.wind' for Wind-timeseries."
                     )
 
                 return self.data
@@ -262,10 +267,13 @@ class DataHandler:
         with h5py.File(self.store, "a") as hdf_file:
             meta_group = hdf_file.require_group(group)
             for key, value in metadata.items():
-                meta_group.attrs[key] = value if isinstance(value, str) else json.dumps(value, default=str)
-            meta_group.attrs["_meta_updated_at"] = datetime.now(timezone.utc).isoformat()
+                meta_group.attrs[key] = (
+                    value if isinstance(value, str) else json.dumps(value, default=str)
+                )
+            meta_group.attrs["_meta_updated_at"] = datetime.now(UTC).isoformat()
         utils.print_update(
-            level=3, message=f"{__name__}| 💾 Metadata ({list(metadata)}) written to '{group}' in {self.store}"
+            level=3,
+            message=f"{__name__}| 💾 Metadata ({list(metadata)}) written to '{group}' in {self.store}",
         )
 
     def get_metadata(self, key: str | None = None, group: str = "_meta") -> dict | object | None:
@@ -324,10 +332,16 @@ class DataHandler:
                 del hdf_file[full_key]
             dataset = hdf_file.create_dataset(full_key, data=np.frombuffer(data, dtype="uint8"))
             dataset.attrs["content_type"] = content_type
-            dataset.attrs["created_at"] = datetime.now(timezone.utc).isoformat()
+            dataset.attrs["created_at"] = datetime.now(UTC).isoformat()
             for attr_key, attr_value in attrs.items():
-                dataset.attrs[attr_key] = attr_value if isinstance(attr_value, str) else json.dumps(attr_value, default=str)
-        utils.print_update(level=3, message=f"{__name__}| 🖼️ Image saved to '{full_key}' in {self.store}")
+                dataset.attrs[attr_key] = (
+                    attr_value
+                    if isinstance(attr_value, str)
+                    else json.dumps(attr_value, default=str)
+                )
+        utils.print_update(
+            level=3, message=f"{__name__}| 🖼️ Image saved to '{full_key}' in {self.store}"
+        )
 
     def load_image(self, key: str, group: str = "LandAnalytics/images") -> bytes | None:
         """Retrieve image bytes previously written with :meth:`save_image`."""

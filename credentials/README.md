@@ -27,3 +27,99 @@ attached to an issue, pasted into a notebook, or included in logs.
 
 Use `coders_api.example.yaml` as a schema reference only. Do not put a real key in
 the example. The real filename is explicitly ignored by Git.
+
+## Earth Data Hub (ERA5 weather cutouts)
+
+The cutout's ERA5 source is chosen in the config with `weather.cutout.module`.
+There is **no automatic fallback** between sources:
+
+| `module`   | Source                                | Credentials                 |
+|------------|---------------------------------------|-----------------------------|
+| `era5-edh` | Earth Data Hub, Zarr mirror (default) | `credentials/edh_api.yaml`  |
+| `era5`     | Copernicus CDS API, queued requests   | `~/.cdsapirc`               |
+
+All `config/*/base.yaml` files use `module: era5-edh`. Earth Data Hub has no CDS
+request queue. atlite's `era5-edh` module produces the same cutout variables as
+the CDS path.
+
+### 1. Create the account
+
+1. Open <https://earthdatahub.destine.eu/> and register a Destination Earth
+   (DestinE) user account.
+2. Confirm your email and sign in.
+
+> Not yet verified for this repository: account eligibility, cost, and whether
+> ERA5 needs a separate licence acceptance. Check
+> <https://earthdatahub.destine.eu/docs/data-access.html> and the dataset page in
+> the EDH catalogue. Record the licence terms before you publish results.
+
+### 2. Get a personal access token
+
+1. While signed in, open <https://earthdatahub.destine.eu/account-settings>
+   (also linked as `quota-api-keys#my-personal-access-tokens`).
+2. Scroll to **My personal access tokens**.
+3. Copy the default token, or create a new one named for this machine.
+
+### 3. Store the token for RESource
+
+Create `credentials/edh_api.yaml`. It holds the bare token on a single line:
+
+```yaml
+your_earth_data_hub_token
+```
+
+The mapping form from `edh_api.example.yaml` also works:
+
+```yaml
+api_key: your_earth_data_hub_token
+```
+
+Then restrict the file permissions:
+
+```bash
+chmod 600 credentials/edh_api.yaml
+```
+
+The real filename is ignored by Git. RESource puts the key in
+`EARTHDATAHUB_API_KEY` only while a cutout is being prepared, and never prints it.
+
+Alternatives:
+
+- Export `EARTHDATAHUB_API_KEY` in your shell. It takes precedence over the file.
+- Point `weather.cutout.edh_credentials_path` in the config at another file.
+
+If `module: era5-edh` is set and no key is found, the run stops with an error
+that points to this file. It does not switch to CDS on its own.
+
+### 4. Switch a configuration to CDS (optional)
+
+In a scenario or base file, set:
+
+```yaml
+weather:
+  cutout:
+    module: era5   # Copernicus CDS API
+```
+
+For CDS you need `~/.cdsapirc` (<https://cds.climate.copernicus.eu/how-to-api>)
+and an accepted ERA5 licence in the CDS portal. CDS requests run one after
+another and are retried while the CDS queue is full.
+
+An existing cutout `.nc` file keeps the source it was created with. To rebuild
+it from the other source, move the old file aside first. Do not delete a cutout
+that comparison evidence depends on.
+
+### 5. Check that it works
+
+Run one small region and look for this line in the log:
+
+```text
+ERA5 cutout source: era5-edh
+```
+
+```bash
+uv run resource config/BGD/base.yaml --year 2024 -r BD-06
+```
+
+This command downloads a cutout of a few hundred MB under
+`data/downloaded_data/cutout/`.

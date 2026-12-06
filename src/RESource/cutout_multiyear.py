@@ -13,6 +13,7 @@ from typing import Any
 import xarray as xr
 
 from RESource.era5_cutout import ERA5Cutout
+from RESource.run_dirs import existing_dirs, remove_new_empty_dirs
 from RESource.utility import load_config
 
 
@@ -129,7 +130,12 @@ def run(args: argparse.Namespace) -> int:
 
     for year in range(args.start, args.end + 1):
         print(f"\nERA5 cutout: {region} / {year}", flush=True)
+        dirs_before = existing_dirs(Path("results"), f"*/{region}/*") | existing_dirs(
+            Path("vis"), f"*/{region}/*"
+        )
         processor = ERA5Cutout(config_path, region, "wind", weather_year=year)
+        # ERA5Cutout (via AttributesParser) creates run folders this tool never fills.
+        run_dirs = [Path(processor.results_save_to), Path(processor.vis_root).parent]
         cutout_path = processor.get_cutout_path(weather_year=year)
         existing = validate_cutout(cutout_path, year)
         if existing["valid"]:
@@ -138,6 +144,7 @@ def run(args: argparse.Namespace) -> int:
             write_manifest(manifest_path, manifest)
             print(f"Reusing validated cutout: {cutout_path}", flush=True)
             del processor
+            remove_new_empty_dirs(run_dirs, dirs_before)
             continue
 
         if cutout_path.exists():
@@ -166,6 +173,7 @@ def run(args: argparse.Namespace) -> int:
         write_manifest(manifest_path, manifest)
         print(json.dumps(validation, indent=2), flush=True)
         del processor
+        remove_new_empty_dirs(run_dirs, dirs_before)
 
     manifest["completed_at_utc"] = datetime.now(UTC).isoformat()
     manifest["all_valid"] = all(item["valid"] for item in manifest["years"].values())

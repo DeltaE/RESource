@@ -1,0 +1,390 @@
+{
+  "Affiliation": "Sustainable Energy Engineering, Simon Fraser University, BC, Canada",
+  "Developer": "Md Eliasinul Islam (Elias Islam)",
+  "Release_Year": 2025,
+  "Scenario": {
+    "Description": "Baseline scenario for Bangladesh renewable energy resource assessment",
+    "run_id": "baseline"
+  },
+  "Title": "User Configuration for RESource Tool - Bangladesh",
+  "admin_boundary": {
+    "GADM": {
+      "admin_level": 1,
+      "datafield_mapping": {
+        "NAME_0": "Country",
+        "NAME_1": "Division"
+      },
+      "processed": "data/processed_data/regions",
+      "root": "data/downloaded_data/GADM"
+    }
+  },
+  "country": "Bangladesh",
+  "custom_land_layers": {
+    "rasters": [],
+    "vectors": []
+  },
+  "default_CRS": {
+    "degrees": "EPSG:4326",
+    "meters": "EPSG:32646"
+  },
+  "demand_indicators": {
+    "WorldPop": {
+      "root": "data/downloaded_data/WorldPop",
+      "source": {
+        "population_count_BGD": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/BGD/bgd_ppp_2020_1km_UNadj_ASCII_XYZ.zip",
+        "population_density_BGD": "https://data.worldpop.org/GIS/Population_Density/Global_2000_2020_1km_UNadj/2020/BGD/bgd_pd_2020_1km_UNadj_ASCII_XYZ.zip"
+      }
+    }
+  },
+  "description": "Configuration file for Bangladesh renewable energy resource analysis.\nBangladesh is divided into 8 administrative divisions for regional analysis.\n\n",
+  "economic_parameters": {
+    "discount_rate": 0.07
+  },
+  "filters": {
+    "solar": {
+      "vector_buffers": [
+        {
+          "aeroway": {
+            "buffer_mapping_key": "aeroway",
+            "buffer_mapping_key_buffers": {
+              "aerodrome": 500,
+              "apron": 200,
+              "gate": 100,
+              "helipad": 200,
+              "runway": 500,
+              "taxiway": 200
+            }
+          }
+        }
+      ]
+    },
+    "wind": {
+      "vector_buffers": [
+        {
+          "aeroway": {
+            "buffer_mapping_key": "aeroway",
+            "buffer_mapping_key_buffers": {
+              "aerodrome": 1000,
+              "apron": 500,
+              "gate": 200,
+              "helipad": 500,
+              "runway": 1000,
+              "taxiway": 500
+            }
+          }
+        }
+      ]
+    }
+  },
+  "infrastructure": {
+    "OSM": {
+      "data_keys": {
+        "aeroway": {
+          "tags": [
+            "aerodrome",
+            "runway",
+            "taxiway",
+            "helipad",
+            "apron",
+            "gate"
+          ]
+        },
+        "power": {
+          "tags": [
+            "line",
+            "cable",
+            "minor_line",
+            "substation",
+            "tower",
+            "pole",
+            "generator",
+            "plant",
+            "terminal"
+          ]
+        },
+        "substation": {
+          "tags": [
+            "transmission",
+            "distribution",
+            "minor_distribution",
+            "industrial"
+          ]
+        }
+      },
+      "pbf_path": "data/downloaded_data/OSM/geofabrik/bangladesh-latest.osm.pbf",
+      "root": "data/downloaded_data/OSM",
+      "source": "pbf"
+    },
+    "transmission": {
+      "grid_connection_cost_per_Km": 2.8,
+      "proximity_filter_km": 150,
+      "tx_line_rebuild_cost": 0.6
+    }
+  },
+  "lands": {
+    "GAEZ": {
+      "processed_root": "data/processed_data/GAEZ",
+      "raster_types": [
+        {
+          "class_exclusion": {
+            "buffer": {
+              "solar": 0,
+              "wind": 0
+            },
+            "solar": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "wind": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "color_map": "OrRd",
+          "name": "exclusion_areas",
+          "raster": "exclusion_2017.tif",
+          "stepwise_plot_title": "Excluding Global Exclusion Areas",
+          "zip_extract_direct": "LR/excl"
+        },
+        {
+          "class_exclusion": {
+            "buffer": {
+              "solar": 0,
+              "wind": 0
+            },
+            "solar": [
+              7,
+              8,
+              9
+            ],
+            "wind": [
+              7,
+              8,
+              9
+            ]
+          },
+          "color_map": "terrain",
+          "name": "terrain_resources",
+          "raster": "slpmed05.tif",
+          "stepwise_plot_title": "Excluding Terrain Slope",
+          "zip_extract_direct": "LR/ter"
+        },
+        {
+          "class_inclusion": {
+            "solar": [
+              2,
+              3,
+              5,
+              6,
+              8,
+              9
+            ],
+            "wind": [
+              2,
+              3,
+              5,
+              6,
+              8,
+              9
+            ]
+          },
+          "color_map": "YlGn",
+          "name": "land_cover",
+          "raster": "faocmb_2010.tif",
+          "stepwise_plot_title": "Including Suitable Landcovers",
+          "zip_extract_direct": "LR/lco"
+        }
+      ],
+      "root": "data/downloaded_data/GAEZ",
+      "source": "https://s3.eu-west-1.amazonaws.com/data.gaezdev.aws.fao.org/LR.zip",
+      "zip_file": "LR.zip"
+    }
+  },
+  "multi_country_flag": false,
+  "region_mapping": {
+    "BD-01": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "13,297",
+      "name": "Barisal",
+      "percentage_national_land_area": "9.0%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-02": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "33,771",
+      "name": "Chittagong",
+      "percentage_national_land_area": "22.8%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-03": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "20,594",
+      "name": "Dhaka",
+      "percentage_national_land_area": "13.9%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-04": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "22,272",
+      "name": "Khulna",
+      "percentage_national_land_area": "15.1%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-05": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "10,584",
+      "name": "Mymensingh",
+      "percentage_national_land_area": "7.2%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-06": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "18,174",
+      "name": "Rajshahi",
+      "percentage_national_land_area": "12.3%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-07": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "16,185",
+      "name": "Rangpur",
+      "percentage_national_land_area": "10.9%",
+      "timezone_convert": "Etc/GMT-6"
+    },
+    "BD-08": {
+      "CRS_meters": "EPSG:32646",
+      "GWA_country_code": "BGD",
+      "land_area_km2": "12,635",
+      "name": "Sylhet",
+      "percentage_national_land_area": "8.5%",
+      "timezone_convert": "Etc/GMT-6"
+    }
+  },
+  "technology": {
+    "annual_technology_baseline": {
+      "about": "https://atb.nrel.gov/electricity/2024/technologies",
+      "column": "core_metric_parameter",
+      "cost_params": {
+        "capex": "OCC",
+        "fom": "Fixed O&M",
+        "vom": "None"
+      },
+      "datafile": {
+        "csv": "ATBe.csv",
+        "parquet": "ATBe.parquet"
+      },
+      "root": "data/downloaded_data/NREL/ATB",
+      "source": {
+        "csv": "https://oedi-data-lake.s3.amazonaws.com/ATB/electricity/csv/2024/ATBe.csv",
+        "parquet": "https://oedi-data-lake.s3.amazonaws.com/ATB/electricity/parquet/2024/v3.0.0/ATBe.parquet"
+      }
+    },
+    "resource_specs": {
+      "solar": {
+        "NREL_ATB_technology": "UtilityPV",
+        "NREL_ATB_type": "Class5",
+        "WCSS_tolerance": 0.08,
+        "atlite_panel": "CSi",
+        "cell_capacity_tolerance": 1,
+        "cell_static_CF_tolerance": 0.16,
+        "cost_data": "data/processed_data/utility_PV_Class5_cost_moderate_NREL_ATB2024.csv",
+        "cost_year": 2024,
+        "landuse_intensity": 1.45,
+        "max_capacity": 5,
+        "tracking": "horizontal"
+      },
+      "wind": {
+        "CF_high": 1,
+        "CF_low": 0.15,
+        "NREL_ATB_technology": "LandbasedWind",
+        "WCSS_tolerance": 0.1,
+        "apply_CF_filter": true,
+        "cost_data": "data/processed_data/land_based_wind_T3_cost_moderate_NREL_ATB2024.csv",
+        "cost_year": 2024,
+        "landuse_intensity": 2.5,
+        "max_capacity": 3,
+        "turbines": {
+          "NREL_ATB_type": "Wind Turbine Technology 3",
+          "OEDB": {
+            "models": {
+              "1": {
+                "ID": 116,
+                "P": 2.75,
+                "manufacturer": "GE Wind",
+                "name": "GE2.75_120"
+              },
+              "2": {
+                "ID": 93,
+                "P": 3.2,
+                "config": "data/downloaded_data/OEDB/3.2M114_NES.yaml",
+                "manufacturer": "Senvion/REpower",
+                "name": "3.2M114_NES"
+              }
+            },
+            "source": "https://openenergy-platform.org/api/v0/schema/supply/tables/wind_turbine_library/rows"
+          },
+          "atlite": {
+            "1": {
+              "ID": {},
+              "P": 3,
+              "name": "Enercon_E82_3000kW"
+            },
+            "2": {
+              "ID": {},
+              "P": 3,
+              "name": "Vestas_V90_3MW"
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": 2.0,
+  "weather": {
+    "GWA": {
+      "datafields": [
+        "windspeed_gwa",
+        "CF_IEC3"
+      ],
+      "filter": {
+        "windspeed_high": 70,
+        "windspeed_low": 3
+      },
+      "rasters": {
+        "CF_IEC1": "GWA_country_code_capacity-factor_IEC1.tif",
+        "CF_IEC2": "GWA_country_code_capacity-factor_IEC2.tif",
+        "CF_IEC3": "GWA_country_code_capacity-factor_IEC3.tif",
+        "windspeed_gwa": "GWA_country_code_wspd_100m.tif"
+      },
+      "root": "data/downloaded_data/GWA",
+      "sources": {
+        "CF_IEC1": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC1/",
+        "CF_IEC2": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC2",
+        "CF_IEC3": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC3",
+        "windspeed_gwa": "https://globalwindatlas.info/api/gis/country/GWA_country_code/wind-speed/100"
+      }
+    },
+    "cutout": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "module": "era5-edh",
+      "root": "data/downloaded_data/cutout/"
+    }
+  },
+  "weather_year": 2024
+}

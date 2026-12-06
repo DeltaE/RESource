@@ -1267,7 +1267,9 @@ def load_custom_vector_layer(vector_cfg: dict):
         readme_path = root / "ALR_Metadata_readme.pdf"
 
         alr_lines_shp = root / cfg.get("alr_lines", "alr_lines/ALR_Lines/ALR_Lines.shp")
-        alr_polygons_shp = root / cfg.get("alr_polygons", "alr_polygons/ALR_Polygons/ALR_Polygons.shp")
+        alr_polygons_shp = root / cfg.get(
+            "alr_polygons", "alr_polygons/ALR_Polygons/ALR_Polygons.shp"
+        )
 
         # If merged file already exists, still enforce storage hygiene requested by user.
         if geojson_path.exists():
@@ -1420,7 +1422,9 @@ def add_and_plot_exclusion_layer(
     if is_raster:
         t0 = time.perf_counter()
         excluder.add_raster(filepath, codes, invert=invert)
-        utils.print_info(f"add_raster took {time.perf_counter() - t0:.1f}s ({Path(str(filepath)).name})")
+        utils.print_info(
+            f"add_raster took {time.perf_counter() - t0:.1f}s ({Path(str(filepath)).name})"
+        )
     else:
         # excluder.add_geometry(geometry)
         excluder.add_geometry(geometry, buffer=buffer, invert=invert)  # patch upgrade, EL_20280802
@@ -1525,7 +1529,7 @@ def load_layers_to_excluder(
     region_shape: gpd.GeoDataFrame,
     raster_configs: list[dict],
     vector_configs: list[dict],
-    font_family: str = "serif",
+    font_family: str | None = None,
     plot_save_to: str | Path = None,
     intiate_excluder: bool = True,
     disregard_other_layers: bool = False,
@@ -1564,7 +1568,8 @@ def load_layers_to_excluder(
     # 2. Plot setup
     total_layers = n_rasters + n_vectors
 
-    plt.rcParams["font.family"] = font_family
+    if font_family is not None:
+        plt.rcParams["font.family"] = font_family
     plt.rcParams["font.size"] = 14
     if plot_layer_impacts:
         fig, axes = plt.subplots(
@@ -1780,6 +1785,26 @@ def get_eligible_share(region_shape, excluder: ExclusionContainer) -> tuple:
     return masked, transform, eligible_share
 
 
+def _to_uint8_classes(raw: np.ma.MaskedArray, name: str = "raster") -> np.ndarray:
+    """Convert a masked class raster to uint8 with nodata = 255.
+
+    Nodata (and NaN) pixels become 255. A plain ``astype(np.uint8)`` used to turn a
+    nodata value such as -9999 into an ordinary class code (-9999 % 256 = 241), and
+    wrap codes above 255, so excluded or missing pixels could be read as valid land.
+    """
+    values = np.ma.masked_invalid(np.ma.asarray(raw, dtype="float64"))
+    valid = values.compressed()
+    if valid.size:
+        if valid.min() < 0 or valid.max() > 254:
+            raise ValueError(
+                f"{name}: class codes must lie in 0..254 to convert to uint8 "
+                f"(found {valid.min()}..{valid.max()}); 255 is reserved for nodata."
+            )
+        if not np.all(np.equal(np.mod(valid, 1), 0)):
+            raise ValueError(f"{name}: class raster contains non-integer values.")
+    return values.filled(255).astype(np.uint8)
+
+
 @staticmethod
 def ensure_uint8_raster(filepath):
     """
@@ -1796,7 +1821,8 @@ def ensure_uint8_raster(filepath):
             utils.print_info(
                 f"{__name__}| Converting raster '{Path(filepath).name}' ({src.dtypes[0]}, nodata={src.nodata}) to uint8; reading it fully into memory, this may take a while ..."
             )
-            data = src.read(1).astype(np.uint8)
+            raw = src.read(1, masked=True)
+            data = _to_uint8_classes(raw, Path(filepath).name)
             meta = src.meta.copy()
             meta.update(dtype="uint8", nodata=255)
             scratch_directory = utils.repository_temp_directory("resource-rasters")
@@ -1838,9 +1864,7 @@ def clip_to_boundary_and_resample_raster(
 
     output_root = Path(output_dir) if output_dir is not None else in_raster.parent
     output_root.mkdir(parents=True, exist_ok=True)
-    clipped_path = output_root / (
-        f"{in_raster.stem}_clipped_{boundary_name}{in_raster.suffix}"
-    )
+    clipped_path = output_root / (f"{in_raster.stem}_clipped_{boundary_name}{in_raster.suffix}")
     out_path = output_root / (
         f"{in_raster.stem}_clipped_{boundary_name}_{int(target_res_meters)}m{in_raster.suffix}"
     )
@@ -2203,11 +2227,22 @@ def assign_raster_class_to_points(
     data = raster_da.values
 
     # --- Sampling function ---
+    half_x = abs(x_coords[1] - x_coords[0]) / 2 if x_coords.size > 1 else 0.0
+    half_y = abs(y_coords[1] - y_coords[0]) / 2 if y_coords.size > 1 else 0.0
+    nodata = raster_da.rio.nodata if hasattr(raster_da, "rio") else None
+
     def get_pixel_value(x, y):
+        # Points outside the raster used to take the nearest edge pixel's class.
+        if not (x_coords.min() - half_x <= x <= x_coords.max() + half_x) or not (
+            y_coords.min() - half_y <= y <= y_coords.max() + half_y
+        ):
+            return None
         ix = np.abs(x_coords - x).argmin()
         iy = np.abs(y_coords - y).argmin()
         val = data[iy, ix]
-        return None if np.isnan(val) else int(val)
+        if np.isnan(val) or (nodata is not None and val == nodata):
+            return None
+        return int(val)
 
     # --- Extract classes for each geometry ---
     class_col = f"{class_col_name}_class"
@@ -2231,6 +2266,9 @@ def assign_raster_class_to_points(
         )
 
     # --- Summaries ---
+    # Both inputs are optional; without them there is nothing to summarise.
+    if legend_df is None or resource_type_col_name is None:
+        return gdf, None
 
     # Assuming your dataframe is named df
     summary = (

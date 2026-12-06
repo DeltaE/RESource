@@ -64,3 +64,37 @@ def test_manifest_is_written_atomically(tmp_path) -> None:
 
     assert json.loads(path.read_text(encoding="utf-8")) == {"all_valid": True}
     assert not path.with_suffix(".json.tmp").exists()
+
+
+def test_run_leaves_no_new_empty_run_folders(tmp_path, monkeypatch) -> None:
+    """Issue register #2: run folders created by ERA5Cutout are removed if left empty."""
+    import argparse
+
+    import RESource.cutout_multiyear as cm
+
+    config = Path("config/BGD/base.yaml").resolve()
+    old = tmp_path / "results/Bangladesh/BD-02/baseline_2000_x"
+    old.mkdir(parents=True)  # pre-existing empty folder must survive
+
+    class _FakeCutout:
+        def __init__(self, _cfg, _region, _rt, weather_year):
+            self.results_save_to = Path(f"results/Bangladesh/BD-02/baseline_{weather_year}_x")
+            self.vis_root = Path(f"vis/Bangladesh/BD-02/baseline_{weather_year}_x/wind")
+            self.results_save_to.mkdir(parents=True, exist_ok=True)
+            self.vis_root.mkdir(parents=True, exist_ok=True)
+
+        def get_cutout_path(self, weather_year):
+            return Path(f"cutout_{weather_year}.nc")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cm, "ERA5Cutout", _FakeCutout)
+    monkeypatch.setattr(
+        cm, "validate_cutout", lambda path, year: {"path": str(path), "valid": True}
+    )
+    args = argparse.Namespace(
+        config=str(config), start=2000, end=2001, region="BD-02", manifest=tmp_path / "m.json"
+    )
+    assert cm.run(args) == 0
+    assert old.is_dir()
+    assert not (tmp_path / "results/Bangladesh/BD-02/baseline_2001_x").exists()
+    assert not (tmp_path / "vis/Bangladesh/BD-02/baseline_2001_x").exists()

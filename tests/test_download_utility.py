@@ -55,11 +55,24 @@ def test_existing_file_skips_remote_request(tmp_path: Path, monkeypatch) -> None
     assert utils.fetch_file_if_missing("https://example.test/file.tif", destination) == destination
 
 
+# Active configs live in config/<ISO3>/base.yaml and config/<ISO3>/scenarios/*.yaml.
+# A flat glob("config/*.yaml") silently matched nothing after the per-country layout,
+# which made the checks below pass without inspecting a single file.
+ACTIVE_CONFIGS = sorted(Path("config").rglob("*.yaml"))
+
+
+def test_active_config_discovery_is_not_empty() -> None:
+    """Guard: config-wide checks must inspect at least one base and one scenario file."""
+    names = {p.name for p in ACTIVE_CONFIGS}
+    assert "base.yaml" in names
+    assert any(p.parent.name == "scenarios" for p in ACTIVE_CONFIGS)
+
+
 def test_active_custom_land_rasters_use_standard_download_root() -> None:
     """Active configs store custom layers outside legacy provider directories."""
     expected_prefix = "data/downloaded_data/custom_land_layers/"
     configured_roots = []
-    for config_path in Path("config").glob("*.yaml"):
+    for config_path in ACTIVE_CONFIGS:
         config = utils.load_config(config_path)
         rasters = config.get("custom_land_layers", {}).get("rasters", []) or []
         raster_entries = rasters.values() if isinstance(rasters, dict) else rasters
@@ -75,10 +88,12 @@ def test_active_custom_land_rasters_use_standard_download_root() -> None:
 
 def test_active_canadian_configs_nest_government_custom_layers() -> None:
     """Government datasets live below custom_land_layers in active configs."""
-    for config_path in Path("config").glob("*.yaml"):
+    checked = 0
+    for config_path in ACTIVE_CONFIGS:
         config = utils.load_config(config_path)
         if config.get("country") != "Canada":
             continue
+        checked += 1
         assert "Gov" not in config
         custom_layers = config.get("custom_land_layers", {})
         government = custom_layers.get("Gov", {})
@@ -95,3 +110,4 @@ def test_active_canadian_configs_nest_government_custom_layers() -> None:
         assert len(conservation) == 1
         assert conservation[0]["provider"] == "government_conservation"
         assert conservation[0]["root"].startswith("data/downloaded_data/custom_land_layers/")
+    assert checked, "no Canadian config was inspected"

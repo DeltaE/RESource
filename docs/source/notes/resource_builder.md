@@ -243,6 +243,11 @@ __Symbols (units)__
 ```
 
 ### Step 7: Clusterized Representation of the Sites
+Pipeline clustering is optional: the CLI skips it by default and Dash can work
+from scored cells and their time series. Use `resource --cluster` for the
+pipeline's cluster and top-site outputs, or `build(make_clusters=True)` to
+produce unfiltered clusters through the Python API.
+
 ```{seealso}
 The assessment orchestrator exposes `get_clusters()` and
 `get_cluster_timeseries()`.

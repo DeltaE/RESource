@@ -83,10 +83,14 @@ def test_read_fixed_frame_lazy_columns_match_full_read(store_path: Path) -> None
                             and np.isnan(lazy_v)
                             and np.isnan(full_v)
                         )
-                        assert both_nan or lazy_v == full_v or (
-                            isinstance(lazy_v, (list, np.ndarray))
-                            and isinstance(full_v, (list, np.ndarray))
-                            and list(lazy_v) == list(full_v)
+                        assert (
+                            both_nan
+                            or lazy_v == full_v
+                            or (
+                                isinstance(lazy_v, (list, np.ndarray))
+                                and isinstance(full_v, (list, np.ndarray))
+                                and list(lazy_v) == list(full_v)
+                            )
                         ), f"{key}.{col}: {lazy_v!r} != {full_v!r}"
 
 

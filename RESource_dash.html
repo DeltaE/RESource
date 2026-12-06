@@ -188,9 +188,9 @@ svg.ch path.ln.s-old{stroke:var(--violet);stroke-width:1.6;stroke-dasharray:.012
 .lay{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--surface);cursor:default}
 .lay.hot{border-color:var(--accent)}
 .lay.cfg{border-style:dashed}
-.lay h4{margin:0;font-size:13px;display:flex;align-items:center;gap:8px}
+.lay h4{margin:0;font-size:14.5px;display:flex;align-items:center;gap:8px}
 .lay h4 i{width:10px;height:10px;border-radius:2px;display:inline-block}
-.lay p{margin:3px 0 0;font-size:12px;color:var(--ink-2)}
+.lay p{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink-2)}
 #map{height:620px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2)}
 .mapwrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
 @media(max-width:960px){.mapwrap{grid-template-columns:1fr}}
@@ -347,13 +347,13 @@ details.more.ichap>:not(summary){position:absolute;left:0;top:26px;z-index:40;wi
 /* layers: minimal cards that expand on click */
 .lay-list{gap:6px}
 .lay{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:0;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;overflow:hidden;transition:border-color .18s,opacity .25s,transform .25s,background .18s}
-.lay-t{display:flex;align-items:center;gap:9px;padding:9px 12px;font-size:13px;font-weight:600}
+.lay-t{display:flex;align-items:center;gap:9px;padding:10px 12px;font-size:14.5px;font-weight:600}
 .lay-t i{width:10px;height:10px;border-radius:2px;flex:none}
-.lay-d{display:grid;gap:5px;padding:0 12px;max-height:0;opacity:0;overflow:hidden;font-size:12px;color:var(--ink-2);transition:max-height .3s ease,opacity .25s,padding .3s}
-.lay-d .mono{font-family:var(--f-mono);font-size:11px;color:var(--ink-3);word-break:break-all}
+.lay-d{display:grid;gap:5px;padding:0 12px;max-height:0;opacity:0;overflow:hidden;font-size:13.5px;line-height:1.45;color:var(--ink-2);transition:max-height .3s ease,opacity .25s,padding .3s}
+.lay-d .mono{font-family:var(--f-mono);font-size:12px;color:var(--ink-3);word-break:break-all}
 .lay-d .chip{justify-self:start}
 .lay.open{border-color:var(--accent);background:var(--surface-2)}
-.lay.open .lay-d{max-height:240px;opacity:1;padding:0 12px 11px}
+.lay.open .lay-d{max-height:320px;opacity:1;padding:0 12px 11px}
 .lay-list.picked .lay:not(.open){opacity:.38;transform:scale(.985)}
 .lay-list.picked .lay:not(.open):hover{opacity:.7}
 .lay:hover{border-color:var(--accent)}
@@ -2274,7 +2274,8 @@ RD.ch = (function () {
           <div class="mp-right"><div class="ovl-card" id="mp-leg"></div></div>
           <div id="mp-tech"></div></div>`;
         this.map = L.map('map', { preferCanvas: true, zoomSnap: 0.25 });
-        document.addEventListener('rd-theme', () => this.tiles());
+        /* overlays pick their ink from the theme at draw time, so redraw them with the new tiles */
+        document.addEventListener('rd-theme', () => { this.tiles(); if (RD.sum()) this.draw(); });
         this.tiles();
         RD.fc.init($('#v-map .mapstage'));
       }
@@ -2381,13 +2382,13 @@ RD.ch = (function () {
       const col = (name) => (c[name] && new Set(c[name].filter(fin)).size > 1 ? name : null);
       if (s.boundary) L.push({ id: 'boundary', name: 'Administrative boundary', key: 'boundary', color: '#8fa0ae', text: `${s.boundary.n} ${st.combined ? 'administrative' : (s.boundary.name_col || 'region')} units. Every cell is clipped to it.` });
       if (s.cells) L.push({ id: 'grid', name: 'ERA5 weather grid', key: 'cells', color: '#e8eef3', text: `${s.cells.n} cells. The unit of analysis: every later layer is a value per cell.` });
-      for (const cl of RD.configLayers(st.config, t)) L.push({ id: 'cfg', cfg: true, name: cl.name, key: cl.path, color: '#ff85be', text: `${cl.detail}. Declared in the config and applied before the store was written.` });
-      const la = col('LandAvailability_ERA5_' + t); if (la) L.push({ id: 'land', name: 'Land availability', key: 'cells · ' + la, color: '#3bb54a', val: la, text: 'Share of each cell left after all exclusions. The combined result of the screening layers.' });
+      for (const cl of RD.configLayers(st.config, t)) L.push({ id: 'cfg', cfg: true, name: cl.name, key: cl.path, color: '#CC79A7', text: `${cl.detail}. Declared in the config and applied before the store was written.` });
+      const la = col('LandAvailability_ERA5_' + t); if (la) L.push({ id: 'land', name: 'Land availability', key: 'cells · ' + la, color: '#009E73', val: la, text: 'Share of each cell left after all exclusions. The combined result of the screening layers.' });
       const rs = t === 'wind' ? (col('windspeed_gwa') || col('wind_CF_mean')) : col('solar_CF_mean');
       if (rs) L.push({ id: 'res', name: t === 'wind' && rs === 'windspeed_gwa' ? 'Wind speed (GWA-rescaled)' : 'Capacity factor', key: 'cells · ' + rs, color: t === 'solar' ? '#f4cf12' : '#1f8fe0', val: rs, text: 'Resource quality per cell from the ERA5 cutout' + (rs === 'windspeed_gwa' ? ', rescaled with the Global Wind Atlas.' : '.') });
-      if (s.lines) L.push({ id: 'lines', name: 'Grid infrastructure', key: 'lines', color: '#f0a027', text: `${s.lines.n} OSM power features. Distance to the nearest connection point sets the spur cost.` });
-      const lc = col('lcoe_' + t); if (lc) L.push({ id: 'cost', name: 'Cost score (LCOE proxy)', key: 'cells · ' + lc, color: '#16c0b0', val: lc, text: 'Capacity, capacity factor and grid spur combined into one ranking metric per cell.' });
-      if (s.clusters?.[t]?.rings) L.push({ id: 'clusters', name: 'Clusters', key: 'clusters/' + t, color: '#8f7ae6', text: `${s.clusters[t].n} clusters. The model-ready sites with hourly profiles.` });
+      if (s.lines) L.push({ id: 'lines', name: 'Grid infrastructure', key: 'lines', color: '#E69F00', text: `${s.lines.n} OSM power features. Distance to the nearest connection point sets the spur cost.` });
+      const lc = col('lcoe_' + t); if (lc) L.push({ id: 'cost', name: 'Cost score (LCOE proxy)', key: 'cells · ' + lc, color: '#56B4E9', val: lc, text: 'Capacity, capacity factor and grid spur combined into one ranking metric per cell.' });
+      if (s.clusters?.[t]?.rings) L.push({ id: 'clusters', name: 'Clusters', key: 'clusters/' + t, color: '#D55E00', text: `${s.clusters[t].n} clusters. The model-ready sites with hourly profiles.` });
       for (const l of L) if (l.val) l.scale = CH.scale(c[l.val]);
       this.layers = L;
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;

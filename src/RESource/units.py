@@ -7,6 +7,17 @@ from RESource import utility as utils
 from RESource.AttributesParser import AttributesParser
 from RESource.hdf5_handler import DataHandler
 
+# Units written to the store's ``units`` table. LCOE (score.py) is USD/MWh.
+UNITS: dict[str, str] = {
+    "capex": "Mil. USD/MW",
+    "fom": "Mil. USD/MW/yr",
+    "vom": "Mil. USD/MWh",
+    "potential_capacity": "MW",
+    "p_lcoe": "USD/MWh",
+    "energy": "MWh",
+    "energy demand": "Pj",
+}
+
 
 @dataclass
 class Units(AttributesParser):
@@ -35,10 +46,10 @@ class Units(AttributesParser):
 
     Standard Units Defined:
         - capex: Million USD per MW (Mil. USD/MW)
-        - fom: Million USD per MW (Mil. USD/MW) - Fixed O&M
-        - vom: Million USD per MW (Mil. USD/MW) - Variable O&M
+        - fom: Million USD per MW per year (Mil. USD/MW/yr) - Fixed O&M
+        - vom: Million USD per MWh (Mil. USD/MWh) - Variable O&M, as used in score.py
         - potential_capacity: Megawatts (MW)
-        - p_lcoe: Megawatt-hours per USD (MWH/USD)
+        - p_lcoe: USD per megawatt-hour (USD/MWh), as computed in score.py
         - energy: Megawatt-hours (MWh)
         - energy_demand: Petajoules (Pj)
 
@@ -95,7 +106,7 @@ class Units(AttributesParser):
         1. Economic Parameters:
            - Capital expenditures (CAPEX) in Million USD/MW
            - Fixed and variable O&M costs in Million USD/MW
-           - LCOE productivity metrics in MWH/USD
+           - LCOE in USD/MWh
 
         2. Technical Parameters:
            - Power capacity in Megawatts (MW)
@@ -128,15 +139,7 @@ class Units(AttributesParser):
             - CSV export includes parameter names and corresponding units
             - HDF5 storage enables version control and audit trails
         """
-        units_dict = {
-            "capex": "Mil. USD/MW",
-            "fom": "Mil. USD/MW",
-            "vom": "Mil. USD/MW",
-            "potential_capacity": "MW",
-            "p_lcoe": "MWH/USD",
-            "energy": "MWh",
-            "energy demand": "Pj",
-        }
+        units_dict = dict(UNITS)
 
         # Convert the dictionary to a DataFrame
         units_df = pd.DataFrame.from_dict(units_dict, orient="index", columns=["Unit"])

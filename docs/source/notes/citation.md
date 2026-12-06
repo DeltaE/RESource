@@ -4,7 +4,7 @@ RESource is described and applied in:
 
 > Md Eliasinul Islam et al. “Mapping feasible renewable transition space:
 > Land-use, conservation, and grid-access constraints on wind and solar in
-> British Columbia.” *Energy* (2026).
+> British Columbia.” *Energy 360* (2026).
 > [https://doi.org/10.1016/j.energ.2026.100077](https://doi.org/10.1016/j.energ.2026.100077)
 
 When RESource supports published analysis, cite both the paper and the exact

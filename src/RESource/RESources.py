@@ -15,12 +15,14 @@ from RESource.AttributesParser import AttributesParser
 from RESource.boundaries import GADMBoundaries
 from RESource.cell import GridCells
 from RESource.CellCapacityProcessor import CellCapacityProcessor
+from RESource.cf_filter import apply_cf_range_filter, cf_filter_settings
 from RESource.coders import CODERSData
 from RESource.era5_cutout import ERA5Cutout
 from RESource.gwa import GWACells
 from RESource.hdf5_handler import DataHandler
 from RESource.land_analytics import land_analytics_version, run_land_analytics
 from RESource.power_nodes import GridNodeLocator
+from RESource.provenance import software_provenance, turbine_provenance
 from RESource.score import CellScorer
 
 # RESource local modules
@@ -102,7 +104,7 @@ class RESources_builder(AttributesParser):
     get_cluster_timeseries(clusters=None, dissolved_indices=None, cells_timeseries=None)
         Generate representative time series for each cluster.
     build(select_top_sites=False, use_grid_lines=False,
-          get_clusters=False, clean_store=False, memory_resource_limitation=True)
+          make_clusters=False, clean_store=False, memory_resource_limitation=True)
         Execute the full assessment workflow.
     export_results(resource_type, region, weather_year, resource_clusters,
                    cluster_timeseries, save_to)
@@ -216,8 +218,12 @@ class RESources_builder(AttributesParser):
                 "resource_type": self.resource_type,
                 "region_short_code": self.region_short_code,
                 "country": self.country_name,
+                "software": software_provenance(),
             }
         )
+        turbines = turbine_provenance(self.get_resource_disaggregation_config())
+        if self.resource_type == "wind" and turbines is not None:
+            self.datahandler.set_metadata({"turbine_wind": turbines})
 
     # ── Data-store helpers ────────────────────────────────────────────────────
 
@@ -594,6 +600,19 @@ class RESources_builder(AttributesParser):
             cells=cells,
             CF_column=f"{self.resource_type}_CF_mean",
         )
+        cf_settings = cf_filter_settings(
+            self.get_resource_disaggregation_config(), self.resource_type
+        )
+        if cf_settings is not None:
+            cf_low, cf_high, cf_column = cf_settings
+            self.scored_cells = apply_cf_range_filter(
+                self.scored_cells, self.resource_type, cf_low, cf_high, cf_column
+            )
+            utils.print_update(
+                level=PRINT_LEVEL_BASE + 2,
+                message=f"{__name__} | CF filter {cf_column} in [{cf_low}, {cf_high}]: "
+                f"{int((~self.scored_cells[f'CF_in_range_{self.resource_type}']).sum())} cells set to 0 MW",
+            )
         self.datahandler.to_store(self.scored_cells, "cells", force_update=True)
         return self.scored_cells
 
@@ -767,10 +786,10 @@ class RESources_builder(AttributesParser):
         ----------
         select_top_sites : bool
             If True, filter clusters to a capacity-budget subset (Step 7).
-            Implies clustering even when get_clusters=False.
+            Implies clustering even when make_clusters=False.
         use_grid_lines : bool
             Force OSM transmission lines for connection point analysis.
-        get_clusters : bool
+        make_clusters : bool
             Explicitly run clustering and cluster time series (Steps 6a/6b).
             Set True to inspect cluster outputs without top-site filtering.
         clean_store : bool
@@ -884,12 +903,21 @@ class RESources_builder(AttributesParser):
         # Units dictionary (documentation only — no calculation impact)
         self.units.create_units_dictionary()
 
+        if not make_clusters and not select_top_sites:
+            utils.print_update(
+                level=2,
+                message="Clustering and cluster exports skipped; cell results remain in the store.",
+            )
+            return
+
         # ── Step 7 : Site selection & export ─────────────────────────────────
         self.clusters_save_to = self.results_save_to / "clusters"
 
         if select_top_sites:
             utils.print_banner("Step 7 : Select top sites within capacity budget")
-            resource_max_capacity = self.resource_disaggregation_config.get("max_capacity", 50)
+            resource_max_capacity = self.get_resource_disaggregation_config().get(
+                "max_capacity", 50
+            )
 
             # Load or compute clustering once, then reuse it for selection/export.
             if resource_clusters is not None:

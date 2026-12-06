@@ -132,7 +132,12 @@ class CellScorer(AttributesParser):
             >>> print(f"CRF: {crf:.4f}")
             CRF: 0.0858
         """
-        crf: float = (r * (1 + r) ** N) / ((1 + r) ** N - 1) if N > 0 else 0
+        if N <= 0:
+            return 0
+        if r == 0:
+            # Limit of the annuity formula as r -> 0: straight-line repayment.
+            return 1 / N
+        crf: float = (r * (1 + r) ** N) / ((1 + r) ** N - 1)
         return crf
 
     def calculate_total_cost(

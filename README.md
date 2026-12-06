@@ -132,6 +132,15 @@ The installed `resource` command provides flexible region selection with colored
 
 **Features:** Smart region detection • Input validation • Colored error messages • Flexible region selection
 
+By default, the pipeline writes scored cells and cell-level time series for Dash
+without clustering. Add `--cluster` to `resource` or `resource-multiyear` to
+produce the legacy cluster and top-site outputs.
+
+Open the [standalone run configurator](src/RESource/assets/web_ui/index.html) in
+a browser to prepare a shell command without a server. It does not execute the
+workflow or validate inputs against the configuration; running the command still
+requires a RESource environment.
+
 ### Country Reports
 
 The `resource-report` command builds a self-contained HTML report for a country — resolved input config per scenario (with diffs against the base config), a scenario-vs-scenario contrast, and solar plots — directly from existing `resource` pipeline outputs on disk. It never re-runs the assessment; it only reads whatever is already in `results/<Country>/<Region>/<RUN_ID>/`.

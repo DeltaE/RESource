@@ -36,9 +36,6 @@ uv build
 When dependencies change, use `uv add` or `uv remove` and commit both
 `pyproject.toml` and `uv.lock`.
 
-Maintainers should use the [developer deployment guide](deployment.md) for release
-validation, PyPI publication, documentation deployment, verification, and rollback.
-
 ## Maintainer
 
 

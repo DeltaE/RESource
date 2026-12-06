@@ -9,10 +9,11 @@ docs-clean:
 docs-serve:
 	uv run python -m http.server 8000 --directory docs/_build/html
 
-docs-deploy:
+# Always rebuild from scratch (strict) so the pushed site matches the current sources.
+docs-deploy: docs-clean
 	uvx ghp-import --no-jekyll --push --force \
 		--branch gh-pages --remote origin docs/_build/html
 
-docs-publish: docs docs-deploy
+docs-publish: docs-deploy
 
 .PHONY: docs docs-clean docs-serve docs-deploy docs-publish

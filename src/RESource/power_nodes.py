@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import geopandas as gpd
 import pandas as pd
+from pyproj import Geod
 from scipy.spatial import cKDTree
 
 from RESource import utility as utils
@@ -9,6 +10,20 @@ from RESource.AttributesParser import AttributesParser
 from RESource.osm import OSMData
 
 PRINT_LEVEL_BASE = 3
+
+
+_GEOD = Geod(ellps="WGS84")
+
+
+def geodesic_km(a, b) -> float:
+    """Ellipsoidal distance in km between two lon/lat points.
+
+    Replaces ``degree distance x 111.32``, which ignored that a degree of longitude
+    shrinks with latitude (about 73 km at 49 deg N), overstating east-west grid
+    distances by up to 1/cos(latitude).
+    """
+    _, _, metres = _GEOD.inv(a.x, a.y, b.x, b.y)
+    return metres / 1000.0
 
 
 @dataclass
@@ -98,7 +113,6 @@ class GridNodeLocator(AttributesParser):
                 distance_km is the distance to the nearest station in kilometers.
         """
 
-        DEGREES_TO_KM: float = 111.32  # Approximate conversion factor from degrees to kilometers
         # Query the KDTree with the centroid of the cell geometry
         _, index = bus_tree.query((cell_geometry.centroid.x, cell_geometry.centroid.y))
 
@@ -106,7 +120,7 @@ class GridNodeLocator(AttributesParser):
         nearest_bus_row = buses_gdf.iloc[index]
 
         # Compute the distance (convert degrees to kilometers using approximate conversion factor)
-        distance_km = cell_geometry.centroid.distance(nearest_bus_row["geometry"]) * DEGREES_TO_KM
+        distance_km = geodesic_km(cell_geometry.centroid, nearest_bus_row["geometry"])
 
         # Determine the station code based on available columns
         if "name" in buses_gdf.columns:
@@ -272,7 +286,7 @@ class GridNodeLocator(AttributesParser):
                         min_dist = dist
                         nearest_point = projected
 
-            distance = cell_centroid.distance(nearest_point) * 111.32
+            distance = geodesic_km(cell_centroid, nearest_point)
             return nearest_point, distance
 
         except Exception:
@@ -331,7 +345,7 @@ class GridNodeLocator(AttributesParser):
             ... ]
 
         Notes:
-            - Uses approximate conversion factor (111.32 km/degree) for distance calculation
+            - Distances are geodesic (WGS84 ellipsoid); inputs must be lon/lat degrees
             - Proximity filtering based on self.grid_node_proximity_filter configuration
             - Spatial indexing ensures efficient processing of large datasets
             - Returns all sites with grid connection data, not just viable ones

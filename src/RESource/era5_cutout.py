@@ -1,10 +1,13 @@
+import contextlib
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import atlite
+import dask
 import pandas as pd
+import yaml
 
 import RESource.utility as utils
 from RESource.AttributesParser import AttributesParser
@@ -20,10 +23,113 @@ DEFAULT_CDS_MAX_DELAY_SECONDS = 900.0
 
 _TRANSIENT_CDS_MARKERS = (
     "number queued requests for this dataset is temporarily limited",
+    "maximum number queued requests for this dataset has been reached",
+    "request data sequentially",
     "too many requests",
     "temporarily unavailable",
     "service unavailable",
 )
+
+EDH_MODULE = "era5-edh"
+CDS_MODULE = "era5"
+SUPPORTED_ERA5_MODULES = (EDH_MODULE, CDS_MODULE)
+EDH_API_KEY_ENV = "EARTHDATAHUB_API_KEY"
+DEFAULT_EDH_CREDENTIALS_PATH = "credentials/edh_api.yaml"
+
+
+def load_edh_api_key(credentials_path: str | Path = DEFAULT_EDH_CREDENTIALS_PATH) -> str | None:
+    """Return the Earth Data Hub API key, or ``None`` when none is configured.
+
+    The ``EARTHDATAHUB_API_KEY`` environment variable takes precedence. Otherwise
+    the YAML file may contain either the bare key or a mapping with ``api_key``.
+    The key is never logged.
+    """
+    env_key = os.environ.get(EDH_API_KEY_ENV, "").strip()
+    if env_key:
+        return env_key
+
+    path = Path(credentials_path)
+    if not path.is_file():
+        return None
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if isinstance(content, dict):
+        content = content.get("api_key")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(
+            f"{path} must contain the Earth Data Hub key as a bare string "
+            "or under an 'api_key' field."
+        )
+    return content.strip()
+
+
+@contextlib.contextmanager
+def edh_api_key_environment(api_key: str) -> Iterator[None]:
+    """Expose the EDH key to atlite only while a cutout is being prepared."""
+    previous = os.environ.get(EDH_API_KEY_ENV)
+    os.environ[EDH_API_KEY_ENV] = api_key
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(EDH_API_KEY_ENV, None)
+        else:
+            os.environ[EDH_API_KEY_ENV] = previous
+
+
+def resolve_era5_module(cutout_config: dict) -> str:
+    """Return the single ERA5 download module selected by ``cutout.module``.
+
+    ``era5-edh`` reads Earth Data Hub; ``era5`` uses the Copernicus CDS API.
+    There is deliberately no automatic fallback between them.
+    """
+    module = cutout_config.get("module")
+    if isinstance(module, list) and len(module) == 1:
+        module = module[0]
+    if module not in SUPPORTED_ERA5_MODULES:
+        raise ValueError(
+            f"cutout.module must be one of {list(SUPPORTED_ERA5_MODULES)}; got {module!r}"
+        )
+    return module
+
+
+def prepare_era5_cutout(
+    cutout: atlite.Cutout,
+    *,
+    edh_credentials_path: str | Path = DEFAULT_EDH_CREDENTIALS_PATH,
+    cds_retry: dict | None = None,
+) -> None:
+    """Prepare a cutout with the module stored in the cutout itself.
+
+    An existing cutout file keeps the module it was created with, so a cutout
+    started from CDS is completed from CDS even if the config now says EDH.
+
+    Raises:
+        RuntimeError: If ``era5-edh`` is selected but no EDH key is configured.
+    """
+    if cutout.prepared:
+        return
+    module = str(cutout.module[0] if isinstance(cutout.module, list) else cutout.module)
+    if module == EDH_MODULE:
+        api_key = load_edh_api_key(edh_credentials_path)
+        if api_key is None:
+            raise RuntimeError(
+                f"cutout.module is '{EDH_MODULE}' but no Earth Data Hub key was found in "
+                f"${EDH_API_KEY_ENV} or {edh_credentials_path}. See credentials/README.md, "
+                f"or set cutout.module to '{CDS_MODULE}' to use the CDS API."
+            )
+        with edh_api_key_environment(api_key):
+            cutout.prepare(show_progress=False)
+        return
+
+    cds_retry = cds_retry or {}
+    prepare_cutout_with_retry(
+        cutout,
+        max_attempts=int(cds_retry.get("max_attempts", DEFAULT_CDS_MAX_ATTEMPTS)),
+        base_delay_seconds=float(
+            cds_retry.get("base_delay_seconds", DEFAULT_CDS_BASE_DELAY_SECONDS)
+        ),
+        max_delay_seconds=float(cds_retry.get("max_delay_seconds", DEFAULT_CDS_MAX_DELAY_SECONDS)),
+    )
 
 
 def is_transient_cds_error(exc: Exception) -> bool:
@@ -60,11 +166,14 @@ def prepare_cutout_with_retry(
 
     for attempt in range(1, max_attempts + 1):
         try:
-            cutout.prepare(
-                monthly_requests=True,
-                concurrent_requests=False,
-                show_progress=False,
-            )
+            # Atlite also schedules different features via Dask, independently
+            # of its monthly concurrent_requests setting.
+            with dask.config.set(scheduler="synchronous"):
+                cutout.prepare(
+                    monthly_requests=True,
+                    concurrent_requests=False,
+                    show_progress=False,
+                )
             return
         except Exception as exc:
             if not is_transient_cds_error(exc) or attempt == max_attempts:
@@ -342,10 +451,12 @@ class ERA5Cutout(AttributesParser):
 
         min_x, max_x, min_y, max_y = MBR.values()
 
-        # Create the cutout based on bounds found from above
+        module = resolve_era5_module(self.cutout_config)
+        # An existing file at this path is loaded as-is; module only applies to
+        # new cutouts.
         cutout = atlite.Cutout(
-            path=self.get_cutout_path(weather_year=weather_year),  # Unique path for this cutout
-            module=self.cutout_config["module"],
+            path=self.get_cutout_path(weather_year=weather_year),
+            module=module,
             x=slice(min_x - dx, max_x + dx),  # Longitude
             y=slice(min_y - dy, max_y + dy),  # Latitude
             dx=dx,
@@ -353,25 +464,26 @@ class ERA5Cutout(AttributesParser):
             time=slice(*self.get_snapshot(year=weather_year)),
         )
 
-        retry_config = self.cutout_config.get("cds_retry", {})
         self.cds_memory_cleanup = utils.release_process_memory()
         utils.print_update(
             level=print_level_base + 1,
             message=(
-                f"{__name__}| Released process memory before CDS preparation "
+                f"{__name__}| Released process memory before ERA5 preparation "
                 f"({self.cds_memory_cleanup['unreachable_objects_collected']} "
                 "unreachable objects)."
             ),
         )
-        prepare_cutout_with_retry(
+        self.cutout_source = str(cutout.module)
+        utils.print_update(
+            level=print_level_base + 1,
+            message=f"{__name__}| ERA5 cutout source: {self.cutout_source}",
+        )
+        prepare_era5_cutout(
             cutout,
-            max_attempts=int(retry_config.get("max_attempts", DEFAULT_CDS_MAX_ATTEMPTS)),
-            base_delay_seconds=float(
-                retry_config.get("base_delay_seconds", DEFAULT_CDS_BASE_DELAY_SECONDS)
+            edh_credentials_path=self.cutout_config.get(
+                "edh_credentials_path", DEFAULT_EDH_CREDENTIALS_PATH
             ),
-            max_delay_seconds=float(
-                retry_config.get("max_delay_seconds", DEFAULT_CDS_MAX_DELAY_SECONDS)
-            ),
+            cds_retry=self.cutout_config.get("cds_retry", {}),
         )
 
         self.audit_cutout(year=weather_year)

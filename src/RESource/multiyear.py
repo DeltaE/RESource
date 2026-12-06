@@ -68,13 +68,14 @@ def _hms(seconds: float) -> str:
     return f"{h:02d}h {m:02d}m {s:02d}s"
 
 
-def run_year(config: str, year: int, regions: list[str]) -> bool:
+def run_year(config: str, year: int, regions: list[str], cluster: bool = False) -> bool:
     """Invoke the installed RESource CLI for a single year.
 
     Args:
         config: Path to a RESource YAML configuration.
         year: Weather year to process.
         regions: Optional region codes to process.
+        cluster: Run clustering and export capacity-budgeted top sites.
 
     Returns:
         True when the subprocess exits successfully; otherwise, False.
@@ -82,6 +83,8 @@ def run_year(config: str, year: int, regions: list[str]) -> bool:
     cmd = [sys.executable, "-m", "RESource.cli", config, "--year", str(year)]
     if regions:
         cmd += ["--regions"] + regions
+    if cluster:
+        cmd.append("--cluster")
 
     info(f"\n{'─' * 65}")
     info(f"  Year {year}  |  cmd: {' '.join(cmd)}")
@@ -133,6 +136,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CODE",
         help="Region codes (default: all regions in config)",
     )
+    parser.add_argument(
+        "--cluster",
+        action="store_true",
+        help="Run clustering and export capacity-budgeted top sites for each year",
+    )
     return parser
 
 
@@ -165,7 +173,7 @@ def entrypoint() -> None:
     results: dict[int, bool] = {}
 
     for year in years:
-        results[year] = run_year(args.config, year, regions)
+        results[year] = run_year(args.config, year, regions, cluster=args.cluster)
 
     # ── Summary ───────────────────────────────────────────────────────────────
     wall_elapsed = (datetime.now() - wall_start).total_seconds()

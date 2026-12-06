@@ -5,6 +5,7 @@ import osmnx as ox
 
 import RESource.utility as utils
 from RESource.AttributesParser import AttributesParser
+from RESource.osm_pbf import OSMSourceError, read_pbf_features, snapshot_id, validate_osm_config
 
 print_level_base = 3
 
@@ -53,6 +54,12 @@ class OSMData(AttributesParser):
             key: value["tags"] for key, value in self.osm_data_config["data_keys"].items()
         }
         self.root_path: Path = Path(self.osm_data_config["root"])
+
+        # Source: 'overpass' (default, online) or 'pbf' (local dated extract).
+        self.source: str = validate_osm_config(self.osm_data_config)
+        self.pbf_path: Path | None = (
+            Path(self.osm_data_config["pbf_path"]) if self.source == "pbf" else None
+        )
 
         # Create the directory (and any necessary parent directories) if it doesn't exist
         self.root_path.mkdir(parents=True, exist_ok=True)
@@ -177,6 +184,9 @@ class OSMData(AttributesParser):
             This method uses the osmnx library for OSM data retrieval and
             implements local caching to minimize API calls and improve performance.
         """
+        if self.source == "pbf":
+            return self._load_tagged_data_from_pbf(tags, data_key)
+
         geojson_path = self.root_path / f"{self.region_short_code}_{data_key}.geojson"
         tags_dict = {data_key: tags}
 
@@ -195,6 +205,53 @@ class OSMData(AttributesParser):
             gdf = ox.features_from_place(self.area_name, tags_dict)
             self.__save_local_file__(gdf, geojson_path)
             return gdf
+
+    def _load_tagged_data_from_pbf(self, tags, data_key: str) -> gpd.GeoDataFrame:
+        """Read ``data_key in tags`` features for this region from the local extract.
+
+        Results are cached per extract snapshot under
+        ``<root>/pbf/<stem>_<sha12>/<region>_<key>.geojson``, so a new extract never
+        reuses layers cut from an older one. Empty results are returned with a
+        warning but never cached.
+
+        Raises:
+            OSMSourceError: extract missing or unreadable.
+        """
+        assert self.pbf_path is not None
+        if not self.pbf_path.is_file():
+            raise OSMSourceError(
+                f"OSM extract not found: {self.pbf_path} (infrastructure.OSM.pbf_path)."
+            )
+        cache_dir = self.root_path / "pbf" / snapshot_id(self.pbf_path.resolve())
+        geojson_path = cache_dir / f"{self.region_short_code}_{data_key}.geojson"
+        if geojson_path.exists():
+            utils.print_update(
+                level=print_level_base + 1,
+                message=f"{__name__}| Loading cached OSM extract layer from {geojson_path}",
+            )
+            return gpd.read_file(geojson_path)
+
+        from RESource.boundaries import GADMBoundaries  # local import: avoids cycle
+
+        boundary = GADMBoundaries(
+            config_file_path=self.config_file_path,
+            region_short_code=self.region_short_code,
+            resource_type=self.resource_type,
+        ).get_region_boundary()
+        utils.print_update(
+            level=print_level_base + 1,
+            message=f"{__name__}| Reading '{data_key}' {list(tags)} for {self.region_short_code} from {self.pbf_path}",
+        )
+        gdf = read_pbf_features(self.pbf_path, data_key, tags, boundary)
+        if gdf.empty:
+            utils.print_warning(
+                f"{__name__}| OSM extract {self.pbf_path} has no '{data_key}' features "
+                f"for {self.region_short_code}; returning an empty layer (not cached)."
+            )
+            return gdf
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        self.__save_local_file__(gdf, geojson_path)
+        return gdf
 
     def __save_local_file__(self, gdf: gpd.GeoDataFrame, geojson_path: Path):
         """

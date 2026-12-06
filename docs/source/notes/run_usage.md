@@ -25,6 +25,10 @@ uv run resource config/CAN/scenarios/baseline.yaml --year 2024 -r BC
 : Zero or more region codes. If omitted, every region declared by the
   configuration is processed.
 
+`--cluster`
+: Run the optional clustering and capacity-budgeted top-site selection, and
+  export cluster CSVs. Without this flag the workflow stops after cell scoring.
+
 ## Examples
 
 ```bash
@@ -41,6 +45,10 @@ uv run resource --help
 The pipeline processes wind and solar for each selected region. A failed
 region/resource pair is recorded in `results/logs/runtime_log.txt`; remaining
 pairs continue to run. A final status of `PARTIAL` means at least one pair failed.
+By default, scored cells and cell-level capacity-factor time series are stored in
+the HDF5 output for Dash; no pipeline clusters or cluster CSVs are generated.
+Existing cluster outputs from previous runs are not deleted and may be stale.
+Use `--cluster` to restore the previous pipeline clustering and top-site exports.
 
 ## Multi-year runs
 
@@ -56,6 +64,7 @@ uv run resource-multiyear config/CAN/scenarios/baseline.yaml \
 Use `resource-multiyear --help` for the complete command reference. Outputs retain
 the normal RESource directory structure; ensure the selected configuration keeps
 different weather years distinguishable before starting a large run.
+Pass `--cluster` to opt into clustering for every year.
 
 ### ERA5 cutouts only
 
@@ -75,6 +84,18 @@ does not delete UV, CDS, temporary-file or downloaded-data caches.
 
 The standard single-year `resource CONFIG --year YEAR` workflow uses the same
 memory-release task immediately before ERA5/CDS preparation.
+
+The ERA5 source is selected by `weather.cutout.module`: `era5-edh` (Earth Data
+Hub, the default in all base configs, no request queue) or `era5` (Copernicus CDS
+API). There is no automatic fallback between them; see `credentials/README.md` for
+the EDH account and key.
+
+CDS preparation requests months and weather features sequentially within each
+process, and retries CDS queue-limit errors with a bounded delay. This does not
+coordinate separate RESource processes or other requests on the same CDS account.
+Run only one downloader at a time; if CDS still reports a full queue, check the
+account's CDS requests and wait for existing jobs to finish before retrying.
+Serialization may increase download time and does not guarantee CDS availability.
 
 Both commands route CDS and Python temporary files to the repository filesystem at
 `data/tmp/resource-cds/`. This avoids small system `/tmp` mounts. The scratch path is

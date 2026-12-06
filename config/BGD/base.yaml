@@ -8,6 +8,9 @@ description: |+
   Configuration file for Bangladesh renewable energy resource analysis.
   Bangladesh is divided into 8 administrative divisions for regional analysis.
 
+Scenario:
+  run_id: baseline
+
 country: 'Bangladesh'
 
 multi_country_flag: False # Single country with sub-national divisions
@@ -97,17 +100,21 @@ admin_boundary:
 weather:
   cutout:
     root: data/downloaded_data/cutout/
-    module:
-    - era5
+    # ERA5 source: era5-edh = Earth Data Hub (no CDS queue; key in credentials/edh_api.yaml)
+    #              era5     = Copernicus CDS API (~/.cdsapirc). No automatic fallback.
+    module: era5-edh
 
     dx: 0.25 # Arc Length for cutout grids cells in Degrees
     dy: 0.25 # Arc Length for cutout grids cells in Degrees
 
-    snapshots:
-      start:
-      - '2023-01-01 00:00:00' # Bangladesh Standard Time (BST = UTC+6)
-      end:
-      - '2024-01-01 00:00:00'
+    # snapshots: not read by the code. The cutout period is derived from
+    # weather_year (or --year) and region timezone via AttributesParser.get_snapshot().
+    # Kept commented (as in config/CAN/base.yaml) to avoid a 2023 vs 2024 mismatch.
+    # snapshots:
+    #   start:
+    #   - '2023-01-01 00:00:00' # Bangladesh Standard Time (BST = UTC+6)
+    #   end:
+    #   - '2024-01-01 00:00:00'
 
   GWA:
     root: 'data/downloaded_data/GWA'
@@ -150,6 +157,10 @@ technology:
       cost_data: 'data/processed_data/utility_PV_Class5_cost_moderate_NREL_ATB2024.csv'
       NREL_ATB_technology: 'UtilityPV'
       NREL_ATB_type: 'Class5'
+      # ATB cost year (core_metric_variable). Source: NREL ATB 2024 edition, ATBe.parquet v3.0.0
+      # (technology.annual_technology_baseline.source.parquet), Utility PV Class5, Moderate,
+      # Market, crpyears 20. Set to 2024 to match wind (user decision 2026-12-05); code default 2022.
+      cost_year: 2024
       atlite_panel: 'CSi'
       tracking: 'horizontal' # Fixed tracking more suitable for Bangladesh climate
       cell_static_CF_tolerance: 0.16
@@ -163,7 +174,9 @@ technology:
       WCSS_tolerance: 0.1
       CF_low: 0.15 # Lower threshold for Bangladesh wind conditions
       CF_high: 1
+      apply_CF_filter: true # zero capacity of cells with wind_CF_mean outside [CF_low, CF_high]; unfiltered kept in potential_capacity_wind_unfiltered
       NREL_ATB_technology: 'LandbasedWind'
+      cost_year: 2024 # ATB 2024 edition, same file/case as solar; equals the code default
       turbines:
         NREL_ATB_type: 'Wind Turbine Technology 3'
         atlite:
@@ -194,6 +207,8 @@ infrastructure:
   OSM:
     # OpenStreet Map
     root: 'data/downloaded_data/OSM'
+    source: pbf # local Geofabrik snapshot; see studies/2026-BGD/data_manifest.md
+    pbf_path: 'data/downloaded_data/OSM/geofabrik/bangladesh-latest.osm.pbf'
     data_keys:
       aeroway:
         tags: [ 'aerodrome', 'runway', 'taxiway', 'helipad', 'apron', 'gate' ]
@@ -283,14 +298,5 @@ filters:
           gate: 200 # m
 
 custom_land_layers:
-  rasters:
-    raster_1:
-      'raster': {}
-      'class_exclusion': {}
-      'buffer': {}
-      'invert': 'False'
-  vectors:
-    vector_1:
-      'geometry': {}
-      'buffer':
-      'invert': 'False'
+  rasters: []
+  vectors: []

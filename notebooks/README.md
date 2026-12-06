@@ -12,6 +12,48 @@ New notebooks must import the installed package as `RESource`. Do not modify
 `sys.path`, change the process working directory, or install packages from a
 notebook cell.
 
+## BC weather-resource variability and droughts
+
+`studies_Canada/BC_weather_drought.ipynb` analyzes the 2005–2024 BC annual
+cutouts, including joint low wind and solar resource days, event durations,
+seasonality, threshold sensitivity and an interactive animation. It needs the
+GADM BC boundary in `data/processed_data/regions/` and all 20 annual files under
+`data/downloaded_data/cutout/Canada/`. It fails rather than silently skipping a
+missing year or incompatible field. The cutouts can be acquired with
+`resource-cutout-multiyear`; review the download requirements first.
+
+From the repository root, after installing the notebook extra, create a new
+portable HTML report (the output must not already exist):
+
+```bash
+uv run python -m RESource.analytics.weather_report \
+  notebooks/studies_Canada/BC_weather_drought.ipynb \
+  --output results/Studies/BC_ERA5_weather_years/weather_2005_2024_new.html
+```
+
+Set `BC_WEATHER_START` and `BC_WEATHER_END` for a different inclusive period.
+Shorter runs are exploratory and do not represent the 20-year climatology.
+The notebook records the selected years, source modules, timestamp bounds,
+input SHA-256 hashes, missing days and methodology. It uses fixed UTC−8 and
+BC-area weighting; incomplete days break events. Overlapping UTC timestamps
+use the file matching the local year, and the report records discrepancies
+between the provincial averages. These are meteorological
+resource droughts, not generation shortfalls or energy adequacy estimates.
+Verify ERA5/ERA5T status and input licence terms before publishing.
+
+For an offline interactive spatial map of all cutout variables, use:
+
+```bash
+uv run python -m RESource.analytics.weather_map \
+  --output results/Studies/BC_ERA5_weather_years/bc_weather_map_new.html
+```
+
+The map uses annual cell means, fixed layer-specific scales across years, and
+an optional difference from the period mean. Azimuths use circular means;
+directional anomalies are not shown. Boundary cells are displayed in full.
+See the map's provenance section for source files, checksums and missing hours.
+`--start` and `--end` select another inclusive period.
+
 ## Recommended starting points
 
 The maintained end-to-end regional workflows are:

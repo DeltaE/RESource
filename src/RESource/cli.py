@@ -291,7 +291,9 @@ class LiveStatus:
     def finish(self, status: str, log_path: Path) -> None:
         self._end_open_line()
         display_path = _relative_to_cwd(log_path)
-        self._write(f"RESource {status}: {self.done}/{self.total} jobs finished (failed {self.failed})")
+        self._write(
+            f"RESource {status}: {self.done}/{self.total} jobs finished (failed {self.failed})"
+        )
         self._write(f"Detailed log: {display_path}")
 
 
@@ -463,6 +465,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Resolve and validate configuration without running workflows",
     )
+    parser.add_argument(
+        "--cluster",
+        action="store_true",
+        help="Run clustering and export capacity-budgeted top sites (disabled by default)",
+    )
     return parser
 
 
@@ -526,6 +533,16 @@ def main(start_dt: datetime | None = None) -> int:
     if "region_mapping" not in config:
         print_error("✗ 'region_mapping' missing from config.")
         sys.exit(1)
+    from RESource.osm_pbf import validate_osm_config
+
+    try:
+        osm_cfg = config.get("infrastructure", {}).get("OSM", {})
+        validate_osm_config(osm_cfg)
+        if osm_cfg.get("source") == "pbf" and not Path(osm_cfg["pbf_path"]).is_file():
+            raise ValueError(f"infrastructure.OSM.pbf_path not found: {osm_cfg['pbf_path']}")
+    except ValueError as exc:
+        print_error(f"✗ {exc}")
+        sys.exit(1)
 
     if args.show_config:
         print(yaml.safe_dump(config, sort_keys=False), end="")
@@ -582,8 +599,8 @@ def main(start_dt: datetime | None = None) -> int:
                         weather_year=weather_year,
                     )
                     builder.build(
-                        select_top_sites=True,
-                        make_clusters=True,
+                        select_top_sites=args.cluster,
+                        make_clusters=args.cluster,
                         clean_store=False,
                     )
                 region_store_path = builder.store
@@ -620,9 +637,7 @@ def main(start_dt: datetime | None = None) -> int:
                 live_status.complete(region, resource_type, failed=True)
             finally:
                 utils.end_step()
-                utils.record_timing(
-                    "Total job", (datetime.now() - t0).total_seconds()
-                )
+                utils.record_timing("Total job", (datetime.now() - t0).total_seconds())
                 utils.set_timing_context("")
                 builder = None
                 cleanup = utils.release_process_memory()
@@ -652,9 +667,7 @@ def main(start_dt: datetime | None = None) -> int:
     any_fail = any(e["status"] != "ok" for e in region_log)
     status = "PARTIAL" if any_fail else "SUCCESS"
 
-    logger.info(
-        "\n%s", utils.build_timing_report((end_dt - start_dt).total_seconds())
-    )
+    logger.info("\n%s", utils.build_timing_report((end_dt - start_dt).total_seconds()))
     live_status.finish(status, detail_log)
     live_status.update(f"Runtime summary: {_relative_to_cwd(runtime_log_path)}")
 

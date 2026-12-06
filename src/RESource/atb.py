@@ -10,6 +10,21 @@ from RESource.hdf5_handler import DataHandler
 print_level_base = 2
 
 
+# Defaults keep historic behaviour (solar 2022, wind 2024) for configs without the key.
+def resolve_cost_year(resource_spec: dict, default: int) -> int:
+    """Return the ATB ``core_metric_variable`` (cost year) for one technology.
+
+    Reads ``technology.resource_specs.<tech>.cost_year``; falls back to ``default``.
+
+    Raises:
+        ValueError: if the configured value is not an integer year.
+    """
+    value = resource_spec.get("cost_year", default)
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"resource_specs.*.cost_year must be an integer year, got {value!r}")
+    return value
+
+
 @dataclass
 class NREL_ATBProcessor:
     """
@@ -218,7 +233,10 @@ class NREL_ATBProcessor:
                 == self.config["technology"]["resource_specs"]["solar"]["NREL_ATB_type"]
             )
             & (atb_cost["crpyears"] == "20")  # capital recovery period
-            & (atb_cost["core_metric_variable"] == 2022)
+            & (
+                atb_cost["core_metric_variable"]
+                == resolve_cost_year(self.config["technology"]["resource_specs"]["solar"], 2022)
+            )
         )
 
         utility_pv_cost = atb_cost[pv_cost_mask].sort_values("core_metric_variable")
@@ -271,7 +289,10 @@ class NREL_ATBProcessor:
                 == self.config["technology"]["resource_specs"]["wind"]["turbines"]["NREL_ATB_type"]
             )
             & (atb_cost["crpyears"] == "20")
-            & (atb_cost["core_metric_variable"] == 2024)
+            & (
+                atb_cost["core_metric_variable"]
+                == resolve_cost_year(self.config["technology"]["resource_specs"]["wind"], 2024)
+            )
         )
 
         land_based_wind_cost = atb_cost[land_based_wind_cost_mask].sort_values(

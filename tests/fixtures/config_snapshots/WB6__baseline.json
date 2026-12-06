@@ -1,0 +1,424 @@
+{
+  "Affiliation": "Sustainable Energy Engineering, Simon Fraser University, BC, Canada",
+  "Developer": "Md Eliasinul Islam, Emir Fejzic",
+  "Release_Year": 2025,
+  "Scenario": {
+    "Description": "Policy scenario; buffer zones applied around aeroway lands, restricting resource siting.",
+    "run_id": "VRElow"
+  },
+  "Title": "User Configuration for Western Balkan Study",
+  "admin_boundary": {
+    "GADM": {
+      "admin_level": 1,
+      "datafield_mapping": {
+        "NAME_0": "Country",
+        "NAME_1": "Municipality"
+      },
+      "processed": "data/processed_data/regions",
+      "root": "data/downloaded_data/GADM"
+    }
+  },
+  "country": "Western Balkan Regions",
+  "default_CRS": {
+    "degrees": "EPSG:4326",
+    "meters": "EPSG:3035"
+  },
+  "demand_indicators": {
+    "WorldPop": {
+      "root": "data/downloaded_data/WorldPop",
+      "source": {
+        "population_count_CAN": "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/CAN/can_ppp_2020_1km_UNadj_ASCII_XYZ.zip",
+        "population_density_CAN": "https://data.worldpop.org/GIS/Population_Density/Global_2000_2020_1km_UNadj/2020/CAN/can_pd_2020_1km_UNadj_ASCII_XYZ.zip",
+        "weighted_population_density_EARTH": "https://data.worldpop.org/GIS/Population_Weighted_Density/Unconstrained_Subnational/1km/PWD_1km_sub_national_geojson.zip"
+      }
+    }
+  },
+  "description": "Inside the user configuration file of the L:INKING TOOL, there are 'keys' with quantitative 'values' upon which the module results relies on.\nThese  have been given as 'parameters' in the RULES\n\n",
+  "economic_parameters": {
+    "discount_rate": 0.07
+  },
+  "filters": {
+    "solar": {
+      "vector_buffers": [
+        {
+          "aeroway": {
+            "buffer_mapping_key": "aeroway",
+            "buffer_mapping_key_buffers": {
+              "aerodrome": 100,
+              "apron": 100,
+              "gate": 100,
+              "helipad": 100,
+              "runway": 100,
+              "taxiway": 100
+            }
+          }
+        }
+      ]
+    },
+    "wind": {
+      "vector_buffers": [
+        {
+          "aeroway": {
+            "buffer_mapping_key": "aeroway",
+            "buffer_mapping_key_buffers": {
+              "aerodrome": 100,
+              "apron": 100,
+              "gate": 100,
+              "helipad": 100,
+              "runway": 100,
+              "taxiway": 100
+            }
+          }
+        }
+      ]
+    }
+  },
+  "infrastructure": {
+    "OSM": {
+      "data_keys": {
+        "aeroway": {
+          "tags": [
+            "aerodrome",
+            "runway",
+            "taxiway",
+            "helipad",
+            "apron",
+            "gate"
+          ]
+        },
+        "power": {
+          "tags": [
+            "line",
+            "cable",
+            "minor_line",
+            "substation",
+            "tower",
+            "pole",
+            "generator",
+            "plant",
+            "terminal"
+          ]
+        },
+        "substation": {
+          "tags": [
+            "transmission",
+            "distribution",
+            "minor_distribution",
+            "industrial"
+          ]
+        }
+      },
+      "root": "data/downloaded_data/OSM"
+    },
+    "transmission": {
+      "grid_connection_cost_per_Km": 2.6,
+      "proximity_filter_km": 200,
+      "tx_line_rebuild_cost": 0.56
+    }
+  },
+  "lands": {
+    "CORINE": {
+      "raster_types": [
+        {
+          "class_inclusion": {
+            "solar": [
+              2,
+              3,
+              7,
+              12,
+              15,
+              18,
+              20,
+              21,
+              28,
+              32
+            ],
+            "wind": [
+              12,
+              18,
+              21,
+              23,
+              26,
+              28,
+              29,
+              32
+            ]
+          },
+          "color_map": "tab20",
+          "dtype": "uint8",
+          "fill_value": 255,
+          "name": "CORINE_land_cover",
+          "raster": "U2018_CLC2018_V2020_20u1.tif",
+          "root": "data/downloaded_data/CORINE",
+          "source": "https://copernicus-fme.eea.europa.eu/fmedatadownload/results/13521.zip",
+          "stepwise_plot_title": "Excluding not-Suitable CORINE Landcovers"
+        }
+      ],
+      "root": "data/downloaded_data/CORINE"
+    },
+    "EU_DEM": {
+      "processed": "data/processed_data/EU_DEM",
+      "raster_types": [
+        {
+          "color_map": "terrain",
+          "dtype": "float32",
+          "fill_value": 255,
+          "name": "terrain_slope_percent_100m",
+          "raster": "WB6_slope_pct_100m.tif",
+          "stepwise_plot_title": "Terrain Slope (%) (Copernicus DEM GLO-30, 100 m avg)"
+        },
+        {
+          "class_exclusion": {
+            "buffer": {
+              "solar": 0,
+              "wind": 0
+            },
+            "solar": [
+              6,
+              7,
+              8
+            ],
+            "wind": [
+              6,
+              7,
+              8
+            ]
+          },
+          "color_map": "terrain",
+          "dtype": "uint8",
+          "fill_value": 255,
+          "name": "terrain_slope_class",
+          "raster": "WB6_slope_class_uint8.tif",
+          "stepwise_plot_title": "Excluding Terrain Slope (Copernicus DEM GLO-30)"
+        }
+      ],
+      "root": "data/downloaded_data/EU_DEM"
+    },
+    "GAEZ": {
+      "processed_root": "data/processed_data/GAEZ",
+      "raster_types": [
+        {
+          "class_exclusion": {
+            "buffer": {
+              "solar": 0,
+              "wind": 0
+            },
+            "solar": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "wind": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          },
+          "color_map": "OrRd",
+          "dtype": "uint8",
+          "fill_value": 255,
+          "name": "exclusion_areas",
+          "raster": "exclusion_2017.tif",
+          "stepwise_plot_title": "Excluding Global Exclusion Areas",
+          "zip_extract_direct": "LR/excl"
+        },
+        {
+          "class_exclusion": {
+            "buffer": {
+              "solar": 0,
+              "wind": 0
+            },
+            "solar": [
+              8,
+              9
+            ],
+            "wind": [
+              7,
+              8,
+              9
+            ]
+          },
+          "color_map": "terrain",
+          "dtype": "uint8",
+          "fill_value": 255,
+          "name": "terrain_resources",
+          "raster": "slpmed30s.tif",
+          "source": "https://s3.eu-west-1.amazonaws.com/data.gaezdev.aws.fao.org/LR/ter/slpmed30s.tif",
+          "stepwise_plot_title": "Excluding Terrain Slope",
+          "zip_extract_direct": "LR/ter"
+        }
+      ],
+      "root": "data/downloaded_data/GAEZ",
+      "source": "https://s3.eu-west-1.amazonaws.com/data.gaezdev.aws.fao.org/LR.zip",
+      "zip_file": "LR.zip"
+    },
+    "default_dtype": "uint8",
+    "default_fill_value": 255
+  },
+  "multi_country_flag": true,
+  "region_mapping": {
+    "AL": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "ALB",
+      "land_area_km2": "28,748",
+      "name": "Albania",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    },
+    "BA": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "BIH",
+      "land_area_km2": "51,209",
+      "name": "Bosnia and Herzegovina",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    },
+    "ME": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "MNE",
+      "land_area_km2": "13,812",
+      "name": "Montenegro",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    },
+    "MK": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "MKD",
+      "land_area_km2": "25,713",
+      "name": "North Macedonia",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    },
+    "RS": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "SRB",
+      "land_area_km2": "77,474",
+      "name": "Serbia",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    },
+    "XK": {
+      "CRS_meters": "EPSG:3035",
+      "GWA_country_code": "XKX",
+      "land_area_km2": "10,887",
+      "name": "Kosovo",
+      "percentage_national_land_area": "100%",
+      "timezone_convert": "Etc/GMT-2"
+    }
+  },
+  "technology": {
+    "annual_technology_baseline": {
+      "about": "https://atb.nrel.gov/electricity/2024/technologies",
+      "column": "core_metric_parameter",
+      "cost_params": {
+        "capex": "OCC",
+        "fom": "Fixed O&M",
+        "vom": "None"
+      },
+      "datafile": {
+        "csv": "ATBe.csv",
+        "parquet": "ATBe.parquet"
+      },
+      "root": "data/downloaded_data/NREL/ATB",
+      "source": {
+        "csv": "https://oedi-data-lake.s3.amazonaws.com/ATB/electricity/csv/2024/ATBe.csv",
+        "parquet": "https://oedi-data-lake.s3.amazonaws.com/ATB/electricity/parquet/2024/v3.0.0/ATBe.parquet"
+      }
+    },
+    "resource_specs": {
+      "solar": {
+        "NREL_ATB_technology": "UtilityPV",
+        "NREL_ATB_type": "Class5",
+        "WCSS_tolerance": 0.08,
+        "atlite_panel": "CSi",
+        "cell_capacity_tolerance": 1,
+        "cell_static_CF_tolerance": 0.16,
+        "cost_data": "data/processed_data/utility_PV_Class5_cost_moderate_NREL_ATB2024.csv",
+        "landuse_intensity": 1.45,
+        "max_capacity": 10,
+        "tracking": "dual"
+      },
+      "wind": {
+        "CF_high": 1,
+        "CF_low": 0.2,
+        "NREL_ATB_technology": "LandbasedWind",
+        "WCSS_tolerance": 0.1,
+        "cost_data": "data/processed_data/land_based_wind_T3_cost_moderate_NREL_ATB2024.csv",
+        "landuse_intensity": 3,
+        "max_capacity": 20,
+        "turbines": {
+          "NREL_ATB_type": "Wind Turbine Technology 3",
+          "OEDB": {
+            "models": {
+              "1": {
+                "ID": 116,
+                "P": 2.75,
+                "manufacturer": "GE Wind",
+                "name": "GE2.75_120"
+              },
+              "2": {
+                "ID": 93,
+                "P": 3.2,
+                "config": "data/downloaded_data/OEDB/3.2M114_NES.yaml",
+                "manufacturer": "Senvion/REpower",
+                "name": "3.2M114_NES"
+              }
+            },
+            "source": "https://openenergy-platform.org/api/v0/schema/supply/tables/wind_turbine_library/rows"
+          },
+          "atlite": {
+            "1": {
+              "ID": {},
+              "P": 3,
+              "name": "Enercon_E82_3000kW"
+            },
+            "2": {
+              "ID": {},
+              "P": 3,
+              "name": "Vestas_V90_3MW"
+            }
+          }
+        }
+      }
+    }
+  },
+  "version": 2.0,
+  "weather": {
+    "GWA": {
+      "datafields": [
+        "windspeed_gwa",
+        "CF_IEC3"
+      ],
+      "filter": {
+        "windspeed_high": 80,
+        "windspeed_low": 5
+      },
+      "rasters": {
+        "CF_IEC1": "GWA_country_code_capacity-factor_IEC1.tif",
+        "CF_IEC2": "GWA_country_code_capacity-factor_IEC2.tif",
+        "CF_IEC3": "GWA_country_code_capacity-factor_IEC3.tif",
+        "windspeed_gwa": "GWA_country_code_wspd_100m.tif"
+      },
+      "root": "data/downloaded_data/GWA",
+      "sources": {
+        "CF_IEC1": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC1/",
+        "CF_IEC2": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC2",
+        "CF_IEC3": "https://globalwindatlas.info/api/gis/country/GWA_country_code/capacity-factor_IEC3",
+        "windspeed_gwa": "https://globalwindatlas.info/api/gis/country/GWA_country_code/wind-speed/100"
+      }
+    },
+    "cutout": {
+      "dx": 0.25,
+      "dy": 0.25,
+      "module": "era5-edh",
+      "root": "data/downloaded_data/cutout/"
+    }
+  },
+  "weather_year": 2025
+}

@@ -58,6 +58,7 @@ extensions = [
 ]
 
 # MyST parser configuration
+myst_heading_anchors = 3
 myst_enable_extensions = [
     "colon_fence",
     "html_admonition",
@@ -75,6 +76,13 @@ exclude_patterns.extend(
         "notes/case_BC_full.md",
         "notes/debug_api.md",
         "notes/physics_on_suitability.md",
+        # Maintainer-only notes: kept in the repository, never published on the website.
+        "notes/deployment.md",
+        "notes/publishing.md",
+        "notes/licensing.md",
+        "notes/development_pipeline.md",
+        "notes/documentation_guide.md",
+        "notes/osm_local_extract.md",
     ]
 )
 
@@ -83,23 +91,60 @@ language = "Python"
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
-html_theme = "sphinx_book_theme"  # Furo is a modern, responsive theme
-# Alternative themes you can try:
-# html_theme = 'sphinx_rtd_theme'
-# html_theme = 'alabaster'
-# html_theme = 'pydata_sphinx_theme'
-# html_theme = 'classic'
-# html_theme = 'sphinx_book_theme'
+html_theme = "pydata_sphinx_theme"
+# The landing page, tabs, glass styling and test highlights are template-side only:
+# _static/css/resource.css, _static/js/resource.js and the hook at the end of this file.
+# Build commands are unchanged (see notes/deployment.md).
 
-# Force light mode by default (for themes that support it)
+html_title = "RESource"
 html_theme_options = {
-    "show_toc_level": 1,
-    "repository_url": "https://github.com/DeltaE/RESource",
-    "use_repository_button": True,
-    "use_download_button": True,
-    "use_fullscreen_button": True,
+    "logo": {
+        "image_light": "_static/brand/resource-mark.svg",
+        "image_dark": "_static/brand/resource-mark.svg",
+        "text": "RESource",
+        "alt_text": "RESource home",
+    },
+    "navbar_align": "left",
+    "navbar_center": ["navbar-nav"],
+    "navbar_end": ["search-button", "theme-switcher", "navbar-icon-links"],
+    "navbar_persistent": [],
+    "header_links_before_dropdown": 6,
+    "show_toc_level": 2,
+    "navigation_with_keys": True,
+    "show_prev_next": True,
+    "secondary_sidebar_items": {
+        "**": ["page-toc", "edit-this-page", "sourcelink"],
+        "index": [],
+    },
+    "use_edit_page_button": True,
+    "back_to_top_button": True,
+    "icon_links": [
+        {
+            "name": "Source on GitHub",
+            "url": "https://github.com/DeltaE/RESource",
+            "icon": "fa-brands fa-github",
+        },
+        {
+            "name": "Delta E+ Research Lab, Simon Fraser University",
+            "url": "https://github.com/DeltaE",
+            "icon": "_static/brand/delta-e.png",
+            "type": "local",
+        },
+    ],
 }
-
+html_context = {
+    "github_user": "DeltaE",
+    "github_repo": "RESource",
+    "github_version": "main",
+    "doc_path": "docs/source",
+    "default_mode": "light",
+}
+html_sidebars = {"index": [], "sections/testing": []}
+html_css_files = [
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+    "css/resource.css",
+]
+html_js_files = [("js/resource.js", {"defer": "defer"})]
 
 html_static_path = ["_static"]
 
@@ -222,9 +267,70 @@ def setup(app):
     """
     # Connect the skip function to the autodoc-skip-member event
     app.connect("autodoc-skip-member", skip_nodoc_members)
+    app.connect("source-read", _inject_test_stats)
 
     return {
         "version": "1.0",
         "parallel_read_safe": True,
         "parallel_write_safe": True,
     }
+
+
+# -- Landing-page test highlights ---------------------------------------------
+# Counts are derived from tests/ at build time so the landing page cannot drift
+# from the suite. Tokens such as {{tests_files}} are replaced in index.md only.
+
+
+def _test_stats():
+    import ast
+    import re
+
+    tests_dir = PROJECT_ROOT / "tests"
+    files = sorted(tests_dir.glob("test_*.py"))
+    functions = 0
+    strict_xfail = 0
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        tree = ast.parse(text)
+        functions += sum(
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+            for node in ast.walk(tree)
+        )
+        strict_xfail += len(re.findall(r"xfail\([^)]*strict\s*=\s*True", text))
+    snapshots = len(list((tests_dir / "fixtures" / "config_snapshots").glob("*.json")))
+
+    # Rows per "### <group>" table in the tests/README.md catalogue.
+    groups = {}
+    current = None
+    for line in (tests_dir / "README.md").read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            current = None
+        elif line.startswith("### "):
+            current = line[4:].strip()
+            groups[current] = 0
+        elif current and line.startswith("| `test_"):
+            groups[current] += line.split("|")[1].count("`test_")
+    stats = {
+        "tests_files": len(files),
+        "tests_functions": functions,
+        "tests_xfail": strict_xfail,
+        "tests_snapshots": snapshots,
+    }
+    for key, title in {
+        "science": "Science and numerical core",
+        "weather": "Weather (ERA5)",
+        "data": "Data inputs and storage",
+        "config": "Configuration contract",
+        "cli": "CLI, reporting, notebooks and packaging",
+    }.items():
+        stats[f"tests_rows_{key}"] = groups.get(title, 0)
+    return stats
+
+
+def _inject_test_stats(app, docname, source):
+    if docname != "index":
+        return
+    text = source[0]
+    for key, value in _test_stats().items():
+        text = text.replace("{{" + key + "}}", str(value))
+    source[0] = text

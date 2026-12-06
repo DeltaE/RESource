@@ -20,8 +20,7 @@ def _write_fixture_config(tmp_path: Path) -> Path:
     )
     scenario_path = country_dir / "scenarios" / "baseline.yaml"
     scenario_path.write_text(
-        "extends: ../base.yaml\n"
-        "Scenario:\n  run_id: BASELINE\n  Description: baseline scenario\n",
+        "extends: ../base.yaml\nScenario:\n  run_id: BASELINE\n  Description: baseline scenario\n",
         encoding="utf-8",
     )
     return scenario_path
@@ -34,7 +33,11 @@ class TestDiscovery:
         monkeypatch.setattr(discovery, "RESULTS_ROOT", tmp_path / "results")
 
         region_results = tmp_path / "results" / "Testland" / "TL"
-        for run_dir_name in ["BASELINE_2024_20240101", "BASELINE_2024_20240315", "BASELINE_2024_20240201"]:
+        for run_dir_name in [
+            "BASELINE_2024_20240101",
+            "BASELINE_2024_20240315",
+            "BASELINE_2024_20240201",
+        ]:
             (region_results / run_dir_name).mkdir(parents=True)
         # Unrelated run_id must never be picked.
         (region_results / "OTHER_2024_20240401").mkdir(parents=True)
@@ -90,10 +93,33 @@ class TestConfigSection:
         assert run_id_override["scenario_value"] == "BASELINE"
 
 
-@pytest.mark.skipif(
-    not Path("results/Canada/BC").is_dir(),
-    reason="requires existing results/Canada/BC pipeline outputs on disk",
-)
+def _bc_report_inputs_missing() -> str:
+    """Return why the on-disk BC smoke report cannot run, or '' when it can.
+
+    ``build_report`` reads the *latest* run directory per scenario. A directory-exists
+    check is not enough: an interrupted latest run (no cluster CSVs) used to turn this
+    data-dependent smoke test into a spurious failure. Name the exact missing file.
+    """
+    if not Path("results/Canada/BC").is_dir():
+        return "requires results/Canada/BC pipeline outputs on disk"
+    from RESource.reporting.data_loading import cluster_csv_path
+    from RESource.reporting.discovery import find_scenario_runs
+
+    runs = find_scenario_runs("CAN", region_codes=["BC"])
+    if not runs:
+        return "no CAN scenario run found under results/Canada/BC"
+    for run in runs:
+        for tech in ("solar", "wind"):
+            path = cluster_csv_path(run, tech)
+            if not path.is_file():
+                return f"latest {run.scenario_name} run is incomplete: missing {path}"
+    return ""
+
+
+_BC_SKIP_REASON = _bc_report_inputs_missing()
+
+
+@pytest.mark.skipif(bool(_BC_SKIP_REASON), reason=_BC_SKIP_REASON or "inputs present")
 class TestBuildReportSmoke:
     def test_build_report_for_can_bc(self, tmp_path):
         out_path = build_report("CAN", regions=["BC"], out_dir=tmp_path)

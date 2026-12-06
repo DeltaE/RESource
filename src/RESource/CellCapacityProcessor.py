@@ -382,7 +382,7 @@ class CellCapacityProcessor(AttributesParser):
             dict:
                 {
                     'resource_capex': float,               # million $/MW
-                    'resource_vom': float,                 # million $/MW
+                    'resource_vom': float,                 # million $/MWh
                     'resource_fom': float,                 # million $/MW
                     'grid_connection_cost_per_km': float, # million $/km
                     'tx_line_rebuild_cost': float         # million $
@@ -497,7 +497,7 @@ class CellCapacityProcessor(AttributesParser):
 
         cost_components = {
             "resource_capex": resource_capex,  # million $/MW
-            "resource_vom": resource_vom,  # million $/MW
+            "resource_vom": resource_vom,  # million $/MWh
             "resource_fom": resource_fom,  # million $/MW
             "grid_connection_cost_per_km": grid_connection_cost_per_km,  # million $/km
             "tx_line_rebuild_cost": tx_line_rebuild_cost,  # million $
@@ -634,14 +634,14 @@ class CellCapacityProcessor(AttributesParser):
             message=f"{__name__}| ✓ Availability Matrix processed for {self.region_name}. ",
         )
 
-        """ 
+        """
         area = self.cutout.grid.set_index(["y", "x"]).to_crs(self.crs_m).area / 1e6 # in Sq. km
         area = xr.DataArray(area, dims=("spatial"))
-        
+
         utils.print_update(level=PRINT_LEVEL_BASE+1,
                message=f"{__name__}| Calculating capacity matrix, using land-use intensity for {self.resource_type} resources: {self.resource_landuse_intensity} MW/km²")
         capacity_matrix:xr.DataArray = self.Availability_matrix.stack(spatial=["y", "x"]) * area * self.resource_landuse_intensity
-        
+
         self.capacity_matrix=capacity_matrix.rename(f'potential_capacity_ERA5_{self.resource_type}')
         utils.print_update(level=PRINT_LEVEL_BASE+2,
                 #    message=f"{__name__}| ✓ Capacity Matrix processed for {self.region_name}. ")
@@ -657,7 +657,7 @@ class CellCapacityProcessor(AttributesParser):
         parameters_to_add = {
             "capex": self.resource_capex,  # m$/MW
             "fom": self.resource_fom,  # m$/MW
-            "vom": round(self.resource_vom, 4),  # m$/MW
+            "vom": round(self.resource_vom, 4),  # m$/MWh
             "grid_connection_cost_per_km": self.grid_connection_cost_per_km,  # m$/km
             "tx_line_rebuild_cost": self.tx_line_rebuild_cost,  # m$/km
             "Operational_life": self.resource_disaggregation_config.get(
@@ -695,12 +695,18 @@ class CellCapacityProcessor(AttributesParser):
     def _era5_cell_area_km2(self, gdf) -> pd.Series:
         """Full (unclipped) cutout grid-cell area for each row, in km², matched on (x, y)."""
         grid = self.cutout.grid[["x", "y", "geometry"]].copy()
-        grid = grid.to_crs(self.crs_m) if grid.crs is not None else grid.set_crs(self.crs_d).to_crs(self.crs_m)
+        grid = (
+            grid.to_crs(self.crs_m)
+            if grid.crs is not None
+            else grid.set_crs(self.crs_d).to_crs(self.crs_m)
+        )
         key = lambda df: list(zip(df["x"].round(6), df["y"].round(6)))
         area = dict(zip(key(grid), grid.geometry.area / 1e6))
         out = pd.Series([area.get(k) for k in key(gdf)], index=gdf.index, dtype="float64")
         if out.isna().any():
-            raise ValueError(f"{out.isna().sum()} cells have no matching cutout grid cell on (x, y).")
+            raise ValueError(
+                f"{out.isna().sum()} cells have no matching cutout grid cell on (x, y)."
+            )
         return out
 
     def _add_developable_area(self, gdf):
@@ -1118,6 +1124,8 @@ def build_region_aggregated_capacity(
     datahandler = DataHandler(store_path, show_structure=False)
     try:
         cells = datahandler.from_store("cells")
+        if cells is None:  # from_store returns None for a missing key
+            raise KeyError("cells")
     except Exception as exc:
         utils.print_warning(
             f"{region_short_code}: no 'cells' table in store yet — "
@@ -1149,9 +1157,7 @@ def build_region_aggregated_capacity(
         sub_national_unit_tag=sub_national_unit_tag,
         capacity_cols=capacity_cols,
     )
-    cells_aggr = add_aggregated_capacity_derived_metrics(
-        cells_aggr, resource_types=resource_types
-    )
+    cells_aggr = add_aggregated_capacity_derived_metrics(cells_aggr, resource_types=resource_types)
     datahandler.to_store(cells_aggr, "aggregated/capacity", force_update=True)
     utils.print_update(
         level=PRINT_LEVEL_BASE + 1,
