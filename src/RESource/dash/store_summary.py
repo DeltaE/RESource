@@ -203,14 +203,17 @@ def profile_stats(ts, weights=None):
         w = np.nan_to_num(np.asarray(weights, float), nan=0.0)
         if w.sum() <= 0:
             w = np.ones(vals.shape[1])
-    fleet = np.nansum(vals * w, axis=1) / w.sum()
+    valid = np.isfinite(vals)
+    den = (valid * w).sum(axis=1)
+    fleet = np.divide(np.where(valid, vals, 0) @ w, den,
+                      out=np.full(len(vals), np.nan), where=den > 0)
     s = pd.Series(fleet)
     mh = s.groupby([month, hour]).mean().unstack()
     return {
         "monthly": _num(s.groupby(month).mean().reindex(range(1, 13)).to_numpy(), 4),
         "diurnal": _num(s.groupby(hour).mean().reindex(range(24)).to_numpy(), 4),
         "mh": [_num(mh.reindex(index=range(1, 13), columns=range(24)).to_numpy()[i], 3) for i in range(12)],
-        "mean": _f(float(np.nanmean(fleet)), 4), "hours": int(len(s)),
+        "mean": _f(float(s.mean()), 4), "hours": int(len(s)),
         "start": str(idx[0]), "end": str(idx[-1]),
         # daily means in calendar order, and the hourly series itself for the day picker
         "daily": _num(s.groupby(idx.normalize()).mean().to_numpy(), 4),
@@ -218,8 +221,8 @@ def profile_stats(ts, weights=None):
     }
 
 
-def _profiles(f, tech, cl_df):
-    ts = read_fixed_frame(f, f"timeseries/clusters/{tech}")
+def profiles_from_frame(ts, cl_df):
+    """Summarize hourly cluster profiles and their capacity-weighted fleet."""
     cap = None
     if cl_df is not None and "potential_capacity" in cl_df:
         cap = cl_df["potential_capacity"].reindex([str(c) for c in ts.columns]).to_numpy()
@@ -232,6 +235,10 @@ def _profiles(f, tech, cl_df):
     for c in ts.columns:
         out["site"][str(c)] = {"monthly": _num(mon[c].to_numpy(), 4), "diurnal": _num(dia[c].to_numpy(), 4)}
     return out
+
+
+def _profiles(f, tech, cl_df):
+    return profiles_from_frame(read_fixed_frame(f, f"timeseries/clusters/{tech}"), cl_df)
 
 
 def _story(cells_df, cl, tech, sentinel):

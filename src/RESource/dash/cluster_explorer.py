@@ -44,10 +44,10 @@ import pandas as pd
 
 try:  # inside the dash every module sits in one flat folder
     from store_reader import _blocks, open_store, read_fixed_frame, time_index
-    from store_summary import _capacity_adjustments, _run_meta
+    from store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 except ImportError:  # native use as part of the RESource package
     from .store_reader import _blocks, open_store, read_fixed_frame, time_index
-    from .store_summary import _capacity_adjustments, _run_meta
+    from .store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 
 LCOE_SENTINEL = 999_000.0   # RESource writes 999999 where a cell has no viable LCOE
 KM_PER_DEG_LAT = 110.57
@@ -597,6 +597,18 @@ def cluster_profiles_csv(path, tech, payload):
     try:
         res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
         return json.dumps({"csv": cluster_profiles(path, tech, res["cells"]).to_csv(float_format="%.5f")})
+    except (ValueError, KeyError) as exc:
+        return json.dumps({"error": str(exc)})
+
+
+def cluster_profiles_summary(path, tech, payload):
+    """Summarize profiles for the exploratory grouping used by the Cluster tab."""
+    p = json.loads(payload) if isinstance(payload, str) else payload
+    try:
+        res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
+        ts = cluster_profiles(path, tech, res["cells"])
+        clusters = res["clusters"].rename(columns={"capacity_MW": "potential_capacity"})
+        return json.dumps({"profile": profiles_from_frame(ts, clusters), "info": res["info"]})
     except (ValueError, KeyError) as exc:
         return json.dumps({"error": str(exc)})
 
