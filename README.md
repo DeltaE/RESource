@@ -108,6 +108,21 @@ locally; Pyodide is downloaded when needed.
 The **Profiles** tab derives hourly cluster profiles from cell time series using
 the current Cluster tab settings. They are exploratory and do not modify the
 store. Older stores without cell inputs show their stored cluster profiles instead.
+In a combined-region view, Cluster can group the whole area or group each region
+separately; the Profiles tab uses the same choice.
+
+Chart **SVG** and **PNG** buttons export a white-background publication figure
+with its title, study context, legends and notes. SVG text uses Arial with
+Liberation Sans/Arimo fallbacks; fonts are not embedded. PNGs are 4,000 pixels
+wide (600 pixels per inch at a 6.67-inch manuscript width); set the physical
+size in the manuscript or image editor. Review labels and journal requirements
+before submission.
+
+The Map tab also has publication export buttons. Exports follow the current
+viewport and selected layers, with legends; background map tiles are omitted.
+Cluster-map exports include the rank and visible grid legends even when the
+on-screen legend is minimized. Maps use the dashboard's simplified geometry and
+rounded summaries, not the full-resolution GIS data in the store.
 
 When a store contains validated adjusted cell and cluster capacities, the
 dashboard uses them and displays the applied reductions. Original tables remain

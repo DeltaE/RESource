@@ -607,6 +607,8 @@ def cluster_profiles_summary(path, tech, payload):
     try:
         res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
         ts = cluster_profiles(path, tech, res["cells"])
+        if ts.empty or not np.isfinite(ts.to_numpy()).any():
+            raise ValueError("No valid hourly profile values are available for the selected clusters.")
         clusters = res["clusters"].rename(columns={"capacity_MW": "potential_capacity"})
         return json.dumps({"profile": profiles_from_frame(ts, clusters), "info": res["info"]})
     except (ValueError, KeyError) as exc:

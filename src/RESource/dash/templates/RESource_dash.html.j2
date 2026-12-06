@@ -178,7 +178,7 @@ table.t td.r,table.t th.r{text-align:right;font-family:var(--f-mono)}
 /* cluster tab */
 pre.code{font-family:var(--f-mono);font-size:12px;line-height:1.55;background:var(--surface-2);border:1px solid var(--line-soft);border-radius:8px;padding:10px 12px;margin:0;overflow:auto;color:var(--ink)}
 #cl-body.stale{opacity:.55}
-svg.ch .cl-n{fill:#fff;font-family:var(--f-mono);font-size:11px;font-weight:600;paint-order:stroke;stroke:#04121f;stroke-width:2.6px;stroke-linejoin:round}
+svg.ch .cl-n{fill:#fff;font-family:var(--f-mono);font-size:15px;font-weight:600;paint-order:stroke;stroke:#04121f;stroke-width:3px;stroke-linejoin:round}
 svg.ch path.ln.s-new{stroke:var(--accent);stroke-width:2.4}
 svg.ch path.ln.s-old{stroke:var(--violet);stroke-width:1.6;stroke-dasharray:.012 .008}
 /* layers + map */
@@ -511,6 +511,10 @@ body[data-tab="story"] footer{display:none}
 .fc:has(>.ovl-card.cellcard){max-height:calc(100% - 210px)}
 .fc.fl{position:absolute;z-index:650}
 .fc.sized>.ovl-card{flex:1 1 auto;height:100%;max-height:none}
+.mp-right>.fc{width:100%}
+.fc.minimized{height:auto!important;max-height:none!important}
+.fc.minimized>.ovl-card{height:auto;flex:0 0 auto}
+.fc.minimized>.fc-rs{display:none}
 .fc-grip{position:absolute;top:3px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:var(--ink-3);opacity:.35;cursor:grab;touch-action:none;z-index:2}
 .fc-grip::before{content:"";position:absolute;inset:-6px -10px}
 .fc-rs{position:absolute;right:3px;bottom:3px;width:14px;height:14px;cursor:nwse-resize;touch-action:none;opacity:.4;z-index:2;background:linear-gradient(135deg,transparent 0 52%,var(--ink-3) 52% 60%,transparent 60% 72%,var(--ink-3) 72% 80%,transparent 80%)}
@@ -1300,21 +1304,94 @@ RD.ch = (function () {
     const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
     a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
-  function solidSvg(svg) {   // resolve CSS variables and classes so the file stands alone
-    const clone = svg.cloneNode(true), src = [svg, ...svg.querySelectorAll('*')], dst = [clone, ...clone.querySelectorAll('*')];
+  const pubColors = { solar: '#E69F00', wind: '#0072B2', teal: '#009E73', violet: '#CC79A7', accent: '#0072B2', 'ink-3': '#6f6f6f' };
+  function solidSvg(svg) {
+    const host = document.createElement('div'), clone = svg.cloneNode(true);
+    host.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;--surface:#fff;--bg:#fff;--line:#bdbdbd;--line-soft:#e3e3e3;--ink:#222;--ink-2:#333;--ink-3:#6f6f6f;--solar:#E69F00;--wind:#0072B2;--teal:#009E73;--violet:#CC79A7;--accent:#0072B2;--f-ui:Arial,Liberation Sans,Arimo,sans-serif;--f-mono:Arial,Liberation Sans,Arimo,sans-serif';
+    host.appendChild(clone); document.body.appendChild(host);
+    const nodes = [clone, ...clone.querySelectorAll('*')];
     const props = ['fill', 'stroke', 'stroke-width', 'font-family', 'font-size', 'font-weight', 'fill-opacity', 'opacity', 'stroke-linejoin', 'stroke-linecap', 'stroke-opacity', 'stroke-dasharray', 'paint-order', 'text-anchor', 'dominant-baseline'];
-    src.forEach((n, i) => { const cs = getComputedStyle(n); let st = ''; for (const p of props) st += `${p}:${cs.getPropertyValue(p)};`; dst[i].setAttribute('style', st); dst[i].removeAttribute('class'); });
-    const [, , w, h] = svg.getAttribute('viewBox').split(' ').map(Number);
-    clone.setAttribute('width', w); clone.setAttribute('height', h);
-    const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    bg.setAttribute('width', w); bg.setAttribute('height', h); bg.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--surface').trim());
-    clone.insertBefore(bg, clone.firstChild);
-    return { text: new XMLSerializer().serializeToString(clone), w, h };
+    const styles = nodes.map((n) => {
+      const cs = getComputedStyle(n); let st = '';
+      for (const p of props) st += `${p}:${cs.getPropertyValue(p)};`;
+      if (n.classList.contains('s-faint')) st += 'opacity:.55;';
+      if (n.classList.contains('ln')) st += `stroke-dasharray:${n.classList.contains('s-old') ? '.012 .008' : 'none'};`;
+      return st;
+    });
+    nodes.forEach((n, i) => { n.setAttribute('style', styles[i]); n.removeAttribute('class'); });
+    host.remove();
+    const [, , w, h] = svg.getAttribute('viewBox').trim().split(/[\s,]+/).map(Number);
+    if (!(w > 0 && h > 0)) throw new Error('The figure has no valid SVG dimensions.');
+    return { clone, w, h };
   }
-  function savePng(svg, name) {
-    const { text, w, h } = solidSvg(svg), img = new Image(), k = 3;
-    img.onload = () => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob((b) => download(name + '.png', b)); };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text);
+  function publication(svg, o) {
+    const { clone, w, h } = solidSvg(svg), W = Math.max(720, w + 80), left = (W - w) / 2;
+    let y = 35, content = '';
+    const line = (text, size = 14, weight = 'normal', x = 40) => {
+      const limit = Math.max(30, Math.floor((W - x - 40) / (size * .56)));
+      const words = String(text).replace(/\s+/g, ' ').trim().split(' '); let row = '';
+      for (const word of words) {
+        if (row && (row + ' ' + word).length > limit) { content += `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}">${esc(row)}</text>`; y += size * 1.45; row = ''; }
+        row += (row ? ' ' : '') + word;
+      }
+      if (row) { content += `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}">${esc(row)}</text>`; y += size * 1.45; }
+    };
+    line(o.title, 19, 'bold');
+    if (o.subject?.length) line(o.subject.join(' · '), 13);
+    y += 12;
+    clone.setAttribute('x', left); clone.setAttribute('y', y); clone.setAttribute('width', w); clone.setAttribute('height', h);
+    content += new XMLSerializer().serializeToString(clone); y += h + 26;
+    for (const ramp of (o.ramps || [])) {
+      const colors = ramp.colors;
+      if (!colors?.length) continue;
+      const id = 'pub-ramp-' + y, width = Math.min(360, W - 80);
+      content += `<defs><linearGradient id="${id}">${colors.map((c, i) => `<stop offset="${100 * i / Math.max(1, colors.length - 1)}%" stop-color="${esc(c)}"/>`).join('')}</linearGradient></defs>`;
+      if (ramp.title) line(ramp.title, 13, 'bold');
+      content += `<rect x="40" y="${y}" width="${width}" height="12" fill="url(#${id})"/>`; y += 29;
+      line([ramp.low, ramp.high].filter(Boolean).join(' — '), 13);
+      if (ramp.note) line(ramp.note, 12);
+      y += 6;
+    }
+    for (const item of (o.legend || [])) {
+      if (item.kind === 'line') content += `<path d="M40 ${y - 5}h15" stroke="${esc(item.color)}" stroke-width="2" fill="none"/>`;
+      else if (item.kind === 'cross') content += `<path d="M40 ${y - 5}h15 M47.5 ${y - 12}v14" stroke="${esc(item.color)}" stroke-width="2" fill="none"/>`;
+      else content += `<rect x="40" y="${y - 10}" width="15" height="10" fill="${esc(item.color)}"/>`;
+      line(item.label, 13, 'normal', 63);
+    }
+    for (const note of (o.notes || []).filter(Boolean)) { y += 3; line(note, 12); }
+    const H = Math.ceil(y + 24);
+    return { text: `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="white"/><g fill="#222" font-family="Arial, Liberation Sans, Arimo, sans-serif">${content}</g></svg>`, w: W, h: H };
+  }
+  function exportFigure(svg, o, name, format) {
+    const figure = publication(svg, o);
+    if (format === 'svg') { download(name + '.svg', figure.text, 'image/svg+xml'); return; }
+    const img = new Image();
+    img.onerror = () => alert('Could not render the publication PNG.');
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'), k = 4000 / figure.w;
+        c.width = 4000; c.height = Math.ceil(figure.h * k);
+        const ctx = c.getContext('2d'); if (!ctx) throw new Error('Canvas is unavailable.');
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => { if (b) download(name + '.png', b); else alert('Could not encode the publication PNG.'); }, 'image/png');
+      } catch (e) { alert('Could not export the publication PNG: ' + e.message); }
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(figure.text);
+  }
+  function cardPublication(card, o) {
+    const ramps = [], vr = $('.vramp', card), hr = $('.ramp', card);
+    if (vr) {
+      const spans = $$('span', vr), colors = (getComputedStyle($('i', vr)).backgroundImage.match(/rgb\([^)]+\)/g) || []).reverse();
+      ramps.push({ colors, low: spans[1]?.textContent, high: spans[0]?.textContent, title: spans[2]?.textContent, note: 'Colour clamped to the 2nd–98th percentile.' });
+    } else if (hr) {
+      const colors = getComputedStyle(hr).backgroundImage.match(/rgb\([^)]+\)/g) || [], labels = [...(hr.nextElementSibling?.querySelectorAll('span') || [])].map((n) => n.textContent.trim());
+      ramps.push({ colors, low: labels[0], high: labels.at(-1), note: labels.length > 2 ? labels.slice(1, -1).join(' ') : '' });
+    }
+    const extra = o.publication?.() || {};
+    const active = RD.active(), subject = o.subject ?? [...(!active?.combined && active?.meta?.country ? [active.meta.country] : []), ...RD.subject()];
+    return { title: o.title, subject: [...subject, ...(o.chips || [])], ramps: [...ramps, ...(extra.ramps || [])],
+      legend: [...(o.legend || []).map(([label, color]) => ({ label, color: pubColors[color] || color })), ...(extra.legend || [])],
+      notes: [$('.info-text', card)?.textContent.trim(), $('.note', card)?.textContent.trim(), ...(extra.notes || [])] };
   }
   const toCsv = (rows) => rows.map((r) => r.map((v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n');
 
@@ -1323,26 +1400,28 @@ RD.ch = (function () {
     const sub = (o.subject ?? RD.subject()).map((c) => `<span class="chip">${esc(c)}</span>`).join('');
     const c = el(`<div class="card in"><div class="cc-head"><h3>${esc(o.title)}</h3><div class="cc-tools">
       ${o.info ? '<button class="info" title="How to read this chart">i</button>' : ''}
-      ${o.svg ? '<button class="btn xs" data-x="svg">SVG</button><button class="btn xs" data-x="png">PNG</button>' : ''}
+      ${o.svg ? '<button class="btn xs" data-x="svg" title="Publication SVG with legend">SVG</button><button class="btn xs" data-x="png" title="Publication PNG with legend">PNG</button>' : ''}
       ${o.csv ? '<button class="btn xs" data-x="csv">CSV</button>' : ''}</div></div>
       <div class="cc-sub">${sub}${(o.chips || []).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
       ${o.info ? `<div class="info-text">${o.info}</div>` : ''}
       <div class="cc-body">${o.svg || `<div class="absent">${esc(o.empty || 'No data in this store for this chart.')}</div>`}</div>
       ${o.legend ? `<div class="legend">${o.legend.map((l) => `<span><i style="background:var(--${l[1]})"></i>${esc(l[0])}</span>`).join('')}</div>` : ''}
       ${o.extra || ''}${o.note ? (o.note.replace(/<[^>]+>/g, '').length > 170 ? `<details class="more note"><summary>Notes</summary>${o.note}</details>` : `<div class="note">${o.note}</div>`) : ''}</div>`);
-    const fname = (o.file || o.title).replace(/[^a-z0-9]+/gi, '_') + '_' + RD.subject().join('_');
+    const fname = ((o.file || o.title) + '_' + RD.subject().join('_')).replace(/[^a-z0-9_.-]+/gi, '_');
     c.addEventListener('click', (e) => {
       if (e.target.classList.contains('info')) return $('.info-text', c).classList.toggle('on');
       const x = e.target.dataset?.x, svg = $('svg.ch', c);
-      if (x === 'svg') download(fname + '.svg', solidSvg(svg).text, 'image/svg+xml');
-      if (x === 'png') savePng(svg, fname);
+      if (x === 'svg' || x === 'png') {
+        try { exportFigure(svg, cardPublication(c, o), fname, x); }
+        catch (err) { alert('Could not export the publication figure: ' + err.message); }
+      }
       if (x === 'csv') download(fname + '.csv', toCsv(o.csv()), 'text/csv');
     });
     return c;
   }
   /* a vertical colour bar, high at the top, that sits beside a map instead of under it */
   const rampLegendV = (cs, unit) => el(`<div class="vramp" title="Colour clamped to the 2nd–98th percentile"><span class="mono">${RD.fmt.sig(cs.hi)}</span><i style="background:${(cs.css || rampCss).replace('90deg', '0deg')}"></i><span class="mono">${RD.fmt.sig(cs.lo)}</span>${unit ? `<span class="u">${esc(unit)}</span>` : ''}</div>`);
-  return { xy, bars, hbars, heat, minimap, card, ramp, rampCss, cssOf, PALS, rampLegend, rampLegendV, scale, quant, download, toCsv };
+  return { xy, bars, hbars, heat, minimap, card, ramp, rampCss, cssOf, PALS, rampLegend, rampLegendV, scale, quant, download, toCsv, exportFigure, publication };
 })();
 
 /* views: home, story, supply, profiles, compare, data, about (cluster and layers follow in their own blocks) */
@@ -1569,7 +1648,6 @@ RD.ch = (function () {
         s.cells ? stat(F.n(s.cells.n), 'cells', 'ERA5 grid cells in the study area') : '',
         has(so, 'capacity_mw') ? stat(F.n(so.capacity_mw / 1000, 2), 'GW', '<span class="t-solar">Solar</span> potential on developable land') : '',
         has(wi, 'capacity_mw') ? stat(F.n(wi.capacity_mw / 1000, 2), 'GW', '<span class="t-wind">Wind</span> potential on developable land') : '',
-        (s.clusters?.solar || s.clusters?.wind) ? stat(F.n((s.clusters.solar?.n || 0) + (s.clusters.wind?.n || 0)), 'clusters', 'Model-ready sites after clustering') : '',
       ].join('');
       const host = $('#st-ch'); let no = 0;
       if (RD.story.forStore !== RD.state.active) { RD.story.i = 0; RD.story.forStore = RD.state.active; }
@@ -1665,15 +1743,7 @@ RD.ch = (function () {
             RD.views.supply.card(cc, 'Cell supply curve', 'cells')]));
       }
 
-      /* 7 clusters */
-      const cl = both((t) => ({ t, rows: RD.data.clusterCurve(s, t) })).filter((x) => x.rows.length);
-      if (cl.length) {
-        chapter('Clusters for planning models', `<p>${cl.map(({ t }) => `Clustering groups <span class="t-${t}">${t}</span> cells into <b>${S[t].clusters}</b> clusters holding <b>${F.gw(S[t].cluster_capacity_mw)}</b>, which is <b>${F.pct(S[t].cluster_capacity_mw / S[t].capacity_mw, 0)}</b> of cell potential.`).join(' ')}</p>
-          <p>The gap between cell potential and clustered capacity is capacity dropped by the cluster filters. Check whether that loss is intended before using the clusters in a capacity-expansion model.</p>`,
-          RD.views.supply.card(cl, 'Cluster supply curve', 'clusters'));
-      } else chapter('Clusters for planning models', absent('Clustered sites', 'clusters/<tech>'));
-
-      /* 8 time */
+      /* 7 time */
       const P = s.profiles || {};
       if (P.solar || P.wind) {
         const pk = (t) => MON[P[t].fleet.monthly.indexOf(Math.max(...P[t].fleet.monthly))];
@@ -1681,13 +1751,14 @@ RD.ch = (function () {
         if (P.solar && P.wind) { const a = P.solar.fleet.monthly, b = P.wind.fleet.monthly, ma = sum(a) / 12, mb = sum(b) / 12; r = sum(a.map((x, i) => (x - ma) * (b[i] - mb))) / Math.sqrt(sum(a.map((x) => (x - ma) ** 2)) * sum(b.map((x) => (x - mb) ** 2))); }
         chapter('Seasonal shape', `<p>${Object.keys(P).map((t) => `Fleet <span class="t-${t}">${t}</span> output peaks in <b>${pk(t)}</b> with an annual mean capacity factor of <b>${F.cf(P[t].fleet.mean)}</b>.`).join(' ')}</p>
           ${r !== null ? `<p>Monthly solar and wind means correlate at <b>r = ${r.toFixed(2)}</b>. ${r < -0.3 ? 'They complement each other across the year.' : r > 0.3 ? 'They move together, so seasonal complementarity is weak.' : 'The seasonal relationship is weak.'} Twelve points give a rough indication only.</p>` : ''}
-          <p class="small">Profiles cover ${esc(P[Object.keys(P)[0]].fleet.start)} to ${esc(P[Object.keys(P)[0]].fleet.end)} (${F.n(P[Object.keys(P)[0]].fleet.hours)} hours), with timestamps as written in the store.</p>`,
+          <p class="small">These are stored cluster profiles, not the exploratory grouping in the Cluster tab. They cover ${esc(P[Object.keys(P)[0]].fleet.start)} to ${esc(P[Object.keys(P)[0]].fleet.end)} (${F.n(P[Object.keys(P)[0]].fleet.hours)} hours), with timestamps as written in the store.</p>`,
           RD.views.profiles.monthlyCard(s));
-      } else chapter('Seasonal shape', absent('Hourly cluster profiles', 'timeseries/clusters/<tech>'));
+      }
 
       /* limits */
       const lim = [];
-      if (s.missing?.length) lim.push(`Tables absent from this store: ${s.missing.map((k) => `<code>${esc(k)}</code>`).join(', ')}.`);
+      const missing = (s.missing || []).filter((k) => !k.startsWith('clusters/') && !k.startsWith('timeseries/clusters/'));
+      if (missing.length) lim.push(`Tables absent from this store: ${missing.map((k) => `<code>${esc(k)}</code>`).join(', ')}.`);
       for (const [k, p] of Object.entries(s.problems || {})) lim.push(`Table <code>${esc(k)}</code> could not be read: ${esc(p)}.`);
       lim.push('Outlines are thinned for display. Use the store itself for GIS work.', 'Grid distance is straight-line. Line capacity and headroom are not in the store.', 'One weather year is shown. Solar varies more between years than wind in the RESource BC study.');
       chapter('The store does not hold', `<ul class="xlist">${lim.map((l) => `<li>${l}</li>`).join('')}</ul>`, null, 'wide');
@@ -1902,10 +1973,12 @@ RD.ch = (function () {
         if (!r.available) { box.querySelector('.absent').textContent = `No member-cell data for this cluster (missing ${r.missing.join(', ')}).`; return; }
         const memberSeries = r.member_diurnal.map((vals, i) => ({ name: `member ${i + 1}`, cls: 's-faint', pts: vals.map((y, h) => [h, y]) }));
         const repSeries = r.rep_diurnal ? [{ name: `Representative (${clusterId})`, cls: 's-' + t, pts: r.rep_diurnal.map((y, h) => [h, y]) }] : [];
-        box.innerHTML = `<div class="cc-head"><h3>Before / after · cluster ${esc(clusterId)}</h3></div><div class="cc-sub"><span class="chip">${r.member_ids.length} member cell${r.member_ids.length === 1 ? '' : 's'}</span>${r.region ? `<span class="chip">${esc(r.region)}</span>` : ''}</div>
-          <div class="cc-body">${CH.xy({ series: [...memberSeries, ...repSeries], xLabel: 'Hour of day (store timestamps)', yLabel: 'Capacity factor (0 to 1)', xMin: 0, xMax: 23, yMin: 0, xTicks: [0, 3, 6, 9, 12, 15, 18, 21] })}</div>
-          <div class="legend"><span><i style="background:var(--ink-3)"></i>Member cells (before)</span><span><i style="background:var(--${t})"></i>Representative (after)</span></div>
-          <div class="note">Member cells capped at ${r.member_ids.length} shown. A cluster whose member lines fan out widely is averaging dissimilar resources into one representative profile.</div>`;
+        box.className = '';
+        box.replaceChildren(CH.card({ title: `Before / after · cluster ${clusterId}`,
+          chips: [`${r.member_ids.length} member cell${r.member_ids.length === 1 ? '' : 's'}`, ...(r.region ? [r.region] : [])],
+          svg: CH.xy({ series: [...memberSeries, ...repSeries], xLabel: 'Hour of day (store timestamps)', yLabel: 'Capacity factor (0 to 1)', xMin: 0, xMax: 23, yMin: 0, xTicks: [0, 3, 6, 9, 12, 15, 18, 21] }),
+          legend: [['Member cells (before)', 'ink-3'], ...(repSeries.length ? [['Representative (after)', t]] : [])],
+          note: `Member cells capped at ${r.member_ids.length} shown. A cluster whose member lines fan out widely is averaging dissimilar resources into one representative profile.` }));
         if (r.member_lcoe && r.member_lcoe.length) {
           const items = r.member_ids.map((id, i) => ({ label: id, val: r.member_lcoe[i], cls: 's-ink' }));
           if (r.cluster_lcoe != null) items.push({ label: `${clusterId} (representative)`, val: r.cluster_lcoe, cls: 's-' + t });
@@ -2199,12 +2272,25 @@ RD.ch = (function () {
     nglyph(s, type, size = 14) { const c = this.ncol(s, type); return `<svg viewBox="-6 -6 12 12" width="${size}" height="${size}" aria-hidden="true"><path d="M-4 0 H4 M0 -4 V4" stroke="${c}" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>`; },
     markIcon(col, size = 13) { return `<svg viewBox="-6 -6 12 12" width="${size}" height="${size}"><path d="M-4 0 H4 M0 -4 V4" stroke="${col}" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>`; },
     /* the same overlay for any plain SVG map: lines by voltage class, then nodes as crosses */
-    svgOverlay(s, PX, PY, k = 1) {
+    svgOverlay(s, PX, PY, k = 1, show = { lines: true, nodes: true }) {
       let o = '';
-      for (const l of (s.lines?.lines || [])) { if (!this.lineOn(l)) continue; const c = this.cls(l.v); o += `<path d="M${l.p.map((q) => `${PX(q[0]).toFixed(1)} ${PY(q[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${c.color}" stroke-width="${(c.w * k).toFixed(2)}" stroke-opacity=".9" stroke-linecap="round"/>`; }
-      for (const p of (s.lines?.points || [])) if (p.k === 'substation' && this.lineOn(p)) o += this.cross(PX(p.x), PY(p.y), this.cls(p.v).color, 3, 1.1);
-      for (const p of (s.nodes?.points || [])) if (this.nodeOn(p.type)) o += this.cross(PX(p.x), PY(p.y), this.ncolOf(s, p), 3.4, 1.15);
+      if (show.lines) for (const l of (s.lines?.lines || [])) { if (!this.lineOn(l)) continue; const c = this.cls(l.v); o += `<path d="M${l.p.map((q) => `${PX(q[0]).toFixed(1)} ${PY(q[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${c.color}" stroke-width="${(c.w * k).toFixed(2)}" stroke-opacity=".9" stroke-linecap="round"/>`; }
+      if (show.nodes) for (const p of (s.lines?.points || [])) if (p.k === 'substation' && this.lineOn(p)) o += this.cross(PX(p.x), PY(p.y), this.cls(p.v).color, 3, 1.1);
+      if (show.nodes) for (const p of (s.nodes?.points || [])) if (this.nodeOn(p.type)) o += this.cross(PX(p.x), PY(p.y), this.ncolOf(s, p), 3.4, 1.15);
       return o;
+    },
+    publicationLegend(s, show = { lines: true, nodes: true }) {
+      const entries = [], features = [
+        ...(show.lines ? (s.lines?.lines || []).filter((l) => this.lineOn(l)) : []),
+        ...(show.nodes ? (s.lines?.points || []).filter((p) => p.k === 'substation' && this.lineOn(p)) : []),
+        ...(show.nodes ? (s.nodes?.points || []).filter((p) => this.nodeOn(p.type) && fin(p.v)) : []),
+      ];
+      for (const c of this.VCLS) if (features.some((p) => this.cls(p.v).id === c.id))
+        entries.push({ color: c.color, kind: 'line', label: `Grid voltage: ${c.label}` });
+      if (show.nodes) for (const type of Object.keys(s.nodes?.types || {}))
+        if ((s.nodes?.points || []).some((p) => p.type === type && this.nodeOn(type) && !fin(p.v)))
+          entries.push({ color: this.ncol(s, type), kind: 'cross', label: `Grid node: ${type} (voltage not recorded)` });
+      return entries;
     },
     v: { v300: true, v200: true, v100: true, vlow: true }, nt: {},
     cls(v) { return this.VCLS.find((c) => (fin(v) ? v : -Infinity) >= c.min); },
@@ -2310,6 +2396,9 @@ RD.ch = (function () {
       c.appendChild(el(`<label class="mp-sel">Colour by <select class="in" id="mp-m">${ms.map((m) => `<option ${m === this.metric ? 'selected' : ''}>${esc(m)}</option>`).join('') || '<option>no numeric cell columns</option>'}</select></label>`));
       const LBL = { cells: 'cells', boundary: 'boundary', lines: 'grid lines', nodes: 'substations', clusters: 'clusters' };
       c.appendChild(el(`<div class="mp-toggles">${Object.keys(this.show).map((k) => `<label><input type="checkbox" data-k="${k}" ${this.show[k] ? 'checked' : ''}> ${LBL[k] || k}</label>`).join('')}</div>`));
+      c.insertAdjacentHTML('beforeend', '<div class="row"><button type="button" class="btn xs" id="mp-svg">Publication SVG</button><button type="button" class="btn xs" id="mp-png">Publication PNG</button></div><div class="small muted">Current map extent and selected layers; basemap tiles are omitted.</div>');
+      $('#mp-svg').onclick = () => this.export('svg');
+      $('#mp-png').onclick = () => this.export('png');
       if (!this.cellId) this.hint();
       $('#mp-m').onchange = (e) => { this.metric = e.target.value; this.draw(); };
       c.onchange = (e) => { const k = e.target.dataset?.k; if (k) { this.show[k] = e.target.checked; this.draw(); } };
@@ -2365,6 +2454,36 @@ RD.ch = (function () {
       RD.grid.bind($('#mp-leg'), () => { for (const k of ['lines', 'nodes']) if (!this.show[k]) { this.show[k] = true; const cb = $(`#mp-c input[data-k="${k}"]`); if (cb) cb.checked = true; } this.draw(); });
       if (fit) { const b = L.latLngBounds([]); for (const parts of [...(s.boundary?.rings || []), ...(s.cells?.rings || [])]) for (const r of parts) for (const p of r) b.extend([p[1], p[0]]); if (b.isValid()) map.fitBounds(b, { padding: [10, 10] }); }
     },
+    export(format) {
+      try {
+        const s = RD.sum(), size = this.map.getSize(), w = size.x, h = size.y, show = this.show;
+        if (!(w > 0 && h > 0)) throw new Error('The map is not visible.');
+        const pt = (x, y) => this.map.latLngToContainerPoint([y, x]), PX = (x) => pt(x, 0).x, PY = (y) => pt(0, y).y;
+        const path = (ring, close = true) => 'M' + ring.map(([x, y]) => `${PX(x).toFixed(1)} ${PY(y).toFixed(1)}`).join('L') + (close ? 'Z' : '');
+        const vals = this.metric ? s.cells?.cols[this.metric] : null, sc = show.cells && vals ? CH.scale(vals) : null;
+        let body = `<svg class="ch" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="map-clip"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#map-clip)">`;
+        if (show.cells) (s.cells?.rings || []).forEach((parts, i) => { const col = sc?.color(vals[i]); for (const q of parts) body += `<path d="${path(q)}" fill="${col || 'none'}" fill-opacity="${col ? .72 : 0}" stroke="#6b7686" stroke-width=".4"/>`; });
+        if (show.boundary) for (const parts of (s.boundary?.rings || [])) for (const q of parts) body += `<path d="${path(q, false)}" fill="none" stroke="#222" stroke-width=".8"/>`;
+        if (show.boundary) for (const region of (s.regions || [])) {
+          let best = null, area = -1;
+          for (const q of region.rings) { body += `<path d="${path(q, false)}" fill="none" stroke="#222" stroke-width="2"/>`; const b = L.latLngBounds(ll(q)), a = (b.getEast() - b.getWest()) * (b.getNorth() - b.getSouth()); if (a > area) { area = a; best = b.getCenter(); } }
+          if (best) body += `<text class="rg-n" x="${PX(best.lng)}" y="${PY(best.lat)}" text-anchor="middle">${esc(region.name)}</text>`;
+        }
+        body += RD.grid.svgOverlay(s, PX, PY, 1, show);
+        const cl = s.clusters?.[RD.state.tech];
+        if (show.clusters) for (const parts of (cl?.rings || [])) for (const q of parts) body += `<path d="${path(q)}" fill="none" stroke="${RD.state.tech === 'solar' ? '#E69F00' : '#0072B2'}" stroke-width="2"/>`;
+        body += '</g></svg>';
+        const host = el('<div></div>'); host.innerHTML = body;
+        const unit = s.units?.[this.metric] || s.units?.[this.metric?.replace(/_(solar|wind)$/, '')] || 'unit not recorded';
+        const legend = RD.grid.publicationLegend(s, show);
+        if (show.clusters && cl?.rings?.length) legend.push({ color: RD.state.tech === 'solar' ? '#E69F00' : '#0072B2', kind: 'line', label: 'Stored cluster boundary' });
+        const nodeTypes = Object.keys(s.nodes?.types || {}).filter((type) => RD.grid.nodeOn(type));
+        CH.exportFigure($('svg', host), { title: `Map: ${show.cells && this.metric ? this.metric : 'selected layers'}`, subject: [...(!RD.active()?.combined && s.meta.country ? [s.meta.country] : []), ...RD.subject(), RD.techName(RD.state.tech)],
+          ramps: sc && fin(sc.lo) ? [{ colors: sc.lo === sc.hi ? [sc.color(sc.lo), sc.color(sc.lo)] : CH.PALS.viridis, title: `${this.metric} (${unit})`, low: F.sig(sc.lo), high: F.sig(sc.hi), note: 'Colour clamped to the 2nd–98th percentile; missing values are unfilled.' }] : [],
+          legend, notes: ['Current map extent and selected layers; background tiles omitted. Outlines are simplified for display.', ...(show.nodes && RD.grid.has(s) ? ['Crosses indicate grid nodes; where available, colour indicates voltage.', ...(nodeTypes.length ? [`Visible node types: ${nodeTypes.join(', ')}.`] : [])] : []), ...(s.lines?.dropped && show.lines ? [`${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.`] : [])] },
+          ('map_' + (this.metric || 'outlines') + '_' + RD.subject().join('_')).replace(/[^a-z0-9_.-]+/gi, '_'), format);
+      } catch (e) { alert('Could not export the map: ' + e.message); }
+    },
     hint() {
       const box = $('#mp-cell'); if (!box) return;
       box.className = 'ovl-card hint'; this.cellId = null;
@@ -2385,7 +2504,11 @@ RD.ch = (function () {
         if (!p.error) RD.cellMemo.set(pk, p);
         if (!$('#mp-prof')) return;
         if (p.error) { RD.brief($('#mp-prof'), p.error); return; }
-        $('#mp-prof').innerHTML = `<b>Monthly mean CF</b> (annual mean ${F.cf(p.mean)})` + CH.bars({ cats: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], series: [{ name: id, cls: 's-' + t, vals: p.monthly }], H: 200, W: 380, yLabel: 'CF' }) + '<b>Mean day</b>' + CH.xy({ series: [{ name: id, cls: 's-' + t, pts: p.diurnal.map((y, h) => [h, y]) }], H: 210, W: 380, yLabel: 'CF', xLabel: 'Hour (store timestamps)', xMin: 0, xMax: 23, yMin: 0, xTicks: [0, 6, 12, 18] });
+        const prof = $('#mp-prof'); prof.replaceChildren();
+        prof.appendChild(CH.card({ title: `Monthly mean CF · ${id}`, chips: [`Annual mean ${F.cf(p.mean)}`],
+          svg: CH.bars({ cats: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'], series: [{ name: id, cls: 's-' + t, vals: p.monthly }], H: 200, W: 380, yLabel: 'CF' }) }));
+        prof.appendChild(CH.card({ title: `Mean day · ${id}`,
+          svg: CH.xy({ series: [{ name: id, cls: 's-' + t, pts: p.diurnal.map((y, h) => [h, y]) }], H: 210, W: 380, yLabel: 'CF', xLabel: 'Hour (store timestamps)', xMin: 0, xMax: 23, yMin: 0, xTicks: [0, 6, 12, 18] }) }));
       } catch (e) { if ($('#mp-prof')) RD.brief($('#mp-prof'), e.message); }
     },
   };
@@ -2555,7 +2678,7 @@ RD.ch = (function () {
       const s = RD.sum(), t = RD.state.tech, c = s.cells, col = (n) => c?.cols[n] || null;
       if (!c || !col('x') || !col('y') || !col('lcoe_' + t) || !col('potential_capacity_' + t)) return null;
       return { cells: { ids: c.ids, lon: col('x'), lat: col('y'), lcoe: col('lcoe_' + t), capacity: col('potential_capacity_' + t), cf: col(t + '_CF_mean'), grid_km: col('nearest_station_distance_km'), region: c.region, src: c.src || null },
-        options: { by: this.by, k: this.k, cost_weight: this.w / 100, scope: this.scope, max_lcoe: this.max === '' ? null : +this.max } };
+        options: { by: this.by, k: this.k, cost_weight: 1 - this.w / 100, scope: this.scope, max_lcoe: this.max === '' ? null : +this.max } };
     },
     render() {
       const v = $('#v-cluster'), s = RD.sum(), me = this, seg = (id, cur, opts) => `<span class="seg" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
@@ -2583,11 +2706,12 @@ RD.ch = (function () {
             <dt>Ranking</dt><dd>Clusters are ranked cheapest first by their capacity-weighted mean LCOE.</dd>
             <dt>Scope</dt><dd>An exploratory regrouping (<code>cluster_explorer.py</code>). It does not change the clusters the pipeline wrote to <code>clusters/&lt;tech&gt;</code>.</dd>
           </dl></div>
-        <div class="mp-right"><div class="ovl-card" id="cl-leg" style="display:none"></div></div>
+        <div class="mp-right"><div class="ovl-card" id="cl-leg" data-fc style="display:none"></div></div>
         <div id="cl-tech"></div></div>
         <div id="cl-body"></div>`;
       $('#cl-tech').replaceWith(RD.techGlow(() => me.render(), 'cl-tech'));
       RD.fc.init($('.clstage', v));
+      $('#cl-leg').parentElement.hidden = true;
       { const iw = $('#cl-info').parentElement, ib = $('#cl-ib'), show = (on) => { me.info = on; iw.hidden = !on; ib.classList.toggle('on', on); ib.setAttribute('aria-expanded', on); };
         show(!!me.info); ib.onclick = () => show(!me.info); $('#cl-ix').onclick = () => show(false); }
       $('#cl-by').onclick = (e) => { const x = e.target.dataset?.v; if (x) { me.by = x; me.render(); } };
@@ -2660,10 +2784,17 @@ RD.ch = (function () {
       const stageBox = $('#cl-map'); stageBox.innerHTML = '';
       stageBox.appendChild(CH.card({ title: 'Clusters on the grid', file: 'clusters_map_' + tag, svg: me.mapSvg(r), chips: [RD.techName(t), `k = ${I.k}`, I.by === 'both' ? `cost weight ${Math.round(I.cost_weight * 100)}%` : I.by === 'cost' ? 'by cost' : 'by location'],
         info: 'Colour is the cluster rank, from the cheapest cluster (dark) to the most expensive (yellow). It is an order, not an LCOE scale: two neighbouring colours can be close or far apart in cost. The number marks each cluster at its capacity-weighted centre. Dashed cells took no part.',
+        publication: () => ({ ramps: [{ colors: I.n_clusters === 1 ? [CH.ramp(.5), CH.ramp(.5)] : CH.PALS.viridis, title: 'Cluster rank by capacity-weighted LCOE', low: I.n_clusters === 1 ? '1 · only cluster' : '1 · cheapest', high: I.n_clusters === 1 ? '' : `${I.n_clusters} · most expensive`, note: 'Rank is an order, not an LCOE scale.' }],
+          legend: RD.grid.publicationLegend(s), notes: [`Exploratory k-means; ${I.scope === 'region' ? 'grouped separately by region' : 'whole area'}; ${I.max_lcoe === null ? 'no LCOE limit' : `LCOE limit ${I.max_lcoe} ${U}`}.`, 'Dashed cells are excluded. Grid lines and crosses are reference layers only.', ...(I.n_clusters <= 40 ? ['Numbers mark cluster rank at the capacity-weighted centre.'] : ['Cluster rank numbers are omitted when there are more than 40 clusters.'])] }),
         extra: '',
         empty: 'This store holds no cell geometry, so the clusters cannot be drawn. The table and exports below are complete.' }));
       { const mc = stageBox.lastElementChild, leg = $('#cl-leg');
-        const legend = () => { leg.style.display = ''; leg.innerHTML = `<div class="cc-head"><h3>Cluster rank</h3></div><div class="ramp" style="background:${CH.rampCss}"></div><div class="small muted" style="display:flex;justify-content:space-between"><span class="mono">1 · cheapest</span><span class="mono">${I.n_clusters} · most expensive</span></div>${RD.grid.has(s) ? RD.grid.legend(s) + `<div class="small muted">Grid layers are for reference ${tip('They are drawn on top for orientation and take no part in the clustering.')}</div>` : ''}`; RD.grid.bind(leg, redraw); };
+        const legend = () => {
+          leg.style.display = ''; leg.parentElement.hidden = false; leg.parentElement.classList.toggle('minimized', !!me.legendMin);
+          leg.innerHTML = `<div class="cc-head"><h3>Cluster rank</h3><button type="button" class="iconx" id="cl-leg-toggle" aria-expanded="${!me.legendMin}" aria-controls="cl-leg-body" aria-label="${me.legendMin ? 'Expand' : 'Minimize'} cluster rank legend" title="${me.legendMin ? 'Expand' : 'Minimize'}">${me.legendMin ? '+' : '−'}</button></div><div id="cl-leg-body" ${me.legendMin ? 'hidden' : ''}><div class="ramp" style="background:${CH.rampCss}"></div><div class="small muted" style="display:flex;justify-content:space-between"><span class="mono">1 · cheapest</span><span class="mono">${I.n_clusters} · most expensive</span></div>${RD.grid.has(s) ? RD.grid.legend(s) + `<div class="small muted">Grid layers are for reference ${tip('They are drawn on top for orientation and take no part in the clustering.')}</div>` : ''}</div>`;
+          $('#cl-leg-toggle').onclick = () => { me.legendMin = !me.legendMin; legend(); };
+          RD.grid.bind(leg, redraw);
+        };
         const redraw = () => { const svg = me.mapSvg(r); if (svg) $('.cc-body', mc).innerHTML = svg; legend(); };
         legend(); }
       /* supply curves: every clustered cell, the new clusters, and the pipeline's stored clusters */
@@ -2679,20 +2810,32 @@ RD.ch = (function () {
         note: (clipped ? `Y axis capped at ${F.n(cap, 0)} ${U}. The most expensive cells run above the frame. ` : '') + (oldPts.length && (I.n_excluded_over_limit || oldPts[oldPts.length - 1][0] * 1000 > I.capacity_MW * 1.02 || oldPts[oldPts.length - 1][0] * 1000 < I.capacity_MW * 0.98) ? 'The stored clusters cover a different set of cells or capacity, so the curves need not end at the same point.' : ''),
         csv: () => [['series', 'cumulative_GW', 'lcoe'], ...series.flatMap((se) => se.pts.map((q) => [se.name, q[0], q[1]]))] }));
       const keys = Object.keys(r.clusters[0] || {}), num = (k, x) => x === null || x === undefined ? '' : typeof x !== 'number' ? esc(x) : k === 'cf_mean' ? F.cf(x) : (k === 'lon' || k === 'lat') ? x.toFixed(3) : Number.isInteger(x) ? F.n(x) : F.sig(x);
+      const options = `by="${I.by}", k=${I.k}, cost_weight=${I.cost_weight}, scope="${I.scope}", max_lcoe=${I.max_lcoe === null ? 'None' : I.max_lcoe}, seed=${I.seed}`;
+      const python = a.combined ? `import pandas as pd
+from RESource.dash.cluster_explorer import cell_table, cluster_cells, cluster_profiles
+
+stores = ${JSON.stringify(srcs.map((z) => z.name))}
+regions = ${JSON.stringify(srcs.map((z) => z.region))}
+frames = []
+for source, (store, region) in enumerate(zip(stores, regions)):
+    cells = cell_table(store, "${t}")
+    cells["source"] = source
+    cells["region"] = region
+    frames.append(cells)
+res = cluster_cells(pd.concat(frames), ${options})
+cluster_profiles(stores, "${t}", res["cells"]).to_csv("profiles.csv")` :
+        `from RESource.dash.cluster_explorer import recluster_store, cluster_profiles
+
+store = ${JSON.stringify(a.name)}
+res = recluster_store(store, "${t}", ${options})
+cluster_profiles(store, "${t}", res["cells"]).to_csv("profiles.csv")`;
       $('#cl-table').innerHTML = `<div class="card"><div class="cc-head"><h3>Clusters, cheapest first <span class="chip">${r.clusters.length}</span></h3><div class="cc-tools"><button class="btn xs" id="cl-x1">Clusters CSV</button><button class="btn xs" id="cl-x2">Cell membership CSV</button><button class="btn xs" id="cl-x3" title="Capacity-weighted mean CF of each cluster, hours x clusters">Hourly profiles CSV</button><button class="btn xs" id="cl-x4" title="ZIP: mean and spread profiles, clusters with profile statistics, cell membership, metadata.json with method and options">Profile package (.zip)</button></div></div>
         <div class="scroll" style="max-height:460px"><table class="t"><thead><tr>${keys.map((k) => `<th class="${typeof r.clusters[0][k] === 'number' ? 'r' : ''}">${esc(HEAD[k] || k)}</th>`).join('')}</tr></thead><tbody>
         ${r.clusters.map((c) => `<tr>${keys.map((k) => `<td class="${typeof c[k] === 'number' ? 'r' : ''}" title="${esc(c[k] ?? '')}">${k === 'region' ? esc(String(c[k]).length > 34 ? String(c[k]).slice(0, 32) + '…' : c[k]) : num(k, c[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <div class="note">LCOE in ${U}. Cluster LCOE and CF are capacity-weighted means of the member cells, a summary and not a recomputed cost. The exports hold every column as returned by Python, to six significant figures.</div></div>
         <div class="card" style="margin-top:16px"><div class="cc-head"><h3>The same run in Python</h3></div>
-        <pre class="code">${esc(`from RESource.dash.cluster_explorer import recluster_store, cluster_profiles, cluster_profiles_package
-
-store = "${a.combined ? a.sources[0].name : a.name}"${a.combined ? '   # combined view: recluster the concatenated cell tables, give cluster_profiles the list of stores and a "source" column' : ''}
-res = recluster_store(store, "${t}", by="${I.by}", k=${I.k}, cost_weight=${I.cost_weight}, scope="${I.scope}", max_lcoe=${I.max_lcoe === null ? 'None' : I.max_lcoe}, seed=${I.seed})
-res["clusters"].to_csv("clusters.csv")        # one row per cluster
-res["cells"].to_csv("cells.csv")              # cluster of every cell
-cluster_profiles(store, "${t}", res["cells"]).to_csv("profiles.csv")   # hourly CF per cluster (capacity-weighted mean)
-data, summary = cluster_profiles_package(store, "${t}", payload)       # the ZIP the dash exports`)}</pre>
-        <div class="note">Method: k-means on scaled location (km) and LCOE, fixed seed, written in numpy. Edit <code>src/RESource/dash/cluster_explorer.py</code>, then run <code>resource-dash</code> to rebuild this page with the change.${a.combined ? ' In a combined view the cells of all regions are clustered together.' : ''}</div></div>`;
+        <pre class="code">${esc(python + '\nres["clusters"].to_csv("clusters.csv")\nres["cells"].to_csv("cells.csv")')}</pre>
+        <div class="note">Method: k-means on scaled location (km) and LCOE, fixed seed, written in numpy. This Python example reads full-precision store data; the dashboard uses rounded summaries, so results can differ.${a.combined ? ' Whole area groups all regions together; Each region groups them separately.' : ''}</div></div>`;
       $('#cl-x1').onclick = () => CH.download(fname('clusters'), CH.toCsv(recCsv(r.clusters)), 'text/csv');
       $('#cl-x2').onclick = () => CH.download(fname('cluster_cells'), CH.toCsv(recCsv(r.cells)), 'text/csv');
       $('#cl-x3').onclick = async () => {
