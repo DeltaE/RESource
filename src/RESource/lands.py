@@ -932,7 +932,7 @@ class LandContainer(AttributesParser):
             root : str
                 Directory containing the raw vector data (if applicable).
             crs : str
-                CRS string (e.g. ``"EPSG:3005"``) used when reading or
+                CRS string (e.g. ``"EPSG:3035"``) used when reading or
                 harmonizing the vector layer.
 
             Notes
@@ -976,6 +976,7 @@ class LandContainer(AttributesParser):
                 in_raster_config=CLC_raster_config_item,
                 boundary_name=self.region_short_code,
                 boundary=self.region_boundary,
+                CRS_meters=self.crs_m,  # region's metric CRS from config (was the EPSG:3005 default)
             )
 
         utils.print_update(level=PRINT_LEVEL_BASE + 3, message=f"{__name__}| Raster Layers Loaded")
@@ -1015,6 +1016,7 @@ class LandContainer(AttributesParser):
                     in_raster_config=custom_raster_config_item,
                     boundary_name=self.region_short_code,
                     boundary=self.region_boundary,
+                    CRS_meters=self.crs_m,
                 )
 
             # Merge raster_configs and CLC_raster_config into a single list
@@ -1839,7 +1841,7 @@ def clip_to_boundary_and_resample_raster(
     in_raster_config: dict,
     boundary_name: str,
     boundary: gpd.GeoDataFrame | str | Path,
-    CRS_meters: str = "EPSG:3005",
+    CRS_meters: str | None = None,
     clip_to_geom: bool = True,
     source_raster_path: str | Path = None,
     target_res_meters: int | None = 100,
@@ -1849,7 +1851,11 @@ def clip_to_boundary_and_resample_raster(
     """Clip and resample a raster, optionally storing outputs in a separate directory.
 
     The default output location remains the source raster's directory.
+    ``CRS_meters`` is required: the projected CRS of the study region (``default_CRS.meters``
+    or ``region_mapping.<code>.CRS_meters`` in the config). There is no regional default.
     """
+    if not CRS_meters:
+        raise ValueError("CRS_meters is required: pass the region's projected CRS from the config.")
 
     # raster_name = in_raster_config.get('name')
 

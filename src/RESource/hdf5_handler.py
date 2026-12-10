@@ -137,8 +137,14 @@ class DataHandler:
         """Convert shapely geometry columns to WKT text in place (HDF5 stores text)."""
         for geom_col in self.geom_columns:
             if geom_col in frame.columns and not frame.empty:
-                if isinstance(frame[geom_col].iloc[0], BaseGeometry):
-                    frame[geom_col] = frame[geom_col].apply(dumps)
+                if (
+                    frame[geom_col].map(lambda g: isinstance(g, BaseGeometry)).any()
+                ):  # not just row 0: it may be missing
+                    # Missing values (None/NaN, e.g. a cell with no grid node in range) stay missing;
+                    # the reader only parses strings, so they round-trip unchanged.
+                    frame[geom_col] = frame[geom_col].apply(
+                        lambda g: dumps(g) if isinstance(g, BaseGeometry) else None
+                    )
 
     @staticmethod
     def _stored_crs(store: pd.HDFStore, key: str) -> pyproj.CRS | None:

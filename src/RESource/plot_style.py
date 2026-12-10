@@ -99,8 +99,19 @@ OKABE_ITO = {
 
 PALETTES: dict[str, dict] = {
     "colorblind": {
-        "cycle": [OKABE_ITO[k] for k in ("blue", "orange", "bluish_green", "vermillion",
-                                         "reddish_purple", "sky_blue", "yellow", "black")],
+        "cycle": [
+            OKABE_ITO[k]
+            for k in (
+                "blue",
+                "orange",
+                "bluish_green",
+                "vermillion",
+                "reddish_purple",
+                "sky_blue",
+                "yellow",
+                "black",
+            )
+        ],
         "colors": {
             "solar": OKABE_ITO["orange"],
             "wind": OKABE_ITO["blue"],
@@ -109,11 +120,11 @@ PALETTES: dict[str, dict] = {
             "boundary": "#222222",
         },
         "cmaps": {
-            "solar": "YlOrBr",      # single-hue-family, monotonic lightness
+            "solar": "YlOrBr",  # single-hue-family, monotonic lightness
             "wind": "PuBu",
             "land": "Greens",
             "sequential": "cividis",
-            "lcoe": "viridis_r",    # low cost = bright
+            "lcoe": "viridis",  # low cost = dark (matches the dashboard)
             "diverging": "PuOr",
             "excluded": "Greys",
         },
@@ -132,7 +143,7 @@ PALETTES: dict[str, dict] = {
             "wind": "BuPu",
             "land": "Greens",
             "sequential": "viridis",
-            "lcoe": "viridis_r",
+            "lcoe": "viridis",
             "diverging": "coolwarm",
             "excluded": "Greys",
         },
@@ -180,7 +191,10 @@ def _resolve(font, palette, cfg, look=None) -> tuple[str, str, str]:
 
 
 def rc(
-    font: str | None = None, palette: str | None = None, cfg: dict | None = None, look: str | None = None
+    font: str | None = None,
+    palette: str | None = None,
+    cfg: dict | None = None,
+    look: str | None = None,
 ) -> dict:
     """Return the rcParams for a theme without applying them."""
     font, palette, look = _resolve(font, palette, cfg, look)
@@ -193,7 +207,10 @@ def rc(
 
 
 def use(
-    font: str | None = None, palette: str | None = None, cfg: dict | None = None, look: str | None = None
+    font: str | None = None,
+    palette: str | None = None,
+    cfg: dict | None = None,
+    look: str | None = None,
 ) -> dict:
     """Apply a theme globally. Returns the resolved ``{"font", "palette", "look"}``."""
     global _active
@@ -221,7 +238,9 @@ def context(font: str | None = None, palette: str | None = None, look: str | Non
     global _active
     prev = active()
     font, palette = font or prev["font"], palette or prev["palette"]
-    look = look or ("classic" if palette == "classic" and palette != prev["palette"] else prev["look"])
+    look = look or (
+        "classic" if palette == "classic" and palette != prev["palette"] else prev["look"]
+    )
     with plt.rc_context(rc(font, palette, look=look)):
         _active = {"font": font, "palette": palette, "look": look}
         try:

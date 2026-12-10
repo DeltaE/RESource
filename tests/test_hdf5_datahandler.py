@@ -36,6 +36,22 @@ def test_geometry_round_trip_restores_shapely_objects(store) -> None:
     assert back.crs.to_epsg() == 4326
 
 
+def test_missing_secondary_geometry_round_trips_as_missing(store) -> None:
+    """Toy: a cell with no grid node in range (nearest_connection_point None or NaN) still saves."""
+    gdf = gpd.GeoDataFrame(
+        {"cf": [0.2, 0.3, 0.4], "nearest_connection_point": [float("nan"), Point(0, 0), None]},
+        geometry=[Point(1, 1), Point(2, 2), Point(3, 3)],
+        crs="EPSG:4326",
+    )
+    store.to_store(gdf, "cells")
+    back = store.from_store("cells")
+    # First row missing: the column must still be serialised (regression: MK wind, 2026-12-10).
+    assert back["nearest_connection_point"].iloc[1].equals(Point(0, 0))
+    assert back["nearest_connection_point"].iloc[[0, 2]].isna().all()
+    store.to_store(gdf, "cells")  # second write merges into the stored text column
+    assert store.from_store("cells")["nearest_connection_point"].iloc[1].equals(Point(0, 0))
+
+
 def test_input_frame_is_not_mutated(store) -> None:
     """Writing serialises a copy; the caller's geometries stay shapely objects."""
     gdf = gpd.GeoDataFrame({"cf": [0.2]}, geometry=[Point(0, 0)], crs="EPSG:4326")

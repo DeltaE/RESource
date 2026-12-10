@@ -1,0 +1,320 @@
+diff --git a/src/RESource/hdf5_handler.py b/src/RESource/hdf5_handler.py
+index 0bebfe0..7f6d9b6 100644
+--- a/src/RESource/hdf5_handler.py
++++ b/src/RESource/hdf5_handler.py
+@@ -137,8 +137,14 @@ class DataHandler:
+         """Convert shapely geometry columns to WKT text in place (HDF5 stores text)."""
+         for geom_col in self.geom_columns:
+             if geom_col in frame.columns and not frame.empty:
+-                if isinstance(frame[geom_col].iloc[0], BaseGeometry):
+-                    frame[geom_col] = frame[geom_col].apply(dumps)
++                if (
++                    frame[geom_col].map(lambda g: isinstance(g, BaseGeometry)).any()
++                ):  # not just row 0: it may be missing
++                    # Missing values (None/NaN, e.g. a cell with no grid node in range) stay missing;
++                    # the reader only parses strings, so they round-trip unchanged.
++                    frame[geom_col] = frame[geom_col].apply(
++                        lambda g: dumps(g) if isinstance(g, BaseGeometry) else None
++                    )
+ 
+     @staticmethod
+     def _stored_crs(store: pd.HDFStore, key: str) -> pyproj.CRS | None:
+diff --git a/src/RESource/lands.py b/src/RESource/lands.py
+index 507f724..df87466 100644
+--- a/src/RESource/lands.py
++++ b/src/RESource/lands.py
+@@ -932,7 +932,7 @@ class LandContainer(AttributesParser):
+             root : str
+                 Directory containing the raw vector data (if applicable).
+             crs : str
+-                CRS string (e.g. ``"EPSG:3005"``) used when reading or
++                CRS string (e.g. ``"EPSG:3035"``) used when reading or
+                 harmonizing the vector layer.
+ 
+             Notes
+@@ -976,6 +976,7 @@ class LandContainer(AttributesParser):
+                 in_raster_config=CLC_raster_config_item,
+                 boundary_name=self.region_short_code,
+                 boundary=self.region_boundary,
++                CRS_meters=self.crs_m,  # region's metric CRS from config (was the EPSG:3005 default)
+             )
+ 
+         utils.print_update(level=PRINT_LEVEL_BASE + 3, message=f"{__name__}| Raster Layers Loaded")
+@@ -1015,6 +1016,7 @@ class LandContainer(AttributesParser):
+                     in_raster_config=custom_raster_config_item,
+                     boundary_name=self.region_short_code,
+                     boundary=self.region_boundary,
++                    CRS_meters=self.crs_m,
+                 )
+ 
+             # Merge raster_configs and CLC_raster_config into a single list
+@@ -1839,7 +1841,7 @@ def clip_to_boundary_and_resample_raster(
+     in_raster_config: dict,
+     boundary_name: str,
+     boundary: gpd.GeoDataFrame | str | Path,
+-    CRS_meters: str = "EPSG:3005",
++    CRS_meters: str | None = None,
+     clip_to_geom: bool = True,
+     source_raster_path: str | Path = None,
+     target_res_meters: int | None = 100,
+@@ -1849,7 +1851,11 @@ def clip_to_boundary_and_resample_raster(
+     """Clip and resample a raster, optionally storing outputs in a separate directory.
+ 
+     The default output location remains the source raster's directory.
++    ``CRS_meters`` is required: the projected CRS of the study region (``default_CRS.meters``
++    or ``region_mapping.<code>.CRS_meters`` in the config). There is no regional default.
+     """
++    if not CRS_meters:
++        raise ValueError("CRS_meters is required: pass the region's projected CRS from the config.")
+ 
+     # raster_name = in_raster_config.get('name')
+ 
+diff --git a/src/RESource/plot_style.py b/src/RESource/plot_style.py
+index 40ab78c..194b03c 100644
+--- a/src/RESource/plot_style.py
++++ b/src/RESource/plot_style.py
+@@ -99,8 +99,19 @@ OKABE_ITO = {
+ 
+ PALETTES: dict[str, dict] = {
+     "colorblind": {
+-        "cycle": [OKABE_ITO[k] for k in ("blue", "orange", "bluish_green", "vermillion",
+-                                         "reddish_purple", "sky_blue", "yellow", "black")],
++        "cycle": [
++            OKABE_ITO[k]
++            for k in (
++                "blue",
++                "orange",
++                "bluish_green",
++                "vermillion",
++                "reddish_purple",
++                "sky_blue",
++                "yellow",
++                "black",
++            )
++        ],
+         "colors": {
+             "solar": OKABE_ITO["orange"],
+             "wind": OKABE_ITO["blue"],
+@@ -109,11 +120,11 @@ PALETTES: dict[str, dict] = {
+             "boundary": "#222222",
+         },
+         "cmaps": {
+-            "solar": "YlOrBr",      # single-hue-family, monotonic lightness
++            "solar": "YlOrBr",  # single-hue-family, monotonic lightness
+             "wind": "PuBu",
+             "land": "Greens",
+             "sequential": "cividis",
+-            "lcoe": "viridis_r",    # low cost = bright
++            "lcoe": "viridis",  # low cost = dark (matches the dashboard)
+             "diverging": "PuOr",
+             "excluded": "Greys",
+         },
+@@ -132,7 +143,7 @@ PALETTES: dict[str, dict] = {
+             "wind": "BuPu",
+             "land": "Greens",
+             "sequential": "viridis",
+-            "lcoe": "viridis_r",
++            "lcoe": "viridis",
+             "diverging": "coolwarm",
+             "excluded": "Greys",
+         },
+@@ -180,7 +191,10 @@ def _resolve(font, palette, cfg, look=None) -> tuple[str, str, str]:
+ 
+ 
+ def rc(
+-    font: str | None = None, palette: str | None = None, cfg: dict | None = None, look: str | None = None
++    font: str | None = None,
++    palette: str | None = None,
++    cfg: dict | None = None,
++    look: str | None = None,
+ ) -> dict:
+     """Return the rcParams for a theme without applying them."""
+     font, palette, look = _resolve(font, palette, cfg, look)
+@@ -193,7 +207,10 @@ def rc(
+ 
+ 
+ def use(
+-    font: str | None = None, palette: str | None = None, cfg: dict | None = None, look: str | None = None
++    font: str | None = None,
++    palette: str | None = None,
++    cfg: dict | None = None,
++    look: str | None = None,
+ ) -> dict:
+     """Apply a theme globally. Returns the resolved ``{"font", "palette", "look"}``."""
+     global _active
+@@ -221,7 +238,9 @@ def context(font: str | None = None, palette: str | None = None, look: str | Non
+     global _active
+     prev = active()
+     font, palette = font or prev["font"], palette or prev["palette"]
+-    look = look or ("classic" if palette == "classic" and palette != prev["palette"] else prev["look"])
++    look = look or (
++        "classic" if palette == "classic" and palette != prev["palette"] else prev["look"]
++    )
+     with plt.rc_context(rc(font, palette, look=look)):
+         _active = {"font": font, "palette": palette, "look": look}
+         try:
+diff --git a/src/RESource/visuals.py b/src/RESource/visuals.py
+index 1f02dcf..4821095 100644
+--- a/src/RESource/visuals.py
++++ b/src/RESource/visuals.py
+@@ -75,8 +75,8 @@ from matplotlib.ticker import (
+ from plotly.subplots import make_subplots
+ 
+ import RESource.lands as lands
+-import RESource.utility as utils
+ import RESource.plot_style as ps
++import RESource.utility as utils
+ import RESource.visual_styles as styles
+ 
+ # Kept for notebooks that reference ``vis.style_path``. Styling is owned by RESource.plot_style:
+@@ -1040,7 +1040,13 @@ def get_CF_wind_check_plot(
+     )
+ 
+     cells.plot(
+-        column=col_mid, ax=ax_mid, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
++        column=col_mid,
++        ax=ax_mid,
++        cmap=ps.cmap("wind"),
++        vmin=vmin,
++        vmax=vmax,
++        linewidth=0.2,
++        legend=False,
+     )
+     ax_mid.set_title(col_mid.replace("_", " "), fontsize=10)
+     ax_mid.axis("off")
+@@ -1058,7 +1064,13 @@ def get_CF_wind_check_plot(
+     )
+ 
+     cells.plot(
+-        column=col, ax=ax_right, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
++        column=col,
++        ax=ax_right,
++        cmap=ps.cmap("wind"),
++        vmin=vmin,
++        vmax=vmax,
++        linewidth=0.2,
++        legend=False,
+     )
+     ax_right.set_title(col.replace("_", " "), fontsize=10)
+     ax_right.axis("off")
+@@ -1160,7 +1172,8 @@ def plot_resources_scatter_metric(
+ 
+     # Set labels and title
+     ax.set_xlabel(
+-        f"Average Capacity Factor for {resource_type.capitalize()} resources", fontweight=ps.weight()
++        f"Average Capacity Factor for {resource_type.capitalize()} resources",
++        fontweight=ps.weight(),
+     )
+     ax.set_ylabel("Score ($/MWh)", fontweight=ps.weight())
+     ax.set_title(f"CF vs Score for {resource_type.capitalize()} resources")
+@@ -2062,7 +2075,9 @@ def get_data_in_map_plot(
+             else:
+                 fig = ax.figure
+ 
+-            cmap = ps.cmap(resource_type)
++            cmap = ps.cmap(resource_type) + (
++                "_r" if column_keyword == "SCORE" else ""
++            )  # LCOE: low cost = dark
+             column = columns[column_keyword]
+             if column_keyword == "SCORE":
+                 cells = cells[cells[column] <= score_threshold]
+diff --git a/tests/test_hdf5_datahandler.py b/tests/test_hdf5_datahandler.py
+index 8c02128..a8bd47a 100644
+--- a/tests/test_hdf5_datahandler.py
++++ b/tests/test_hdf5_datahandler.py
+@@ -36,6 +36,22 @@ def test_geometry_round_trip_restores_shapely_objects(store) -> None:
+     assert back.crs.to_epsg() == 4326
+ 
+ 
++def test_missing_secondary_geometry_round_trips_as_missing(store) -> None:
++    """Toy: a cell with no grid node in range (nearest_connection_point None or NaN) still saves."""
++    gdf = gpd.GeoDataFrame(
++        {"cf": [0.2, 0.3, 0.4], "nearest_connection_point": [float("nan"), Point(0, 0), None]},
++        geometry=[Point(1, 1), Point(2, 2), Point(3, 3)],
++        crs="EPSG:4326",
++    )
++    store.to_store(gdf, "cells")
++    back = store.from_store("cells")
++    # First row missing: the column must still be serialised (regression: MK wind, 2026-12-10).
++    assert back["nearest_connection_point"].iloc[1].equals(Point(0, 0))
++    assert back["nearest_connection_point"].iloc[[0, 2]].isna().all()
++    store.to_store(gdf, "cells")  # second write merges into the stored text column
++    assert store.from_store("cells")["nearest_connection_point"].iloc[1].equals(Point(0, 0))
++
++
+ def test_input_frame_is_not_mutated(store) -> None:
+     """Writing serialises a copy; the caller's geometries stay shapely objects."""
+     gdf = gpd.GeoDataFrame({"cf": [0.2]}, geometry=[Point(0, 0)], crs="EPSG:4326")
+diff --git a/tests/test_plot_style.py b/tests/test_plot_style.py
+index 48f9437..69d46ce 100644
+--- a/tests/test_plot_style.py
++++ b/tests/test_plot_style.py
+@@ -112,7 +112,9 @@ def test_visuals_draws_with_the_active_theme_instead_of_resetting_it():
+     vis.get_data_in_map_plot(cells, resource_type="solar", datafield="score", ax=ax, show=False)
+     plt.close(fig)
+     assert mpl.rcParams["font.family"] == ["serif"]
+-    assert ax.collections[-1].get_cmap().name == ps.cmap("solar")
++    assert (
++        ax.collections[-1].get_cmap().name == ps.cmap("solar") + "_r"
++    )  # LCOE score: low cost = dark
+ 
+ 
+ @pytest.mark.parametrize("kind", sorted(CVD))
+diff --git a/tests/test_raster_clip_output.py b/tests/test_raster_clip_output.py
+index e938cd1..307e3a3 100644
+--- a/tests/test_raster_clip_output.py
++++ b/tests/test_raster_clip_output.py
+@@ -2,6 +2,7 @@
+ 
+ import geopandas as gpd
+ import numpy as np
++import pytest
+ import rasterio
+ from rasterio.transform import from_origin
+ from shapely.geometry import box
+@@ -39,3 +40,45 @@ def test_clip_can_use_separate_output_directory(tmp_path):
+     assert not (tmp_path / "source_clipped_region.tif").exists()
+     with rasterio.open(output) as result:
+         np.testing.assert_array_equal(result.read(1), np.arange(8).reshape(2, 4))
++
++
++def _write(path, crs, transform):
++    with rasterio.open(
++        path,
++        "w",
++        driver="GTiff",
++        width=4,
++        height=4,
++        count=1,
++        dtype="uint8",
++        crs=crs,
++        transform=transform,
++        nodata=255,
++    ) as dst:
++        dst.write(np.ones((4, 4), dtype="uint8"), 1)
++
++
++def test_clip_requires_projected_crs(tmp_path):
++    source = tmp_path / "source.tif"
++    _write(source, "EPSG:3035", from_origin(0, 400, 100, 100))
++    boundary = gpd.GeoDataFrame(geometry=[box(0, 0, 400, 400)], crs="EPSG:3035")
++    with pytest.raises(ValueError, match="CRS_meters is required"):
++        clip_to_boundary_and_resample_raster({}, "region", boundary, source_raster_path=source)
++
++
++def test_clip_reprojects_to_requested_crs(tmp_path):
++    # A raster in another projected CRS must come out in the requested regional CRS.
++    source = tmp_path / "source.tif"
++    _write(source, "EPSG:32634", from_origin(400_000, 4_600_400, 100, 100))
++    boundary = gpd.GeoDataFrame(
++        geometry=[box(400_000, 4_600_000, 400_400, 4_600_400)], crs="EPSG:32634"
++    )
++    output = clip_to_boundary_and_resample_raster(
++        {},
++        "region",
++        boundary,
++        CRS_meters="EPSG:3035",
++        source_raster_path=source,
++    )
++    with rasterio.open(output) as result:
++        assert result.crs.to_epsg() == 3035

@@ -119,10 +119,25 @@ size in the manuscript or image editor. Review labels and journal requirements
 before submission.
 
 The Map tab also has publication export buttons. Exports follow the current
-viewport and selected layers, with legends; background map tiles are omitted.
+viewport and selected layers, cropping unused space around visible geometry,
+with legends; background map tiles are omitted. Cell maps use consistent
+metric-specific palettes across the dashboard: green for land availability,
+blue-green for developable area, orange-red for solar capacity factor, purple
+for wind capacity factor, slate for grid distance and the Story cost palette
+for LCOE. Cluster rank retains its own palette.
 Cluster-map exports include the rank and visible grid legends even when the
 on-screen legend is minimized. Maps use the dashboard's simplified geometry and
 rounded summaries, not the full-resolution GIS data in the store.
+
+Use **A4 report** in the header to prepare an in-browser report for the active
+store or combined view, then print it or save it as a PDF. It includes a cover,
+available cell maps and supply curve, exploratory cluster maps and monthly
+profiles using the current Cluster settings, and stored land analytics images.
+All PNGs loaded from a Studies folder are included as supplementary images with
+their paths, not automatically matched to the active store. Unavailable figures
+and read errors are listed in the report. It does not include every interactive
+tab, filter or profile. Review provenance, assumptions, labels and results
+against the original store before publishing; files remain local.
 
 When a store contains validated adjusted cell and cluster capacities, the
 dashboard uses them and displays the applied reductions. Original tables remain

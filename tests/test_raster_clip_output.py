@@ -2,6 +2,7 @@
 
 import geopandas as gpd
 import numpy as np
+import pytest
 import rasterio
 from rasterio.transform import from_origin
 from shapely.geometry import box
@@ -39,3 +40,45 @@ def test_clip_can_use_separate_output_directory(tmp_path):
     assert not (tmp_path / "source_clipped_region.tif").exists()
     with rasterio.open(output) as result:
         np.testing.assert_array_equal(result.read(1), np.arange(8).reshape(2, 4))
+
+
+def _write(path, crs, transform):
+    with rasterio.open(
+        path,
+        "w",
+        driver="GTiff",
+        width=4,
+        height=4,
+        count=1,
+        dtype="uint8",
+        crs=crs,
+        transform=transform,
+        nodata=255,
+    ) as dst:
+        dst.write(np.ones((4, 4), dtype="uint8"), 1)
+
+
+def test_clip_requires_projected_crs(tmp_path):
+    source = tmp_path / "source.tif"
+    _write(source, "EPSG:3035", from_origin(0, 400, 100, 100))
+    boundary = gpd.GeoDataFrame(geometry=[box(0, 0, 400, 400)], crs="EPSG:3035")
+    with pytest.raises(ValueError, match="CRS_meters is required"):
+        clip_to_boundary_and_resample_raster({}, "region", boundary, source_raster_path=source)
+
+
+def test_clip_reprojects_to_requested_crs(tmp_path):
+    # A raster in another projected CRS must come out in the requested regional CRS.
+    source = tmp_path / "source.tif"
+    _write(source, "EPSG:32634", from_origin(400_000, 4_600_400, 100, 100))
+    boundary = gpd.GeoDataFrame(
+        geometry=[box(400_000, 4_600_000, 400_400, 4_600_400)], crs="EPSG:32634"
+    )
+    output = clip_to_boundary_and_resample_raster(
+        {},
+        "region",
+        boundary,
+        CRS_meters="EPSG:3035",
+        source_raster_path=source,
+    )
+    with rasterio.open(output) as result:
+        assert result.crs.to_epsg() == 3035

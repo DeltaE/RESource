@@ -112,7 +112,9 @@ def test_visuals_draws_with_the_active_theme_instead_of_resetting_it():
     vis.get_data_in_map_plot(cells, resource_type="solar", datafield="score", ax=ax, show=False)
     plt.close(fig)
     assert mpl.rcParams["font.family"] == ["serif"]
-    assert ax.collections[-1].get_cmap().name == ps.cmap("solar")
+    assert (
+        ax.collections[-1].get_cmap().name == ps.cmap("solar") + "_r"
+    )  # LCOE score: low cost = dark
 
 
 @pytest.mark.parametrize("kind", sorted(CVD))

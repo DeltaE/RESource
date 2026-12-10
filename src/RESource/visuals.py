@@ -75,8 +75,8 @@ from matplotlib.ticker import (
 from plotly.subplots import make_subplots
 
 import RESource.lands as lands
-import RESource.utility as utils
 import RESource.plot_style as ps
+import RESource.utility as utils
 import RESource.visual_styles as styles
 
 # Kept for notebooks that reference ``vis.style_path``. Styling is owned by RESource.plot_style:
@@ -1040,7 +1040,13 @@ def get_CF_wind_check_plot(
     )
 
     cells.plot(
-        column=col_mid, ax=ax_mid, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
+        column=col_mid,
+        ax=ax_mid,
+        cmap=ps.cmap("wind"),
+        vmin=vmin,
+        vmax=vmax,
+        linewidth=0.2,
+        legend=False,
     )
     ax_mid.set_title(col_mid.replace("_", " "), fontsize=10)
     ax_mid.axis("off")
@@ -1058,7 +1064,13 @@ def get_CF_wind_check_plot(
     )
 
     cells.plot(
-        column=col, ax=ax_right, cmap=ps.cmap("wind"), vmin=vmin, vmax=vmax, linewidth=0.2, legend=False
+        column=col,
+        ax=ax_right,
+        cmap=ps.cmap("wind"),
+        vmin=vmin,
+        vmax=vmax,
+        linewidth=0.2,
+        legend=False,
     )
     ax_right.set_title(col.replace("_", " "), fontsize=10)
     ax_right.axis("off")
@@ -1160,7 +1172,8 @@ def plot_resources_scatter_metric(
 
     # Set labels and title
     ax.set_xlabel(
-        f"Average Capacity Factor for {resource_type.capitalize()} resources", fontweight=ps.weight()
+        f"Average Capacity Factor for {resource_type.capitalize()} resources",
+        fontweight=ps.weight(),
     )
     ax.set_ylabel("Score ($/MWh)", fontweight=ps.weight())
     ax.set_title(f"CF vs Score for {resource_type.capitalize()} resources")
@@ -2062,7 +2075,9 @@ def get_data_in_map_plot(
             else:
                 fig = ax.figure
 
-            cmap = ps.cmap(resource_type)
+            cmap = ps.cmap(resource_type) + (
+                "_r" if column_keyword == "SCORE" else ""
+            )  # LCOE: low cost = dark
             column = columns[column_keyword]
             if column_keyword == "SCORE":
                 cells = cells[cells[column] <= score_threshold]

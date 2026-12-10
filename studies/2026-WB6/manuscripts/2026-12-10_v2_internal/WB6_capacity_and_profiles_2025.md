@@ -1,0 +1,642 @@
+---
+title: "VRE Resource Assessment Study on Western Balkans (WB6):  Utility scale solar and onshore wind"
+subtitle: "RESource results for weather year 2025"
+date: "10 December 2026"
+---
+
+# 1. Summary <a id="sec-summary"></a>
+
+This study reports, for each of the six Western Balkan countries, the developable solar
+and onshore wind capacity, how the wind capacity is split into cost-ranked clusters,
+and the hourly capacity-factor (CF) profiles for each resulting technology. It also
+sets out every rule used to obtain these values, checks the results against published
+capacities, projects and prices ([Section 5](#sec-comparison)), and explains how to reproduce every
+number in the RESource dash ([Section 7.3](#sec-dash)).
+
+- **Weather year:** 2025 (ERA5 reanalysis, hourly, 8,760 steps).
+- **Technologies per country:** one solar cluster and up to five wind clusters.
+- **Capacity basis:** technical potential after exclusions, then land-use sharing
+  between solar and wind, then a country-specific haircut, then a screening-LCOE threshold.
+
+| Country | Solar (MW) | Wind (MW) | Wind clusters |
+|---|---:|---:|---:|
+| Albania | 3,868 | 4,126 | 3 |
+| Bosnia and Herzegovina | 6,129 | 9,564 | 3 |
+| Kosovo | 1,596 | 2,731 | 1 |
+| Montenegro | 1,122 | 4,686 | 1 |
+| North Macedonia | 2,469 | 1,671 | 1 |
+| Serbia | 13,862 | 30,161 | 5 |
+| **WB6 total** | **29,047** | **52,938** | **14** |
+
+: Table 1. Developable solar and onshore wind capacity and number of wind clusters by country, Western Balkans (WB6), weather year 2025. Capacity is the value after land-use sharing, the country haircut and the screening LCOE threshold ([Sections 4.4](#sec-sharing) and [4.5](#sec-clustering)). Totals are summed before rounding. <a id="tbl-capacity"></a>
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage: land-use sharing, country haircut and screening-LCOE threshold ([Sections 4.4](#sec-sharing)–[4.5](#sec-clustering)). Reproduce in the RESource dash from the summary cards and the Clusters tab ([Section 7.3](#sec-dash)).
+
+Fewer than five wind clusters are reported where a country has too few eligible
+ERA5 cells to form five clusters of at least ten unique ERA5 cells each
+([Section 4.5](#sec-clustering)); Kosovo, Montenegro and North Macedonia therefore
+have a single wind cluster.
+
+# 2. Capacity by country and cluster <a id="sec-capacity"></a>
+
+[Table 2](#tbl-clusters) lists the solar and wind clusters of each country.
+
+| Country | Technology ID | Capacity (MW) | Cells | Screening LCOE (USD/MWh) | CF mean | CF p50 | CF p95 | Low-CF hours (%) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Albania | AL_solar_1 | 3,868 | 60 | 85.1 | 0.222 | 0.001 | 0.708 | 54 |
+|  | AL_wind_1 | 1,034 | 11 | 76.6 | 0.309 | 0.247 | 0.805 | 28 |
+|  | AL_wind_2 | 1,500 | 10 | 106.4 | 0.216 | 0.143 | 0.678 | 40 |
+|  | AL_wind_3 | 1,592 | 10 | 126.6 | 0.183 | 0.091 | 0.717 | 52 |
+| Bosnia and Herzegovina | BA_solar_1 | 6,129 | 89 | 91.1 | 0.202 | 0.008 | 0.692 | 55 |
+|  | BA_wind_1 | 4,027 | 13 | 75.3 | 0.300 | 0.186 | 0.963 | 37 |
+|  | BA_wind_2 | 3,052 | 13 | 94.3 | 0.246 | 0.135 | 0.902 | 43 |
+|  | BA_wind_3 | 2,484 | 12 | 118.6 | 0.192 | 0.092 | 0.803 | 52 |
+| Kosovo | XK_solar_1 | 1,596 | 21 | 87.1 | 0.214 | 0.000 | 0.710 | 55 |
+|  | XK_wind_1 | 2,731 | 14 | 98.6 | 0.236 | 0.126 | 0.827 | 45 |
+| Montenegro | ME_solar_1 | 1,122 | 34 | 88.3 | 0.214 | 0.000 | 0.721 | 55 |
+|  | ME_wind_1 | 4,686 | 19 | 84.3 | 0.296 | 0.188 | 0.913 | 36 |
+| North Macedonia | MK_solar_1 | 2,469 | 48 | 89.6 | 0.216 | 0.000 | 0.711 | 55 |
+|  | MK_wind_1 | 1,671 | 11 | 112.3 | 0.218 | 0.120 | 0.806 | 45 |
+| Serbia | RS_solar_1 | 13,862 | 130 | 91.6 | 0.201 | 0.008 | 0.679 | 55 |
+|  | RS_wind_1 | 7,653 | 21 | 76.6 | 0.297 | 0.210 | 0.859 | 32 |
+|  | RS_wind_2 | 6,946 | 21 | 87.2 | 0.263 | 0.176 | 0.800 | 36 |
+|  | RS_wind_3 | 5,227 | 21 | 96.9 | 0.243 | 0.168 | 0.715 | 36 |
+|  | RS_wind_4 | 5,287 | 21 | 108.8 | 0.208 | 0.125 | 0.683 | 44 |
+|  | RS_wind_5 | 5,049 | 21 | 120.5 | 0.194 | 0.114 | 0.670 | 47 |
+
+: Table 2. Solar and wind clusters by country, Western Balkans (WB6), weather year 2025. Capacity is the developable capacity after land-use sharing and the country haircut ([Section 4.4](#sec-sharing)). Cells is the number of unique 0.25° ERA5 cells in the cluster; a cell cut by municipality borders counts once ([Section 4.6](#sec-cellpieces)). Screening LCOE is the capacity-weighted mean screening LCOE of the member cells, including grid connection, used to rank and threshold cells ([Section 4.5](#sec-clustering)). CF mean is the annual mean of the cluster's hourly capacity-factor profile. CF p50 is the median hourly capacity factor; for wind it lies well below the mean, showing that annual energy comes disproportionately from a minority of windy hours. CF p95 is the 95th percentile of the 8,760 hourly values, i.e. the value exceeded in 5 % of hours (438 h), and characterises near-peak output; a value near 1.0 indicates power-curve saturation ([Section 6](#sec-limitations)). Low-CF hours is the share of hours with capacity factor below 0.10, an indicator of how often the cluster needs firming from other resources. For solar, CF p50 and low-CF hours are dominated by night-time hours (about 55 % of the year) and mainly confirm the diurnal cycle; for wind they differentiate clusters with similar mean CF (e.g. RS_wind_1 and ME_wind_1 have the same mean CF of 0.30, but medians of 0.21 and 0.19 and low-CF shares of 32 % and 36 %). <a id="tbl-clusters"></a>
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage (sharing, haircut, threshold and cost-band clustering, [Section 4.5](#sec-clustering)); CF statistics from the cluster profiles of ERA5 2025. Reproduce in the dash Clusters tab and cluster supply curve ([Section 7.3](#sec-dash)). CF p50 and low-CF hours are computed in the same post-processing stage and reported in the cluster table only; the dash does not display them.
+
+![<a id="fig-clusters"></a>**Figure 1. Wind clusters by cost band, Western Balkans (WB6), weather year 2025.** Cells with wind screening LCOE ≤ 130 USD/MWh are grouped per country into up to five cost bands of near-equal count, each of at least ten whole ERA5 cells ([Sections 4.5](#sec-clustering) and [4.6](#sec-cellpieces)); no cluster crosses a border. Fill gives the capacity-weighted screening LCOE of each cluster in five fixed bins (50–70, 70–85, 85–100, 100–115 and 115–130 USD/MWh; dark = cheaper), so that colours compare across countries; the cost-band rank of each cluster within its country is given in [Table 2](#tbl-clusters). The inset shows the capacity of each country split by the same bins, on the same basis as the map labels. Labels give the capacity of every cluster in GW after the 40/60 land split and the country haircut, as in [Table 2](#tbl-clusters). Light-grey cells are above the threshold or have no developable land.](figures/WB6_capacity_and_profiles_2025_Figure1_Wind_clusters.png)
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units); cell screening LCOE and capacity from the cost stage, grouped into cost bands by the clustering step of [Section 4.5](#sec-clustering). Reproduce in the dash Clusters tab (cluster view, "Publication" export).
+
+# 3. Capacity-factor time series <a id="sec-profiles"></a>
+
+One hourly CF profile is provided for each technology in [Table 2](#tbl-clusters) (20 profiles in
+total), as one CSV file per country in `clusters/timeseries/`:
+
+| File | Columns |
+|---|---|
+| `WB6_AL_2025_CF_profiles.csv` | `time`, `AL_solar_1`, `AL_wind_1` … `AL_wind_3` |
+| `WB6_BA_2025_CF_profiles.csv` | `time`, `BA_solar_1`, `BA_wind_1` … `BA_wind_3` |
+| `WB6_XK_2025_CF_profiles.csv` | `time`, `XK_solar_1`, `XK_wind_1` |
+| `WB6_ME_2025_CF_profiles.csv` | `time`, `ME_solar_1`, `ME_wind_1` |
+| `WB6_MK_2025_CF_profiles.csv` | `time`, `MK_solar_1`, `MK_wind_1` |
+| `WB6_RS_2025_CF_profiles.csv` | `time`, `RS_solar_1`, `RS_wind_1` … `RS_wind_5` |
+
+: Table 3. Hourly capacity-factor profile files, one per country. Each column after `time` holds the profile of one technology in [Table 2](#tbl-clusters). <a id="tbl-files"></a>
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units); hourly ERA5 2025 capacity factors per cell (wind rescaled to Global Wind Atlas 100 m mean speed), aggregated per cluster with final cell capacities as weights. Reproduce in the dash Profiles tab.
+
+- **Values:** per-unit CF (0–1) of installed capacity, five decimals.
+- **Time stamps:** local time, UTC+2 (`Etc/GMT-2`), from 2025-01-01 09:00 to
+  2026-01-01 08:00, 8,760 hours. There are no daylight-saving shifts.
+- **Construction:** each cluster profile is the capacity-weighted mean of the hourly
+  profiles of its ERA5 cells. The weights are the final cell capacities after
+  land-use sharing and haircut. Hourly generation of a cluster in MW is therefore
+  capacity ([Table 2](#tbl-clusters)) × CF.
+
+![<a id="fig-profiles"></a>**Figure 5. Hourly capacity factor of the lowest-cost solar and wind cluster of each country and of its member ERA5 cells, Western Balkans (WB6), weather year 2025.** Left: solar, 1–7 July; right: onshore wind, 13–19 January, each in the season of highest output. Grey lines are the profiles of the individual 0.25° × 0.25° member cells; coloured lines are the cluster profiles supplied in the CSV files, i.e. the mean of the cell profiles weighted by cell capacity after land-use sharing and haircut ([Section 4.4](#sec-sharing)). Panel titles give the number of unique ERA5 member cells, and each cell is drawn once; time is local (UTC+2). Solar cell profiles agree closely, so the cluster mean retains most of their information. Wind cell profiles diverge, and averaging smooths the cluster profile, which should therefore not be read as single-site output. Plateaus at CF = 1.0 in the Albanian, Bosnian and Montenegrin wind panels reflect power-curve saturation ([Section 6](#sec-limitations)); the drops to zero on 13 January in Bosnia and Herzegovina and Montenegro are turbine cut-out above 25 m/s during a storm, with 12 and 5 member cell-hours, respectively, falling from CF ≥ 0.9 to ≤ 0.01 between consecutive hours.](figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png)
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units); hourly ERA5 2025 capacity factors of the member cells and the capacity-weighted cluster profiles of [Table 3](#tbl-files).
+
+# 4. Method and assumptions <a id="sec-method"></a>
+
+## 4.1 Spatial unit and data <a id="sec-data"></a>
+
+- Study area: Albania, Bosnia and Herzegovina, Kosovo, Montenegro, North Macedonia and
+  Serbia. Each country was run separately, over its GADM 4.1 level-1 units.
+- Resource unit: ERA5 grid cell of 0.25° × 0.25° (about 30 km × 30 km), cut to the
+  country boundary. Areas were calculated in EPSG:3035 (ETRS89 / LAEA Europe).
+- Weather: ERA5 hourly reanalysis for 2025. Wind speeds are corrected with Global Wind
+  Atlas 100 m mean wind speed and IEC class 3 capacity factors.
+- Datasets, versions, licences and CRS: `../../data_manifest.md`.
+
+![<a id="fig-layers"></a>**Figure 2. Layers of the wind resource assessment, Western Balkans (WB6), weather year 2025.** From bottom to top: GADM 4.1 level-1 boundaries; the ERA5 0.25° × 0.25° grid; the four exclusion layers, each shown separately (GAEZ v4 protected and sensitive areas, GAEZ v4 terrain slope, CORINE Land Cover 2018 and OpenStreetMap airports with a 100 m buffer, drawn enlarged for visibility; red marks land excluded for wind); the resulting share of each cell available for wind (%); 100 m wind speed rescaled to the Global Wind Atlas (m/s); OpenStreetMap transmission lines; and cost-band clusters of cells with screening LCOE ≤ 130 USD/MWh (darker = cheaper). The schematic is not to scale. Solar uses the same structure with the layers in Tables [4](#tbl-clc) and [5](#tbl-slope).](figures/WB6_capacity_and_profiles_2025_Figure2_Layer_stack.png)
+
+> Source: GADM 4.1 boundaries, ERA5 2025, Global Wind Atlas, GAEZ v4, CORINE Land Cover 2018 and OpenStreetMap layers as processed in the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`); shown for one country as a schematic. Reproduce in the dash Layers tab.
+
+## 4.2 Land eligibility (applied to every cell) <a id="sec-land"></a>
+
+Land available for each technology is the cell area that remains after all of the
+following rules.
+
+**Land cover (CORINE Land Cover 2018, 100 m).** Only the classes below are kept. They
+were chosen by mapping where existing solar and onshore wind plants in the region
+are built. All other classes are excluded.
+
+| CLC raster code | Class | Solar | Wind |
+|---:|---|:-:|:-:|
+| 2 | Discontinuous urban fabric | ✓ | |
+| 3 | Industrial or commercial units | ✓ | |
+| 7 | Mineral extraction sites | ✓ | |
+| 12 | Non-irrigated arable land | ✓ | ✓ |
+| 15 | Vineyards | ✓ | |
+| 18 | Pastures | ✓ | ✓ |
+| 20 | Complex cultivation patterns | ✓ | |
+| 21 | Agriculture with significant natural vegetation | ✓ | ✓ |
+| 23 | Broad-leaved forest | | ✓ |
+| 26 | Natural grasslands | | ✓ |
+| 28 | Sclerophyllous vegetation | ✓ | ✓ |
+| 29 | Transitional woodland-shrub | | ✓ |
+| 32 | Sparsely vegetated areas | ✓ | ✓ |
+
+: Table 4. CORINE Land Cover 2018 classes retained as eligible for solar and onshore wind (✓). All other classes are excluded. No buffer is applied around excluded land-cover classes. <a id="tbl-clc"></a>
+
+> Source: Copernicus Land Monitoring Service, CORINE Land Cover 2018 (raster `U2018_CLC2018_V2020_20u1`, 100 m), clipped and resampled in EPSG:3035; class lists set in the `lands → CORINE → class_inclusion` block of the WB6 base configuration and applied in the land-availability stage of every regional run.
+
+**Terrain slope (GAEZ v4 median terrain slope, 30 arc-second, about 1 km).**
+
+| GAEZ class | Slope | Solar | Wind |
+|---:|---|:-:|:-:|
+| 1–6 | 0–30 % | kept | kept |
+| 7 | 30–45 % | kept | excluded |
+| 8 | > 45 % | excluded | excluded |
+| 9 | Water | excluded | excluded |
+
+: Table 5. GAEZ v4 median terrain-slope classes retained or excluded for solar and onshore wind. No buffer is applied around excluded slope classes. <a id="tbl-slope"></a>
+
+> Source: FAO/IIASA GAEZ v4 median terrain-slope classes (30 arc-second); excluded classes and buffer (0 m) set in the `lands → GAEZ → terrain_resources` block of the WB6 base configuration and applied in the land-availability stage of every regional run.
+
+**Protected and sensitive areas (GAEZ v4 exclusion mask, 30 arc-second).** All of the
+following are excluded for both technologies, with no additional buffer (0 m): IUCN-category
+areas in WDPA; WDPA areas without an IUCN category; Key Biodiversity Areas outside
+protected areas; GLWD-3 wetland classes 4–9; 30 arc-second buffers around protected
+areas (a buffer defined within the GAEZ mask itself, not added in this study); and water.
+
+**Airports (OpenStreetMap).** A 100 m buffer around aerodromes, runways, taxiways,
+helipads, aprons and gates is excluded for both technologies. This is the only buffer added in the land-eligibility screen.
+
+[Figure 3](#fig-land) shows the result of the four rules. The share of land available for wind exceeds that for solar in all six countries (Serbia 59.4 % against 53.4 %, Kosovo 52.2 % against 41.2 %, Bosnia and Herzegovina 51.3 % against 37.7 %, Montenegro 49.1 % against 21.7 %, Albania 37.2 % against 33.7 %, North Macedonia 35.2 % against 22.5 %), because the wind class list keeps broad-leaved forest, natural grassland and transitional woodland-shrub ([Table 4](#tbl-clc)), which the solar list excludes. The gap is largest in Montenegro (27 percentage points). For both technologies, availability is highest in the lowlands of northern Serbia and lowest in the mountainous south of the region, in Montenegro, North Macedonia and northern Albania. These shares are land eligibility only; the capacities in [Table 1](#tbl-capacity) are further reduced by land-use sharing, the country haircut and the screening-LCOE threshold.
+
+![<a id="fig-land"></a>**Figure 3. Share of land available for utility-scale solar PV (left) and onshore wind (right) after all exclusions, by ERA5 cell, Western Balkans (WB6).** Shading gives the share of each 0.25° × 0.25° ERA5 cell, clipped to the country boundary, that remains after the land-cover, slope, protected-area and airport rules of [Section 4.2](#sec-land) (0 % = fully excluded, 100 % = fully eligible). Labels give each country's eligible area as a share of its total land area. Thin white lines are GADM level-1 boundaries; thick lines are country borders. Land availability is independent of the weather year; the year is stated for consistency with the other figures.](figures/WB6_capacity_and_profiles_2025_Figure3_Land_availability.png)
+
+> Source: CORINE Land Cover 2018, GAEZ v4 slope and exclusion masks and OpenStreetMap aeroway features, applied in the land-availability stage of the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`, `lands` and `filters` blocks); country shares are area-weighted sums over the cells. Reproduce in the dash Layers tab (Land availability) and the developable-share summary card.
+
+## 4.3 Capacity density, cost and grid connection <a id="sec-cost"></a>
+
+| Parameter | Solar | Wind |
+|---|---|---|
+| Land-use intensity (MW/km²) | 1.45 | 3.0 |
+| Technology | Utility PV, crystalline Si; yield model with dual-axis tracking (`tracking: dual`) | Senvion 3.2M114 power curve (3.2 MW, 114 m rotor, OEDB), with the Global Wind Atlas IEC class 3 wind correction |
+| Cost source | NREL ATB 2024, Utility PV Class 5, moderate | NREL ATB 2024, land-based wind T3, moderate |
+| CAPEX (USD/kW) | 1,367 | 1,565 |
+| Fixed O&M (USD/kW-yr) | 23.8 | 40.4 |
+| Economic life (years) | 20 | 20 |
+| Discount rate | 7 % | 7 % |
+
+: Table 6. Technology, land-use intensity and cost parameters for utility-scale solar PV and onshore wind. <a id="tbl-tech"></a>
+
+> Source: WB6 base configuration (`technology → resource_specs` and `technology → annual_technology_baseline` blocks): land-use intensities after the PyPSA-Eur defaults; costs from NREL ATB 2024, moderate scenario (Utility PV Class 5; land-based wind, Turbine Technology 3); Senvion 3.2M114 power curve from the Open Energy Platform turbine library.
+
+Screening LCOE for each cell includes a connection cost to the nearest grid node: 2.6 million
+USD per km for new connection and 0.56 million USD per km for line rebuild, both as
+configured in RESource
+(`grid_connection_cost_per_Km`, `tx_line_rebuild_cost`). Grid nodes are taken from
+OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
+rank higher.
+
+**How to read the screening LCOE.** Following the British Columbia application of
+RESource [@islam2026bc], each cell is ranked by a screening levelised cost of
+electricity,
+
+$$\text{screening LCOE}_i = \frac{\text{CRF}\cdot C_i^{\text{cap}} + \text{FOM}_i}{E_i}\quad[\text{USD/MWh}],$$
+
+where $C_i^{\text{cap}}$ is plant capital plus grid-connection capital, CRF the capital
+recovery factor at the discount rate and economic life of [Table 6](#tbl-tech),
+$\text{FOM}_i$ the annual fixed O&M and $E_i$ the annual energy yield of the cell for
+weather year 2025. It is a relative, LCOE-like ranking metric, not an
+investment-grade LCOE: it omits financing structure, taxes, permitting, curtailment
+and market revenue, and uses a single United States cost basis for all six countries.
+Differences between cells and clusters are therefore meaningful, and a lower value
+marks a site that yields more energy per unit of capital and grid access. Absolute
+values are comparable only with other screening-LCOE values computed under the same
+assumptions; they should not be compared directly with auction prices without
+calibration to regional costs ([Section 5.5](#sec-auctions)). The thresholds of
+100 USD/MWh (solar) and 130 USD/MWh (wind) are screening cut-offs on this metric.
+
+![<a id="fig-lcoe"></a>**Figure 4. Screening levelised cost of electricity (screening LCOE) by ERA5 cell for solar (left) and onshore wind (right), Western Balkans (WB6), weather year 2025.** Colours give cell screening LCOE in USD/MWh, including grid connection ([Section 4.3](#sec-cost)); darker cells are cheaper. Light-grey cells lie above 100 USD/MWh for solar or 250 USD/MWh for wind (a display limit only), or have no developable land. Labels give each country's developable capacity in GW after the 40/60 land-use split and the country haircut ([Section 4.4](#sec-sharing)), before the screening LCOE threshold; they correspond to the "after haircut" columns of [Table 8](#tbl-steps). The capacities in Tables [1](#tbl-capacity) and [2](#tbl-clusters) are lower because they also apply the threshold.](figures/WB6_capacity_and_profiles_2025_Figure4_LCOE_cells.png)
+
+> Source: cost stage of the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`, `economic_parameters`, `technology` and `infrastructure` blocks, ERA5 weather year 2025). Reproduce in the dash Layers tab (Cost score (LCOE)) and its "Publication" export.
+
+## 4.4 Shared land between solar and wind, and haircuts <a id="sec-sharing"></a>
+
+The technical capacity of a cell is its available land × land-use intensity. Two
+reductions are then applied, in this order.
+
+**1. Land-use sharing.** Most cells have land that suits both solar and wind. The
+wind land-cover set overlaps heavily with the solar set ([Table 4](#tbl-clc)), so the two would
+double-count the same land. In every cell with developable land for both, solar keeps
+**40 %** and wind keeps **60 %** of its technical capacity. Cells that suit only one
+technology keep 100 % for that technology.
+
+**2. Country haircut.** The land kept is mostly farmland and pasture. Developing all
+of it is unlikely, given setbacks and public acceptance. A country-specific factor
+was set from population density and the share of farmland layers:
+
+| Country | Solar factor | Wind factor |
+|---|---:|---:|
+| Albania | 0.70 | 0.60 |
+| Bosnia and Herzegovina | 0.70 | 0.60 |
+| Kosovo | 0.65 | 0.50 |
+| Montenegro | 0.70 | 0.65 |
+| North Macedonia | 0.80 | 0.70 |
+| Serbia | 0.70 | 0.55 |
+
+: Table 7. Country-specific capacity haircut factors applied after land-use sharing. The retained land is mainly farmland and pasture, where regulatory permitting, setbacks and public acceptance make development of the full technical potential unlikely. A uniform factor for all countries was judged to misrepresent national differences in acceptance; each factor was therefore set by expert judgement from a population-density map and the share of the retained agricultural and livestock land-cover layers. The factors have not been calibrated against permitting data or tested for sensitivity ([Section 6](#sec-limitations)). <a id="tbl-haircut"></a>
+
+> Source: WB6 study deck of 12 April 2026, slides 37–38 (`notebooks/studies_WB6/`); applied in the study post-processing stage after land-use sharing.
+
+[Table 8](#tbl-steps) shows the effect of each step on capacity before the screening LCOE threshold.
+
+| Country | Cells (shared) | Solar technical | after sharing | after haircut | Wind technical | after sharing | after haircut |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Albania | 71 (70) | 14,019 | 5,607 | 3,925 | 32,039 | 19,229 | 11,537 |
+| Bosnia and Herzegovina | 127 (124) | 27,925 | 11,170 | 7,819 | 78,670 | 47,202 | 28,321 |
+| Kosovo | 35 (32) | 6,479 | 2,592 | 1,685 | 16,965 | 10,182 | 5,091 |
+| Montenegro | 41 (37) | 4,187 | 1,675 | 1,172 | 19,630 | 11,802 | 7,671 |
+| North Macedonia | 61 (56) | 8,143 | 3,259 | 2,607 | 26,318 | 15,809 | 11,066 |
+| Serbia | 190 (183) | 60,581 | 24,233 | 16,963 | 139,503 | 83,712 | 46,041 |
+
+: Table 8. Capacity (MW) by country after each reduction step, before the screening LCOE threshold. *Cells (shared)* gives the number of unique ERA5 cells with developable land and, in brackets, those developable for both technologies (land-use sharing itself is applied per cell piece); *technical* is available land × land-use intensity. <a id="tbl-steps"></a>
+
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units): *technical* is the cell potential capacity of the stores (dash summary cards); the later columns are the land-use sharing and haircut steps of the study post-processing stage.
+
+## 4.5 Screening-LCOE thresholds and clustering <a id="sec-clustering"></a>
+
+- **Solar:** cells with screening LCOE ≤ 100 USD/MWh are kept and combined into one cluster per
+  country.
+- **Wind:** cells with screening LCOE ≤ 130 USD/MWh are kept. Within each country the
+  kept cell pieces are first combined into whole ERA5 cells (capacity summed, screening LCOE
+  capacity-weighted; [Section 4.6](#sec-cellpieces)). The ERA5 cells are sorted by screening
+  LCOE, then by capacity, and cut into *k* groups of near-equal count, where
+  *k* = min(5, max(1, ⌊ERA5 cells ÷ 10⌋)). Every cluster therefore holds at least ten
+  whole ERA5 cells (or all of a country's cells when it has fewer than twenty), no ERA5
+  cell is split between clusters, and no cluster crosses a country border. Clusters are
+  cost bands and need not be contiguous.
+
+## 4.6 Cell pieces and ERA5 cells: issue and choice <a id="sec-cellpieces"></a>
+
+> **Issue.** RESource cuts each 0.25° ERA5 cell (about 20 × 28 km) along municipality
+borders, so a cell that touches three municipalities becomes three rows of the cell
+table ("cell pieces"). Each piece has its own land area, capacity, grid distance and
+screening LCOE, but all pieces of one ERA5 cell share the same hourly weather and
+therefore the same capacity-factor profile. When pieces are counted as cells, the
+ten-cell rule yields 31 wind and solar clusters that list 1,213 pieces in only 640
+unique ERA5 cells. A cluster reported with
+11 cells could thus contain only 3 distinct weather locations, the minimum of ten
+cells per cluster did not guarantee ten independent weather series, the profile figure
+drew identical lines several times, and two pieces of one ERA5 cell could fall into
+neighbouring cost bands. Capacities, screening LCOE and the cluster profiles were not
+wrong, because they are capacity-weighted over pieces; the error was in what the
+counts implied about the weather diversity behind each profile.
+>> **Decision and Choice.** Cells are counted and clustered as unique ERA5 cells. Pieces are combined
+into their ERA5 cell before the cost-band cut, each ERA5 cell belongs to exactly one
+cluster, the ten-cell minimum applies to unique ERA5 cells, and every reported cell
+count ([Tables 2](#tbl-clusters) and [8](#tbl-steps), [Figure 5](#fig-profiles)) is a
+count of unique ERA5 cells. Pieces are kept for capacity and cost, where the municipality
+split carries real information.
+>>> **Why (Rationale).** The minimum cluster size exists so that each cluster profile averages several
+independent weather series and is smoothed accordingly; only unique ERA5 cells provide
+that. Counting pieces would let municipality geometry, not weather, decide how many
+clusters a country gets, and would overstate how representative a profile is.
+>>>>**Consequence.** The number of wind clusters falls from 25 to 14: Serbia keeps five,
+Albania and Bosnia and Herzegovina have three, and Kosovo (14 ERA5 cells), Montenegro
+(19) and North Macedonia (11) have one each. Country capacities are unchanged
+([Table 1](#tbl-capacity)), because the threshold, not the clustering, decides which
+capacity is kept. Single-cluster countries lose the cost differentiation within wind;
+users who need it can split by piece-level screening LCOE from the cell tables, with
+the caveat that the resulting profiles are not independent.
+
+# 5. Comparison with published data <a id="sec-comparison"></a>
+
+This section compares the model with what exists or has been published for the six
+countries. All reference data were collected on 2026-12-10; each number carries a tag
+in `WB6_capacity_and_profiles_2025_Literature_Verification.md`: [V] the primary page
+was opened and read, [K] known from a search snippet or a secondary page that was not
+opened, [?] uncertain or conflicting. Numbers marked "(calc)" there are capacity
+factors computed from a stated annual generation and capacity. The site comparison in
+[Section 5.3](#sec-sites) is produced by `scripts/wb6_site_check.py` and stored in
+`stats/WB6_capacity_and_profiles_2025_Site_check.csv`.
+
+## 5.1 Installed capacity against developable capacity <a id="sec-installed"></a>
+
+| Country | Installed wind 2024 (MW) | Installed solar 2024 (MW) | Developable wind, [Table 1](#tbl-capacity) | Developable solar, [Table 1](#tbl-capacity) |
+|---|---:|---:|---:|---:|
+| Albania | 0 | 307 | 4,126 | 3,868 |
+| Bosnia and Herzegovina | 219 | 212 | 9,564 | 6,129 |
+| Kosovo | 138 (sum of plants) | not found | 2,731 | 1,596 |
+| Montenegro | 118 | 30 | 4,686 | 1,122 |
+| North Macedonia | 74 | 833 | 1,671 | 2,469 |
+| Serbia | 604 | 241 | 30,161 | 13,862 |
+| WB6 total | 1,153 | 1,623 (without Kosovo) | 52,938 | 29,047 |
+
+: Table 9. Installed wind and solar capacity at end-2024 against the developable capacity of this study (MW). For Kosovo, the IRENA profile was not reachable; the wind value is the sum of Selac, Kitka and Golesh before Zatriq (70 MW) came online in 2026. A regional total of about 1.0 GW wind and 1.0 GW solar at end-2023 appears in an OECD chapter seen only as a search snippet [K]. <a id="tbl-installed"></a>
+
+> Source: installed capacity at end-2024 from the IRENA country profiles [@irena2025profiles]; for Kosovo, the sum of the plant capacities reported in [@bgen2026zatriq; @ero2025annual]. All values were retrieved on 2026-12-10 and tagged [V]/[K]/[?] in the study's literature-verification record. Developable capacity is from the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025), after the study post-processing stage (land-use sharing, country haircut and screening-LCOE threshold), as in [Table 1](#tbl-capacity).
+
+The developable capacity is about 45 times the installed wind and 18 times the
+installed solar capacity (totals in [Table 9](#tbl-installed)), as expected for a potential study. Every project in the
+current pipeline fits inside it: Štip 400 MW, Čibuk 2 155 MW and the permitted
+Vetrozelena 291 MW for wind [@bgen2025dren; @wikipedia2026serbiawind], Stolac 125 MW
+and Bitola 134 MW for solar [@pvmag2025stolac]. One country stands out: North
+Macedonia already has 833 MW of solar, a third of the 2,469 MW this study calls
+developable, which suggests that either the IRENA figure includes much rooftop and
+distributed PV, or the solar screen for North Macedonia is tight (its solar cells
+keep only 18–27 % of their area at the two plants checked in [Table 11](#tbl-sites)).
+
+## 5.2 Technical potential against published estimates <a id="sec-potential"></a>
+
+| Country | Wind: this study, technical / after thresholds | Wind: IRENA 2017 technical | Wind: national studies | Solar: this study, technical / after thresholds | Solar: IRENA 2017 technical | Solar: national studies |
+|---|---:|---:|---:|---:|---:|---:|
+| Albania | 32,039 / 4,126 | 7,483 | not found | 14,019 / 3,868 | 2,378 | not found |
+| Bosnia and Herzegovina | 78,670 / 9,564 | 13,141 | not found | 27,925 / 6,129 | 2,964 | not found |
+| Kosovo | 16,965 / 2,731 | 2,329 | 1,200 (World Bank 2020) | 6,479 / 1,596 | 581 | 3,600 (World Bank 2020) |
+| Montenegro | 19,630 / 4,686 | 2,936 | 650 low-conflict (TNC 2026); about 400 in the 2030 strategy [K] | 4,187 / 1,122 | 723 | 15,630 low-conflict (TNC 2026) |
+| North Macedonia | 26,318 / 1,671 | 4,940 | not found | 8,143 / 2,469 | 1,480 | not found |
+| Serbia | 139,503 / 30,161 | 29,670 | 11,500 "technically usable" | 60,581 / 13,862 | 6,902 | 24,000 (about half rooftop) |
+
+: Table 10. Technical and screened potential of this study against published estimates (MW). *This study* gives technical potential ([Table 8](#tbl-steps)) and capacity after thresholds ([Table 1](#tbl-capacity)); *IRENA 2017* is suitability-screened technical potential. <a id="tbl-potential"></a>
+
+> Source: published estimates from IRENA 2017 suitability-screened technical potential [@irena2017see]; Kosovo from the WBIF 2021 report citing a World Bank 2020 study [@wbif2021kosovo]; Montenegro from the TNC 2026 smart-siting guide [@tnc2026montenegro]; Serbia from [@durisic2022serbia]. All were retrieved on 2026-12-10 and tagged in the study's literature-verification record. Values for this study come from the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025): *technical* is the cell potential capacity of the stores ([Table 8](#tbl-steps), dash summary cards), and *after thresholds* is the post-processed capacity of [Table 1](#tbl-capacity).
+
+The technical potential of this study is four to seven times IRENA's for wind and five
+to eleven times for solar. The difference is screening, not resource: IRENA kept only
+land scoring at least 60 % on six criteria that include population density and
+distance to the grid, whereas the screen here is a land-cover class list, a slope
+limit and protected areas ([Section 4.2](#sec-land)). After the screening LCOE thresholds the wind totals of
+this study fall within a factor of two of IRENA in five of six countries (Serbia 30.2 GW
+against 29.7 GW; Montenegro and Kosovo above IRENA, Bosnia and Albania below); North
+Macedonia keeps only a third of IRENA's figure. Solar after thresholds is 1.5 to 2.8
+times IRENA 2017, but close to the roughly 12 GW of utility-scale potential implied for Serbia by Đurišić and Škrbić
+(half of 24 GWp) and below the World Bank figure for Kosovo. The spread between
+published studies is as large as the spread between them and this study; the capacity
+numbers are decided by screening rules and should be read with [Section 4](#sec-method) in hand.
+Montenegro is the exception in both directions: the wind figure here (4.7 GW) is above
+every published estimate, which [Section 5.4](#sec-cf) links to overstated wind speeds, and the
+solar figure (1.1 GW) is far below the 15.6 GW of low-conflict land in the TNC smart
+siting guide, because the slope and land-cover rules of this study remove most
+Montenegrin solar land.
+
+## 5.3 Location of existing plants within the modelled cost ranking <a id="sec-sites"></a>
+
+[Table 11](#tbl-sites) lists every operating or commissioning wind farm of at least 20 MW that the
+reference search found, the first Albanian wind farm (permitted for 2028), and six
+utility-scale solar plants. For each, the ERA5 cell containing it is looked up in the
+regional store, and the table gives the cell's cost band in [Table 2](#tbl-clusters), its screening LCOE and mean
+CF, its Global Wind Atlas wind speed and its share of land kept. Coordinates come from
+the cited source where it states them ("src") and otherwise from the town named in the
+source ("town", about ±0.1°, adequate to pick a 0.25° cell but not a plant site).
+
+| Plant | MW | Cost band | Cell screening LCOE (USD/MWh) | Cell CF | Reported CF | GWA (m/s) | Land kept |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Čibuk 1, Kovin (RS) [@ebrd2019cibuk] | 158 | RS_wind_2 | 84.2 | 0.269 | 0.32 [K] | 6.0 | 0.78 |
+| Krivača, Golubac (RS) [@bgen2024krivaca] | 105.6 | RS_wind_4 | 112.7 | 0.235 | 0.335 (calc) | 5.4 | 0.10 |
+| Kovačica (RS) [@wikipedia2026serbiawind] | 104.5 | RS_wind_2 | 87.2 | 0.278 | – | 5.7 | 0.85 |
+| Košava I, Vršac (RS) [@wikipedia2026serbiawind] | 69 | RS_wind_2 | 84.8 | 0.266 | – | 5.8 | 0.67 |
+| Alibunar (RS) [@wikipedia2026serbiawind] | 42 | RS_wind_1 | 71.6 | 0.319 | – | 6.3 | 0.58 |
+| Mesihovina, Tomislavgrad (BA) [@kfw2022mesihovina] | 50.6 | BA_wind_1 | 55.4 | 0.390 | 0.365 (calc) | 7.3 | 0.77 |
+| Podveležje, Mostar (BA) [@serbiaenergy2023bih] | 48 | BA_wind_1 | 85.3 | 0.258 | 0.29 | 5.8 | 0.76 |
+| Jelovača, Tomislavgrad (BA) [@serbiaenergy2023bih] | 36 | BA_wind_1 | 55.4 | 0.390 | 0.36 | 7.3 | 0.77 |
+| Ivovik, Livno (BA) [@bgen2025ivovik] | 84 | BA_wind_1 | 76.2 | 0.289 | – | 6.2 | 0.38 |
+| Krnovo, Nikšić (ME) [@masdar2026krnovo; @wikipedia2026montenegro] | 72 | ME_wind_1 | 53.7 | 0.404 | 0.317 (calc) | 5.3 | 0.62 |
+| Možura, Bar/Ulcinj (ME) [@bgen2019mozura; @wikipedia2026montenegro] | 46 | above 130 | 159.5 | 0.138 | 0.278 (calc) | 4.4 | 0.40 |
+| Gvozd, Nikšić (ME) [@bgen2026gvozd; @wikipedia2026montenegro] | 54.6 | ME_wind_1 | 59.2 | 0.406 | 0.314 (calc) | 6.4 | 0.74 |
+| Bogdanci (MK) [@esm2017bogdanci] | 36.8 | MK_wind_1 | 85.7 | 0.253 | 0.31 (calc) | 5.7 | 0.11 |
+| Bogoslovec, Sveti Nikole (MK) [@bgen2024bogoslovec] | 36 | MK_wind_1 | 129.4 | 0.191 | – | 4.8 | 0.52 |
+| Dren, Demir Kapija (MK) [@bgen2025dren] | 44 | MK_wind_1 | 103.9 | 0.230 | – | 5.1 | 0.37 |
+| Bajgora/Selac, Mitrovica (XK) [@ebrd2019bajgora; @wikipedia2026kosovo] | 105 | XK_wind_1 | 68.6 | 0.327 | – | 5.4 | 0.41 |
+| Kitka, Kamenica (XK) [@bgen2026zatriq; @wikipedia2026kosovo] | 32.4 | XK_wind_1 | 96.2 | 0.261 | – | 5.7 | 0.65 |
+| Zatriq, Rahovec (XK) [@bgen2026zatriq] | 70 | XK_wind_1 | 121.4 | 0.179 | 0.302 (calc) | 4.8 | 0.70 |
+| Spille, Rrogozhinë (AL, planned 2028) [@bgen2026spille] | 72.6 | AL_wind_3 | 128.7 | 0.183 | – | 4.4 | 0.73 |
+| Karavasta, Fier (AL, solar) [@ebrd2023karavasta] | 140 | AL_solar_1 | 91.4 | 0.229 | – | – | 0.40 |
+| Bileća EFT (BA, solar) [@bgen2025bileca] | 60 | BA_solar_1 | 82.4 | 0.219 | 0.19 [K] | – | 0.59 |
+| Stolac (BA, solar, construction) [@pvmag2025stolac] | 125 | BA_solar_1 | 80.3 | 0.223 | 0.183 (calc) | – | 0.72 |
+| Novaci (MK, solar) [@bgen2023novaci] | 55 | MK_solar_1 | 83.5 | 0.214 | 0.176 (calc) | – | 0.18 |
+| Oslomej 1, Kičevo (MK, solar) [@ebrd2022oslomej] | 10 | MK_solar_1 | 87.2 | 0.213 | 0.171 (calc) | – | 0.27 |
+| Ada, Utrine (RS, solar) [@bgen2025ada] | 27 | RS_solar_1 | 95.7 | 0.195 | 0.14 (calc, DC) | – | 0.73 |
+
+: Table 11. Operating and planned plants against the model cell that contains them. *Cell CF* is the annual mean capacity factor of the cell for weather year 2025 with the turbine of [Table 6](#tbl-tech); *reported CF* is the plant's own long-term or expected value, so differences of a few points are expected. *Land kept* is the share of the cell area available for the technology. <a id="tbl-sites"></a>
+
+> Source: plant capacity, location and reported output from the references in the first column (retrieved 2026-12-10); model values are those of the containing ERA5 cell in the regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units).
+
+Of the 18 operating or commissioning wind farms, 13 lie in the cheapest band of their
+country and 3 in the second band, so 16 of 18 (89 %) are in the two cheapest bands;
+Krivača is in the fourth band and Možura above the threshold. The test is weak for
+Kosovo, Montenegro and North Macedonia, which have a single wind band
+([Section 4.6](#sec-cellpieces)), so that membership there only means the cell passes
+the threshold. In the multi-band countries, Serbia and Bosnia and Herzegovina, 5 of the
+9 plants are in the cheapest band, 3 in the second and 1 in the fourth. The two misses
+and one marginal case have a common cause: a plant on a ridge or coastal hill inside a
+0.25° cell whose average is unremarkable. Krivača's cell keeps only 10 % of its land
+for wind (22 MW of potential against 105.6 MW built), because the slope rule of
+[Table 5](#tbl-slope) removes the ridge where the turbines stand; Možura's cell
+averages the Adriatic coastal plain with the hill and reaches only 4.4 m/s in the
+Global Wind Atlas mean; Bogoslovec's cell sits at 129.4 USD/MWh, at the threshold. All six solar plants are in their
+country's solar cluster. Where a cell hosts a real plant, the cell's own potential is
+at least the built capacity in every case but Krivača (and Bogdanci, 58 MW potential
+against 36.8 MW built plus 13.8 MW planned, is close).
+
+## 5.4 Capacity factors <a id="sec-cf"></a>
+
+For the ten wind farms with a reported capacity factor, the model cell is on average
+0.027 lower (mean absolute difference 0.074). The errors are not random:
+
+- **Bosnia and Herzegovina** agrees within ±0.03 (Mesihovina 0.390 against 0.365,
+  Jelovača 0.390 against 0.36, Podveležje 0.258 against 0.29), and BA_wind_1 (0.300)
+  matches the national wind utilisation of 30 % in 2023 [@irena2025profiles] and the
+  2022 fleet average of 33 % [@serbiaenergy2023bih].
+- **Inland Montenegro** is overstated by about 0.09 (Krnovo 0.404 against 0.317,
+  Gvozd 0.406 against 0.314). This is the saturation described in [Section 6](#sec-limitations): the
+  cells of ME_wind_1 sit at rated output in 7.3 % of all cell-hours. Because ME_wind_1
+  now averages all 19 Montenegrin ERA5 cells, its mean CF (0.296) is close to the national
+  utilisation of 30 %, but the windiest cells are overstated, and Montenegro's wind
+  capacity (4,686 MW at 84 USD/MWh, [Table 1](#tbl-capacity)) is an upper bound.
+- **Ridge and coastal sites** are understated by 0.05 to 0.14 (Krivača −0.10,
+  Zatriq −0.12, Možura −0.14, Bogdanci −0.06, Čibuk 1 −0.05): the plant occupies the
+  windiest part of a cell whose mean the model uses. North Macedonia's national
+  utilisation of 33 % [@irena2025profiles] against MK_wind_1 at 0.218 points the same
+  way. Serbia's 27 % national figure lies between RS_wind_1 (0.297) and the
+  capacity-weighted mean of all Serbian wind clusters (0.247).
+
+For solar, the model cells give 0.195–0.229 while the plants report 0.14–0.19.
+The yield model assumes dual-axis tracking ([Table 6](#tbl-tech)), whereas these plants are
+fixed-tilt or single-axis arrays, so the model cells are expected to sit above the
+plants; the size of that tracking gain is not quantified in this study. The national
+solar utilisation of 22 % for Albania [@irena2025profiles] matches the Albanian cells
+(0.222–0.229) directly. Users who model fixed-tilt PV should re-run with the
+`tracking` key of `config/WB6/base.yaml` changed rather than scale these profiles.
+
+## 5.5 Screening LCOE against auction prices <a id="sec-auctions"></a>
+
+Recent competitive prices in the region (EUR/MWh, contracts for difference): Serbia
+2025 wind 53.6–68.3 under a 79 ceiling and solar 50.9–59.0 under 72
+[@bgen2025serbiaauction2]; Serbia 2023 wind 64.5–79.0 [@bgen2023serbiaauction1];
+Albania 2023 wind 44.9–75.0 [@ebrd2023albaniawind] and 2024 solar 39.7 lowest, 51.3
+average [@bgen2024albaniasolar]; Kosovo 2024 solar 48.9 [@bgen2024kosovosolar] and
+2026 wind 75.9 [@bgen2026kosovowind]; Montenegro's 2025 solar auction (ceiling 65) was
+annulled [@serbiaenergy2026montenegro]. No 2023–2025 auction prices were found for
+Bosnia and Herzegovina or North Macedonia. The IRENA global weighted averages for 2024
+are 34 USD/MWh for onshore wind and 43 USD/MWh for utility PV [@irena2025costs].
+
+The cheapest wind cluster of each country costs 75–112 USD/MWh ([Table 2](#tbl-clusters)). At the 2025
+average ECB reference rate of 1.13 USD per EUR [@bof2025fx], the Serbian 2025
+wind bids are 61–77 USD/MWh against RS_wind_1 at 77; Albania's bids 51–85 against
+AL_wind_1 at 77; Kosovo's 86 against XK_wind_1 at 99. Wind screening LCOE is therefore at the
+upper end of the range of accepted bids in Serbia and Albania, and above it in Kosovo, whose
+single wind cluster averages all of the country's eligible cells. Solar is not: the solar clusters
+cost 85–92 USD/MWh while the auctions cleared at 45–67 USD/MWh, a factor of 1.3 to 2.
+The cause is the cost basis of [Table 6](#tbl-tech), which is a United States utility-scale
+tracking plant from NREL ATB 2024 (Utility PV Class 5, whose cost basis is single-axis
+tracking; 1,367 USD/kW) financed at 7 % real, whereas
+regional EPC costs and CfD-backed financing are lower, and some auction designs
+exclude grid connection. The 100 USD/MWh solar threshold therefore works as a relative
+screen (it keeps 21–130 ERA5 cells per country), but absolute solar screening LCOE should be
+calibrated to regional costs before it is compared with auction results.
+
+## 5.6 Implications for the use of the results <a id="sec-implications"></a>
+
+1. The cost ranking is sound: in Serbia and Bosnia and Herzegovina, the two countries with
+   several bands and operating plants, 8 of 9 plants lie in the two cheapest bands, and the
+   misses are explained by cell size.
+2. ME_wind_1 and the Montenegro total are upper bounds until the Global
+   Wind Atlas rescaling is capped or validated against measured output.
+3. Ridge sites are under-represented at 0.25°: a finer land-availability or sub-cell
+   wind analysis would recover Krivača- and Možura-type sites (RESource roadmap).
+4. Solar screening LCOE needs a regional cost basis; the solar capacities are not affected by
+   this, but the solar cluster screening LCOE values in [Table 2](#tbl-clusters) are.
+5. The North Macedonian solar figure should be checked against the composition of the
+   833 MW installed before it is used as a ceiling.
+
+# 6. Limitations and points to confirm <a id="sec-limitations"></a>
+
+1. **The thresholds are provisional.** The screening LCOE limits (100 and 130 USD/MWh), the
+   40/60 land split and the haircut factors come from the April 2026 study deck and
+   publication notebook. None has been tested for sensitivity. Capacities change
+   strongly with each of them. [Section 5](#sec-comparison) compares them with auction prices.
+2. **The haircuts are expert judgement.** They come from population density and
+   farmland proxies, not from a permitting dataset.
+3. **The land split is a fixed rule.** The 40/60 split does not optimise which
+   technology should use a given cell.
+4. **The best wind clusters are overstated.** BA_wind_1 sits at rated output
+   (CF ≥ 0.999) in 8.1 % of its member ERA5 cell-hours, ME_wind_1 in 7.3 % and AL_wind_1
+   in 6.5 % (`stats/WB6_capacity_and_profiles_2025_Profile_stats.csv`, written by
+   `scripts/wb6_profile_plot.py`).
+   The Global Wind Atlas correction overstates wind at exposed coastal and mountain
+   sites, so the power curve saturates; the same storms then trigger cut-out to zero
+   ([Figure 5](#fig-profiles)). Treat the CF of these clusters as an upper bound until the GWA
+   rescaling is capped or validated against measured output ([Section 5](#sec-comparison)).
+5. **The time convention needs checking.** Profiles start at 09:00 local time, not
+   midnight. Confirm that this matches the model the profiles feed into.
+6. **The profiles are not adjusted.** Haircuts reduce capacity only. They do not
+   change the CF profiles or screening LCOE.
+7. **One weather year.** All results use 2025 only; inter-annual variability is not
+   represented. Runs for 2023 and 2024 that predate the correction of the land-cover
+   clipping projection ([Section 7.4](#sec-crs)) were not retained; rerun
+   `resource … --year 2023` to recreate them.
+8. **Slope rule.** Only the GAEZ 30 arc-second slope layer was applied; the finer
+   Copernicus DEM slope layer listed in the configuration was not on disk.
+
+# 7. Reproducibility <a id="sec-reproducibility"></a>
+
+## 7.1 Inputs and code <a id="sec-inputs"></a>
+
+- **Source code:** RESource (<https://github.com/DeltaE/RESource>), branch `main`,
+  commit and working-tree state in `provenance/WB6_capacity_and_profiles_2025_Input_Manifest.json`.
+- **Configuration:** `config/WB6/scenarios/baseline.yaml`, which extends
+  `config/WB6/base.yaml`, scenario `VRElow`, `--year 2025`.
+- **Regional runs:** `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/`
+  (six stores, 5 min 54 s on 12 jobs; runtime log in the input manifest).
+- **Post-processing:** `uv run python studies/2026-WB6/scripts/wb6_capacity_note.py --year 2025 --write-store`
+  writes `clusters/WB6_2025_capacity_clusters.csv`, `method_and_steps.json` (kept here in `provenance/`) and the six
+  profile files (copied into this folder), and puts the clusters into the stores.
+- **[Figure 5](#fig-profiles):** `uv run python studies/2026-WB6/scripts/wb6_profile_plot.py --year 2025`.
+- **Figures [1](#fig-clusters)–[4](#fig-lcoe):** `notebooks/studies_WB6/publication_plots.ipynb` with
+  `WEATHER_YEAR = 2025`, `DATESTAMP = '20261210'`; output folder in the input manifest.
+- **Checks:** `stats/WB6_capacity_and_profiles_2025_Checks.csv` ([Section 7.3](#sec-dash)) and
+  `provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256` (check from this folder with `sha256sum -c provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256`).
+
+## 7.2 Provenance of reported values <a id="sec-provenance"></a>
+
+Tables [1](#tbl-capacity) and [2](#tbl-clusters) are read from `clusters/WB6_2025_capacity_clusters.csv`; [Table 8](#tbl-steps) from
+`provenance/method_and_steps.json` (`steps.<code>`); [Table 3](#tbl-files) from `clusters/timeseries/`. The figure
+labels in Figures [3](#fig-land) and [4](#fig-lcoe) are the notebook's own aggregates of the `cells` tables (Figure 4 after the land-use split and haircut of `wb6_capacity_note.py`).
+[Table 11](#tbl-sites) and the site statistics of [Sections 5.3](#sec-sites) and [5.4](#sec-cf) come from
+`stats/WB6_capacity_and_profiles_2025_Site_check.csv` (`scripts/wb6_site_check.py`); the
+saturation and cut-out counts of [Section 6](#sec-limitations) and the [Figure 5](#fig-profiles) caption from
+`stats/WB6_capacity_and_profiles_2025_Profile_stats.csv` (`scripts/wb6_profile_plot.py`);
+the dash checks of [Section 7.3](#sec-dash) from `stats/WB6_capacity_and_profiles_2025_Checks.csv`.
+Reference numbers are in `WB6_capacity_and_profiles_2025_Literature_Verification.md`.
+
+## 7.3 Reproducing the numbers in the RESource dash <a id="sec-dash"></a>
+
+The dash is a single HTML file that reads `.h5` stores in the browser. It runs the
+same Python (`RESource.dash.store_summary.summarize_store`, under Pyodide) that
+`scripts/wb6_dash_check.py` runs on the command line, so what the dash shows can be
+checked without a browser.
+
+1. **Build and open.** `uv sync --locked --extra dash && uv run resource-dash --out RESource_dash.html`,
+   then open the file in a browser.
+2. **Load the six stores** with the file picker:
+   `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/resources_WesternBalkanRegions_<code>_VRElow_2025_20261210.h5`
+   for `AL BA XK ME MK RS`. The stores must have been post-processed with
+   `wb6_capacity_note.py --write-store` ([Section 7.1](#sec-inputs)); the run metadata then shows
+   `clusters_source` and `clusters_method`.
+3. **Where each number appears.**
+
+   | Note | Dash | Store table |
+   |---|---|---|
+   | [Table 8](#tbl-steps) "technical" MW | Summary cards: Solar GW, Wind GW (× 1,000) | `cells.potential_capacity_<tech>` |
+   | [Figure 3](#fig-land) labels (land share) | Summary card: developable share | `cells.Developable_area_<tech>` / `geom_area_km2` |
+   | [Table 1](#tbl-capacity), [Table 2](#tbl-clusters) capacity and screening LCOE | Summary card: clusters, cluster capacity; Clusters tab and cluster supply curve | `clusters/<tech>` (`potential_capacity`, `lcoe`, `Rank`, `n_cells`, `CF_mean`, `CF_p95`, `municipalities`) |
+   | [Figure 1](#fig-clusters) cluster map | Clusters tab map (per store) or Map tab cluster outlines | `clusters/<tech>.geometry` |
+   | [Table 3](#tbl-files) profiles | Profiles tab: fleet = capacity-weighted mean of the clusters; per-cluster monthly and diurnal means | `timeseries/clusters/<tech>` |
+   | Figures [3](#fig-land), [4](#fig-lcoe) cell maps | Layers tab: Land availability, Cost score (LCOE); "Publication" export gives the PNG | `cells` |
+
+4. **What the dash does not reproduce.** The dash's cell capacities are the technical
+   potential; the 40/60 sharing and the country haircut exist only in the cluster
+   tables written by the study script (their `potential_capacity` is the final
+   capacity, as stated in `_meta.clusters_method`). The dash's own *Cluster explorer*
+   is an exploratory k-means on location and screening LCOE; it is not the ranked cost-band
+   method of [Section 4.5](#sec-clustering) and will not return [Table 2](#tbl-clusters). Use the stored clusters.
+5. **Automated check.** `uv run python studies/2026-WB6/scripts/wb6_dash_check.py <note run dir> <Checks.csv>`
+   compares, for every store and technology, the dash's technical capacity, cluster
+   count, cluster capacity, cluster screening LCOE range, every cluster's capacity and screening LCOE,
+   profile length and start, and the capacity-weighted fleet CF with the CSV/JSON of
+   this folder. The result for this study is in
+   `stats/WB6_capacity_and_profiles_2025_Checks.csv`.
+
+## 7.4 Verification of the land-cover clipping projection <a id="sec-crs"></a>
+
+During preparation of this study, the CORINE land-cover raster was found to have been
+clipped and resampled in EPSG:3005 (NAD83 / BC Albers) rather than in the configured
+regional CRS, EPSG:3035. Reprojecting the 100 m raster through an unrelated Albers
+projection before class selection shifted class boundaries by up to one raster cell
+and changed the available area per ERA5 cell by a few per cent. All results in this
+study use the corrected clipping. [Table 12](#tbl-crs) quantifies the effect of the correction on
+the aggregate results: solar capacity rose by 2–5 % in every country; wind capacity
+changed by less than 1 % except in Albania (+14 %) and North Macedonia (+18 %); and
+cells crossing the 130 USD/MWh threshold changed the number of wind clusters in three
+countries.
+
+| Quantity | Clipped in EPSG:3005 | Clipped in EPSG:3035 (this study) | Change |
+|---|---:|---:|---|
+| WB6 solar (MW) | 27,969 | 29,047 | +3.9 % |
+| WB6 wind (MW) | 52,313 | 52,938 | +1.2 % |
+| Wind clusters | 24 | 25 | Albania 4 → 5, Bosnia and Herzegovina 5 → 4, North Macedonia 3 → 4 |
+
+: Table 12. Aggregate results with the CORINE land-cover raster clipped in EPSG:3005 and in the configured EPSG:3035, weather year 2025. *Change* is the EPSG:3035 result relative to the EPSG:3005 result; for wind clusters it lists the countries whose cluster count changed because cells crossed the 130 USD/MWh screening threshold. Wind cluster counts in this table were obtained with the piece-based count of [Section 4.6](#sec-cellpieces); the comparison is between the two projections, both under that count. <a id="tbl-crs"></a>
+
+> Source: regional runs `VRElow_2025_20261118` (CORINE clipped in EPSG:3005) and `VRElow_2025_20261210` (EPSG:3035), identical configuration and post-processing otherwise.
+
+The clipping function `RESource.lands.clip_to_boundary_and_resample_raster` now
+requires the regional CRS from the configuration; the behaviour is fixed by the
+regression test `tests/test_raster_clip_output.py`. The corresponding source patch is
+stored as `WB6_capacity_and_profiles_2025_Working_Tree.patch`.
+
+# References
+
+::: {#refs}
+:::
