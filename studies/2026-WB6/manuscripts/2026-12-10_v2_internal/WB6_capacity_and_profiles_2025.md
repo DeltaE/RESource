@@ -718,6 +718,3 @@ Each figure below shows one country, with solar in the top row and wind in the b
 ![<a id="fig-a6"></a>**Figure A6. Stepwise land availability for solar PV (top) and onshore wind (bottom), Serbia.** Slope removes little in the northern lowlands (0.5 percentage points for solar). Land cover is the main loss for both technologies, so Serbia keeps the highest final shares in the region.](figures/WB6_capacity_and_profiles_2025_FigureA6_Stepwise_land_RS.png)
 
 # References
-
-::: {#refs}
-:::
