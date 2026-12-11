@@ -1,5 +1,6 @@
+import csv
 from dataclasses import dataclass
-from pathlib import Path
+from importlib.resources import files
 
 import pandas as pd
 
@@ -8,15 +9,16 @@ from RESource.AttributesParser import AttributesParser
 from RESource.hdf5_handler import DataHandler
 
 # Units written to the store's ``units`` table. LCOE (score.py) is USD/MWh.
-UNITS: dict[str, str] = {
-    "capex": "Mil. USD/MW",
-    "fom": "Mil. USD/MW/yr",
-    "vom": "Mil. USD/MWh",
-    "potential_capacity": "MW",
-    "p_lcoe": "USD/MWh",
-    "energy": "MWh",
-    "energy demand": "Pj",
-}
+# Source of truth: the packaged asset ``RESource/assets/units.csv``.
+UNITS_FILE = files("RESource").joinpath("assets", "units.csv")
+
+
+def _load_units() -> dict[str, str]:
+    with UNITS_FILE.open(encoding="utf-8", newline="") as handle:
+        return {row["Parameter"]: row["Unit"] for row in csv.DictReader(handle)}
+
+
+UNITS: dict[str, str] = _load_units()
 
 
 @dataclass
@@ -34,14 +36,11 @@ class Units(AttributesParser):
     - Defines standard units for economic parameters (CAPEX, OPEX, LCOE)
     - Establishes energy and power unit conventions
     - Provides data persistence through HDF5 storage
-    - Exports unit dictionaries for external reference
     - Ensures consistent unit usage across the analysis pipeline
 
 
 
     Attributes:
-        SAVE_TO_DIR (Path): Directory for saving unit reference files
-        EXCEL_FILENAME (str): Filename for CSV export of unit dictionary
         datahandler (DataHandler): HDF5 storage interface for data persistence
 
     Standard Units Defined:
@@ -54,11 +53,7 @@ class Units(AttributesParser):
         - energy_demand: Petajoules (Pj)
 
     Example:
-        >>> units_manager = Units(
-        ...     config_file_path="config/config.yaml",
-        ...     SAVE_TO_DIR=Path("data/units"),
-        ...     EXCEL_FILENAME="units_reference.csv"
-        ... )
+        >>> units_manager = Units(config_file_path="config/config.yaml")
         >>> units_manager.create_units_dictionary()
         >>> # Creates standardized unit reference for project
 
@@ -68,9 +63,6 @@ class Units(AttributesParser):
         - Energy units align with grid-scale renewable energy reporting
         - HDF5 storage enables efficient data access and version control
     """
-
-    SAVE_TO_DIR: Path = Path("data")
-    EXCEL_FILENAME: str = "units.csv"
 
     def __post_init__(self):
         """
@@ -117,26 +109,22 @@ class Units(AttributesParser):
         1. Defines comprehensive units dictionary with industry-standard units
         2. Converts dictionary to pandas DataFrame for structured storage
         3. Persists data to HDF5 store for efficient access
-        4. Exports human-readable CSV file for external reference
 
         Data Storage:
         - HDF5 format: Efficient binary storage for programmatic access
-        - CSV format: Human-readable reference for documentation and verification
 
         Raises:
-            FileSystemError: If output directory cannot be created
-            PermissionError: If CSV file cannot be written
             StorageError: If HDF5 store operation fails
 
         Example:
             >>> units_manager = Units(**config)
             >>> units_manager.create_units_dictionary()
-            INFO: Units information created and saved to 'data/units.csv'
+            INFO: Units information created and saved to the store
 
         Notes:
             - Units follow international energy industry conventions
             - Economic units scaled to typical renewable project magnitudes
-            - CSV export includes parameter names and corresponding units
+            - Unit labels are read from the packaged asset ``assets/units.csv``
             - HDF5 storage enables version control and audit trails
         """
         units_dict = dict(UNITS)
@@ -147,22 +135,7 @@ class Units(AttributesParser):
         # Save DataFrame to HDF5 using DataHandler
         self.datahandler.to_store(units_df, "units")
 
-        # Ensure the save directory exists
-        self.SAVE_TO_DIR.mkdir(parents=True, exist_ok=True)
-        excel_path = self.SAVE_TO_DIR / self.EXCEL_FILENAME
-
-        # Save DataFrame to Excel
-        try:
-            units_df.reset_index().rename(columns={"index": "Parameter"}).to_csv(
-                excel_path, index=False
-            )
-            utils.print_update(
-                level=2, message=f">> Units information created and saved to '{excel_path}'"
-            )
-            return units_df
-        except PermissionError as e:
-            utils.print_update(
-                level=3, message=f">> Permission denied when trying to save Excel file: {e}"
-            )
-        except Exception as e:
-            utils.print_update(level=3, message=f">> Failed to save Excel file: {e}")
+        utils.print_update(
+            level=2, message=f">> Units table written to the store (source: {UNITS_FILE})"
+        )
+        return units_df

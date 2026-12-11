@@ -5,6 +5,8 @@ and are included in the `deltae-resource` wheel.
 
 - `legends/` contains category labels and colours used by maps and plotting code.
 - `mappings/` contains stable regional lookup tables.
+- `units.csv` is the unit label for each parameter written to the store's `units`
+  table (`RESource.units.UNITS`). LCOE is USD/MWh, as computed in `score.py`.
 - `csl/elsevier-vancouver.csl` is the citation style used by `RESource.citations` to
   number study-note references (Elsevier NLM/Vancouver, citation-sequence; CSL style
   repository id `http://www.zotero.org/styles/elsevier-vancouver`, updated 2019-10-15).
