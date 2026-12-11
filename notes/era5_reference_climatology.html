@@ -539,7 +539,8 @@ limits queued requests, and parallel runs increase rejection risk.</p>
 </div>
 <p>This command calls only boundary preparation and <code class="docutils literal notranslate"><span class="pre">ERA5Cutout.get_era5_cutout()</span></code> for
 each year. It validates the resulting NetCDF and maintains a resumable,
-machine-readable manifest under <code class="docutils literal notranslate"><span class="pre">results/manifests/</span></code>. An internal preflight task
+machine-readable manifest under <code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/era5_cutouts/</span></code> (pass
+<code class="docutils literal notranslate"><span class="pre">--manifest</span> <span class="pre">studies/&lt;YYYY-ISO3&gt;/manifests/era5_cutouts/&lt;file&gt;.json</span></code> for a study). An internal preflight task
 runs Python garbage collection before each annual CDS job so arrays and file-backed
 objects from the previous year do not accumulate in process memory. It records the
 cleanup counts but never deletes disk caches or completed cutouts.</p>

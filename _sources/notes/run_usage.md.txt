@@ -43,7 +43,7 @@ uv run resource --help
 ```
 
 The pipeline processes wind and solar for each selected region. A failed
-region/resource pair is recorded in `results/logs/runtime_log.txt`; remaining
+region/resource pair is recorded in `logs/runtime_log.txt` (outside `results/`); remaining
 pairs continue to run. A final status of `PARTIAL` means at least one pair failed.
 By default, scored cells and cell-level capacity-factor time series are stored in
 the HDF5 output for Dash; no pipeline clusters or cluster CSVs are generated.
@@ -78,7 +78,8 @@ uv run resource-cutout-multiyear config/CAN/scenarios/baseline.yaml \
 
 The command validates and reuses complete annual cutouts, quarantines invalid files,
 continues after individual failures, and writes a JSON manifest under
-`results/manifests/`. Before each annual CDS job it releases unreachable Python
+`studies/_shared/manifests/era5_cutouts/` (pass
+`--manifest studies/<YYYY-ISO3>/manifests/era5_cutouts/<file>.json` for a study). Before each annual CDS job it releases unreachable Python
 objects from the previous iteration and records the memory-cleanup report. This
 does not delete UV, CDS, temporary-file or downloaded-data caches.
 

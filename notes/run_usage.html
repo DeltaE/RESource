@@ -479,7 +479,7 @@ uv<span class="w"> </span>run<span class="w"> </span>resource<span class="w"> </
 </pre></div>
 </div>
 <p>The pipeline processes wind and solar for each selected region. A failed
-region/resource pair is recorded in <code class="docutils literal notranslate"><span class="pre">results/logs/runtime_log.txt</span></code>; remaining
+region/resource pair is recorded in <code class="docutils literal notranslate"><span class="pre">logs/runtime_log.txt</span></code> (outside <code class="docutils literal notranslate"><span class="pre">results/</span></code>); remaining
 pairs continue to run. A final status of <code class="docutils literal notranslate"><span class="pre">PARTIAL</span></code> means at least one pair failed.
 By default, scored cells and cell-level capacity-factor time series are stored in
 the HDF5 output for Dash; no pipeline clusters or cluster CSVs are generated.
@@ -509,7 +509,8 @@ capacity, scoring or generation stages:</p>
 </div>
 <p>The command validates and reuses complete annual cutouts, quarantines invalid files,
 continues after individual failures, and writes a JSON manifest under
-<code class="docutils literal notranslate"><span class="pre">results/manifests/</span></code>. Before each annual CDS job it releases unreachable Python
+<code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/era5_cutouts/</span></code> (pass
+<code class="docutils literal notranslate"><span class="pre">--manifest</span> <span class="pre">studies/&lt;YYYY-ISO3&gt;/manifests/era5_cutouts/&lt;file&gt;.json</span></code> for a study). Before each annual CDS job it releases unreachable Python
 objects from the previous iteration and records the memory-cleanup report. This
 does not delete UV, CDS, temporary-file or downloaded-data caches.</p>
 <p>The standard single-year <code class="docutils literal notranslate"><span class="pre">resource</span> <span class="pre">CONFIG</span> <span class="pre">--year</span> <span class="pre">YEAR</span></code> workflow uses the same
