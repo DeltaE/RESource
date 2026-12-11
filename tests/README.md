@@ -75,6 +75,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_lands_helpers.py` | Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points | A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241. |
 | `test_utility_helpers.py` | Cell and site IDs, path creation, pickle and JSON round trips, duration format | Regions [A, B, A] give site IDs A_1, A_2, B_1. |
 | `test_raster_store.py` | Rasters stored in HDF5 keep their CRS, transform and values | — |
+| `test_existing_plants.py` | Existing-plant lists: names are normalised and empty cells stay empty; unusable rows are rejected with their CSV line number; each store gets only its own region's plants, the table is replaced (or removed for an empty selection) with its source recorded; the CLI reports plants outside the boundary; the dashboard summary reads the table when present | — |
 | `test_dash_browser_reader.py` | The dashboard's HDF5 reader (no PyTables) returns exactly what `pandas.read_hdf` returns | — |
 | `test_download_utility.py` | Downloads are atomic and skipped when the file exists. Active configs keep custom layers under `data/downloaded_data/custom_land_layers/`. | — |
 | `test_gaez_temporary_storage.py`, `test_gwa_temporary_storage.py`, `test_gadm_storage.py` | Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary. | — |
