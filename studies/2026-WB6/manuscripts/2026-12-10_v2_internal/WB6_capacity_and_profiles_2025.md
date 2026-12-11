@@ -124,16 +124,16 @@ application to several countries at once. The changes are of two kinds.
 # 3. Capacity-factor time series <a id="sec-profiles"></a>
 
 One hourly CF profile is provided for each technology in [Table 2](#tbl-clusters) (20 profiles in
-total), as one CSV file per country in `clusters/timeseries/`:
+total), as one CSV file per country in [`clusters/timeseries/`](clusters/timeseries/):
 
 | File | Columns |
 |---|---|
-| `WB6_AL_2025_CF_profiles.csv` | `time`, `AL_solar_1`, `AL_wind_1` … `AL_wind_3` |
-| `WB6_BA_2025_CF_profiles.csv` | `time`, `BA_solar_1`, `BA_wind_1` … `BA_wind_3` |
-| `WB6_XK_2025_CF_profiles.csv` | `time`, `XK_solar_1`, `XK_wind_1` |
-| `WB6_ME_2025_CF_profiles.csv` | `time`, `ME_solar_1`, `ME_wind_1` |
-| `WB6_MK_2025_CF_profiles.csv` | `time`, `MK_solar_1`, `MK_wind_1` |
-| `WB6_RS_2025_CF_profiles.csv` | `time`, `RS_solar_1`, `RS_wind_1` … `RS_wind_5` |
+| [`WB6_AL_2025_CF_profiles.csv`](clusters/timeseries/WB6_AL_2025_CF_profiles.csv) | `time`, `AL_solar_1`, `AL_wind_1` … `AL_wind_3` |
+| [`WB6_BA_2025_CF_profiles.csv`](clusters/timeseries/WB6_BA_2025_CF_profiles.csv) | `time`, `BA_solar_1`, `BA_wind_1` … `BA_wind_3` |
+| [`WB6_XK_2025_CF_profiles.csv`](clusters/timeseries/WB6_XK_2025_CF_profiles.csv) | `time`, `XK_solar_1`, `XK_wind_1` |
+| [`WB6_ME_2025_CF_profiles.csv`](clusters/timeseries/WB6_ME_2025_CF_profiles.csv) | `time`, `ME_solar_1`, `ME_wind_1` |
+| [`WB6_MK_2025_CF_profiles.csv`](clusters/timeseries/WB6_MK_2025_CF_profiles.csv) | `time`, `MK_solar_1`, `MK_wind_1` |
+| [`WB6_RS_2025_CF_profiles.csv`](clusters/timeseries/WB6_RS_2025_CF_profiles.csv) | `time`, `RS_solar_1`, `RS_wind_1` … `RS_wind_5` |
 
 : Table 3. Hourly capacity-factor profile files, one per country. Each column after `time` holds the profile of one technology in [Table 2](#tbl-clusters). <a id="tbl-files"></a>
 
@@ -389,7 +389,7 @@ was opened and read, [K] known from a search snippet or a secondary page that wa
 opened, [?] uncertain or conflicting. Numbers marked "(calc)" there are capacity
 factors computed from a stated annual generation and capacity. The site comparison in
 [Section 5.3](#sec-sites) is produced by [`scripts/wb6_site_check.py`](../../scripts/wb6_site_check.py) and stored in
-`stats/WB6_capacity_and_profiles_2025_Site_check.csv`.
+[`stats/WB6_capacity_and_profiles_2025_Site_check.csv`](stats/WB6_capacity_and_profiles_2025_Site_check.csv).
 
 ## 5.1 Installed capacity against developable capacity <a id="sec-installed"></a>
 
@@ -592,7 +592,7 @@ calibrated to regional costs before it is compared with auction results.
    technology should use a given cell.
 4. **The best wind clusters are overstated.** BA_wind_1 sits at rated output
    (CF ≥ 0.999) in 8.1 % of its member ERA5 cell-hours, ME_wind_1 in 7.3 % and AL_wind_1
-   in 6.5 % (`stats/WB6_capacity_and_profiles_2025_Profile_stats.csv`, written by
+   in 6.5 % ([`stats/WB6_capacity_and_profiles_2025_Profile_stats.csv`](stats/WB6_capacity_and_profiles_2025_Profile_stats.csv), written by
    [`scripts/wb6_profile_plot.py`](../../scripts/wb6_profile_plot.py)).
    The Global Wind Atlas correction overstates wind at exposed coastal and mountain
    sites, so the power curve saturates; the same storms then trigger cut-out to zero
@@ -620,7 +620,7 @@ calibrated to regional costs before it is compared with auction results.
 - **Regional runs:** `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/`
   (six stores, 5 min 54 s on 12 jobs; runtime log in the input manifest).
 - **Post-processing:** `uv run python studies/2026-WB6/scripts/wb6_capacity_note.py --year 2025 --write-store` ([script](../../scripts/wb6_capacity_note.py))
-  writes `clusters/WB6_2025_capacity_clusters.csv`, `method_and_steps.json` (kept here in [`provenance/`](provenance/)) and the six
+  writes [`clusters/WB6_2025_capacity_clusters.csv`](clusters/WB6_2025_capacity_clusters.csv), [`method_and_steps.json`](provenance/method_and_steps.json) (kept here in [`provenance/`](provenance/)) and the six
   profile files (copied into this folder), and puts the clusters into the stores.
 - **[Figure 5](#fig-profiles):** `uv run python studies/2026-WB6/scripts/wb6_profile_plot.py --year 2025` ([script](../../scripts/wb6_profile_plot.py)).
 - **Figures [1](#fig-clusters)–[4](#fig-lcoe):** [`notebooks/studies_WB6/publication_plots.ipynb`](../../../../notebooks/studies_WB6/publication_plots.ipynb) with
@@ -630,7 +630,7 @@ calibrated to regional costs before it is compared with auction results.
 - **Cluster-size sensitivity ([Section 1](#sec-summary) note):**
   `uv run python studies/2026-WB6/scripts/wb6_min_cells_sensitivity.py --year 2025` ([script](../../scripts/wb6_min_cells_sensitivity.py)), output
   `results/Studies/WB6_capacity_note/min_cells_sensitivity_2025_20261210_193039/`.
-- **Checks:** `stats/WB6_capacity_and_profiles_2025_Checks.csv` (dash against study outputs) and
+- **Checks:** [`stats/WB6_capacity_and_profiles_2025_Checks.csv`](stats/WB6_capacity_and_profiles_2025_Checks.csv) (dash against study outputs) and
   [`provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256`](provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256) (check from this folder with `sha256sum -c provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256`).
 
 **Reproducibility statement.** Every table, figure and number in this report can be regenerated from a clean, locked checkout (`uv sync --locked --all-extras`) with the configuration and commands listed above. The six country runs come from the RESource workflow. Everything else is produced from the country results by the scripts and notebook listed there. No value was edited by hand in an output file. One value has weaker provenance than the rest: the percentages in [Table A1](#tbl-stepwise) are copied from the panel titles of the run maps, because the workflow does not save them to a data file; regenerating the maps reproduces them. The grid connection costs are configured inputs taken from MISO transmission cost estimates, the same source used in the British Columbia application ([Section 4.3](#sec-cost)).
