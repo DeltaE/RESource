@@ -1298,14 +1298,15 @@ RD.ch = (function () {
     const W = o.W || 640, cl = (v) => Math.max(lo, Math.min(hi, v));
     s = s.replace('<svg ', `<svg data-xlo="${lo}" data-xhi="${hi}" data-ml="${f.m.l}" data-mr="${f.m.r}" data-w="${W}" `);
     const every = Math.ceil((n + 1) / 16);
-    o.edges.forEach((e, i) => { if (i % every === 0 || i === n) s += `<line class="ax" x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.y(0)}" y2="${f.y(0) + 4}"/><text x="${f.x(e)}" y="${f.H - f.m.b + 16}" text-anchor="middle">${tk(e)}</text>`; });
+    if (o.overflow) s += `<text x="${((f.x(o.edges[n - 1]) + f.x(hi)) / 2).toFixed(1)}" y="${f.H - f.m.b + 16}" text-anchor="middle">${esc(o.overflow)}</text>`;
+    o.edges.forEach((e, i) => { if (o.overflow && i >= n - 1) { if (i === n - 1) s += `<line class="ax" x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.y(0)}" y2="${f.y(0) + 4}"/>`; return; } if (i % every === 0 || i === n) s += `<line class="ax" x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.y(0)}" y2="${f.y(0) + 4}"/><text x="${f.x(e)}" y="${f.H - f.m.b + 16}" text-anchor="middle">${tk(e)}</text>`; });
     for (let i = 0; i < n; i++) {
       if (!(tot[i] > 0)) continue;
       const x0 = f.x(o.edges[i]), w = f.x(o.edges[i + 1]) - x0, rng = `${tk(o.edges[i])}–${tk(o.edges[i + 1])}`; let base = 0;
       for (const se of o.series) {
         const v = se.vals[i]; if (!(v > 0)) continue;
         const y1 = f.y(base + v), y0 = f.y(base); base += v;
-        s += `<rect class="bar ${se.cls}" style="animation-delay:${i * 14}ms;stroke:var(--bg);stroke-width:1" x="${x0.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${(y0 - y1).toFixed(1)}"><title>${esc(se.name)} · ${rng} ${esc(o.xUnit || '')}: ${RD.fmt.n(v, 0)} ${esc(o.unit || '')}</title></rect>`;
+        s += `<rect class="bar ${se.cls}" style="animation-delay:${i * 14}ms;${o.overflow && i === n - 1 ? 'stroke:var(--ink-2);stroke-width:1.2;stroke-dasharray:4 3;fill-opacity:.55' : 'stroke:var(--bg);stroke-width:1'}" x="${x0.toFixed(1)}" y="${y1.toFixed(1)}" width="${w.toFixed(1)}" height="${(y0 - y1).toFixed(1)}"><title>${esc(se.name)} · ${rng} ${esc(o.xUnit || '')}: ${RD.fmt.n(v, 0)} ${esc(o.unit || '')}</title></rect>`;
       }
       s += `<text class="lbl" x="${(x0 + w / 2).toFixed(1)}" y="${(f.y(tot[i]) - 4).toFixed(1)}" text-anchor="middle">${tot[i] < 1 ? '<1' : RD.fmt.n(tot[i], 0)}</text>`;
     }
@@ -2878,6 +2879,7 @@ RD.ch = (function () {
     },
     render() {
       if (this.by === 'bands' && this.bandAuto) { const sg = this.suggestBands(); if (sg) this.k = sg.k; }
+      if (this.by === 'bands') this.k = Math.min(20, this.k);   /* equal-capacity bands: at most 20 */
       const v = $('#v-cluster'), s = RD.sum(), me = this, seg = (id, cur, opts) => `<span class="seg" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
       const lr = me.lcoeRange(), cur = me.max === '' ? (lr ? lr[1] : 0) : +me.max;
       v.innerHTML = `<div class="stage mapstage clstage"><div id="cl-map" class="svgstage"><div class="absent">Clustering</div></div>
@@ -2889,8 +2891,8 @@ RD.ch = (function () {
           ${me.by === 'bands' ? `<div class="ctl-sub">${seg('cl-bm', me.bandMode, [['auto', 'Equal capacity'], ['edges', 'My edges']])}</div>` : ''}
           ${me.by === 'bands' && me.bandMode === 'edges' ? `<div class="ctl-step"><span class="n">2</span>Band edges (${RD.LCOE_UNIT}) ${tip('Each cell goes to the band whose LCOE range holds it, from one edge up to the next. Click the histogram below to add an edge; click a dashed edge to remove it; or type the edges here, separated by commas.')}</div>
           <div class="ctl-sub"><input class="in" id="cl-edges" style="width:100%" placeholder="e.g. 85, 95, 105" value="${esc(me.edges.join(', '))}"></div>` : ''}
-          <div ${me.by === 'bands' && me.bandMode === 'edges' ? 'hidden' : ''}><div class="ctl-step"><span class="n">2</span>${me.by === 'bands' ? `At most how many bands ${tip('Bands per group (whole area or each region). Fewer are made when the capacity cannot fill them at the minimum size.')}` : 'Into how many clusters'}</div>
-          <div class="ctl-sub"><input type="range" id="cl-kr" min="1" max="60" value="${Math.min(60, me.k)}"><input class="in" type="number" id="cl-k" min="1" max="80" value="${me.k}"></div></div>
+          <div ${me.by === 'bands' && me.bandMode === 'edges' ? 'hidden' : ''}><div class="ctl-step"><span class="n">2</span>${me.by === 'bands' ? `At most how many bands (1–20) ${tip('Bands per group (whole area or each region), up to 20. Fewer are made when the capacity cannot fill them at the minimum size.')}` : 'Into how many clusters'}</div>
+          <div class="ctl-sub"><input type="range" id="cl-kr" min="1" max="${me.by === 'bands' ? 20 : 60}" value="${Math.min(me.by === 'bands' ? 20 : 60, me.k)}"><input class="in" type="number" id="cl-k" min="1" max="${me.by === 'bands' ? 20 : 80}" value="${me.k}"></div></div>
           ${me.by === 'bands' && me.bandMode === 'auto' ? (() => { const sg = me.suggestBands(); return sg ? `<div class="small muted">${me.bandAuto ? 'Suggested' : `Your setting; suggestion is ${sg.k}`} ${tip(sg.why)}${me.bandAuto ? '' : ' · <button type="button" class="btn xs" id="cl-sg">Use suggestion</button>'}</div>` : ''; })() : ''}
           ${me.by === 'bands' ? `<div class="ctl-sub"><span class="small muted">each at least</span><input class="in" type="number" id="cl-mw" min="1" step="10" value="${me.mw}" style="width:5.5em"><span class="small muted">MW ${tip('Smallest band worth offering as one investment option. An analyst assumption: report it with the results.')}</span></div>` : ''}
           <div class="ctl-step"><span class="n">3</span>Counted across</div>
@@ -2924,7 +2926,7 @@ RD.ch = (function () {
       if ($('#cl-bm')) $('#cl-bm').onclick = (e) => { const x = e.target.dataset?.v; if (!x) return; me.bandMode = x; if (x === 'edges' && !me.edges.length) me.edges = me.autoEdges || []; me.render(); };
       if ($('#cl-edges')) $('#cl-edges').onchange = (e) => me.setEdges(e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number));
       if ($('#cl-sg')) $('#cl-sg').onclick = () => { me.bandAuto = true; me.render(); };
-      const setK = (v) => { if (me.by === 'bands') me.bandAuto = false; me.k = Math.max(1, Math.min(80, Math.round(v) || 1)); $('#cl-k').value = me.k; $('#cl-kr').value = Math.min(60, me.k); me.run(); };
+      const setK = (v) => { if (me.by === 'bands') me.bandAuto = false; me.k = Math.max(1, Math.min(me.by === 'bands' ? 20 : 80, Math.round(v) || 1)); $('#cl-k').value = me.k; $('#cl-kr').value = Math.min(me.by === 'bands' ? 20 : 60, me.k); me.run(); };
       $('#cl-k').onchange = (e) => setK(+e.target.value);
       if ($('#cl-mw')) $('#cl-mw').onchange = (e) => { me.mw = Math.max(1, +e.target.value || 100); if (me.bandAuto) me.render(); else { e.target.value = me.mw; me.run(); } };
       $('#cl-kr').onchange = (e) => setK(+e.target.value);
@@ -2988,7 +2990,7 @@ RD.ch = (function () {
       const left = I.n_excluded_no_value + I.n_excluded_over_limit;
       $('#cl-sum').innerHTML = `<p style="margin:0"><b>${I.n_clusters} clusters</b> from ${F.n(I.n_clustered)} of ${F.n(I.n_cells)} cells, ${F.gw(I.capacity_MW)}. ${fin(I.lcoe_variance_kept) ? `The grouping keeps <b>${F.pct(I.lcoe_variance_kept, 0)}</b> of the cell-to-cell LCOE variation.` : ''}
         ${left ? `${F.n(left)} cells are left out: ${F.n(I.n_excluded_no_value)} without capacity or a valid LCOE${I.n_excluded_over_limit ? `, ${F.n(I.n_excluded_over_limit)} above the LCOE limit` : ''}. They are drawn dashed and keep an empty cluster in the export.` : ''}</p>`;
-      body.innerHTML = `<div class="grid g2" id="cl-cards"></div><div id="cl-table" style="margin-top:16px"></div><div id="cl-sweep" style="margin-top:16px"></div>`;
+      body.innerHTML = `<div class="grid" id="cl-cards"></div><div id="cl-table" style="margin-top:16px"></div><div id="cl-sweep" style="margin-top:16px"></div>`;
       const cards = $('#cl-cards');
       const stageBox = $('#cl-map'); stageBox.innerHTML = '';
       stageBox.appendChild(CH.card({ title: 'Clusters on the grid', file: 'clusters_map_' + tag, svg: me.mapSvg(r), chips: [RD.techName(t), `k = ${I.k}`, I.by === 'both' ? `cost weight ${Math.round(I.cost_weight * 100)}%` : I.by === 'cost' ? 'by cost' : I.by === 'bands' ? (I.edges ? `band edges ${I.edges.join(', ')}` : `cost bands ≥ ${F.n(I.min_mw)} MW`) : 'by location'],
@@ -3013,24 +3015,31 @@ RD.ch = (function () {
         pool = pool.filter((q) => q[0] <= lim);   /* the axis follows the cut-off; capacity above it is stated in the note */
         if (pool.length) {
           /* axis from the minimum rounded down to the nearest ten to the maximum rounded up; bin width 1, 2, 5, 10, 20 or 50 so that at most 15 bins carry readable labels */
-          const vs = pool.map((q) => q[0]), lo = Math.floor(Math.min(...vs) / 10) * 10, top = Math.max(lo + 10, Math.ceil(Math.max(...vs) / 10) * 10);
-          const step = [1, 2, 5, 10, 20, 50].find((w) => (top - lo) / w <= 15) || 100, nb = Math.round((top - lo) / step), inn = new Array(nb).fill(0), out = new Array(nb).fill(0);
-          for (const [v, w, k] of pool) (k ? inn : out)[Math.max(0, Math.min(nb - 1, Math.floor((v - lo) / step)))] += w;
-          const cats = inn.map((_, i) => `${lo + i * step}–${lo + (i + 1) * step}`), nOut = out.some((x) => x > 0);
+          const vs = pool.map((q) => q[0]), lo = Math.floor(Math.min(...vs) / 10) * 10, vmax = Math.max(lo + 10, Math.ceil(Math.max(...vs) / 10) * 10);
+          const srt = pool.slice().sort((a, b) => a[0] - b[0]), capTot = srt.reduce((a, q) => a + q[1], 0);
+          let cum = 0, p98 = srt[srt.length - 1][0]; for (const [v, w] of srt) { cum += w; if (cum >= 0.98 * capTot) { p98 = v; break; } }
+          const top0 = Math.min(vmax, Math.max(lo + 10, Math.ceil(p98 / 10) * 10));
+          const step = [1, 2, 5, 10, 20, 50].find((w) => (top0 - lo) / w <= 15) || 100;
+          const top = Math.min(vmax, lo + Math.ceil((top0 - lo) / step) * step), ovf = top < vmax;   /* top sits on the bin grid; the overflow bar holds cells at or above it */
+          const nb = Math.round((top - lo) / step) + (ovf ? 1 : 0), inn = new Array(nb).fill(0), out = new Array(nb).fill(0);
+          for (const [v, w, k] of pool) (k ? inn : out)[ovf && v >= top ? nb - 1 : Math.max(0, Math.min(nb - 1 - (ovf ? 1 : 0), Math.floor((v - lo) / step)))] += w;
+          const ovfMW = ovf ? inn[nb - 1] + out[nb - 1] : 0, ovfN = ovf ? pool.filter((q) => q[0] >= top).length : 0;
+          const cats = inn.map((_, i) => ovf && i === nb - 1 ? `≥${top}` : `${lo + i * step}–${lo + (i + 1) * step}`), nOut = out.some((x) => x > 0);
           /* bands on the histogram: what each band holds; user edges are drawn as dashed lines */
           const BT = I.by === 'bands' ? (I.band_table || []) : [], manual = !!I.edges, mw = I.min_mw;
           const BCol = me.bandColors(I), spans = BT.map((b) => ({ color: BCol[b.band], lo: manual ? (b.from ?? lo) : b.lcoe_min, hi: manual ? (b.to ?? top) : b.lcoe_max, warn: b.below_min,
-            label: `B${b.band} · ${F.n(b.capacity_MW)} MW`, title: `Band ${b.band}: ${F.n(b.capacity_MW)} MW in ${b.n_cells} cells, LCOE ${F.n(b.lcoe_min, 1)}–${F.n(b.lcoe_max, 1)} ${U} (capacity-weighted ${F.n(b.lcoe, 1)})${b.below_min ? `; below the ${F.n(mw)} MW minimum` : ''}` }));
+            label: BT.length > 5 ? `B${b.band}` : `B${b.band} · ${F.n(b.capacity_MW)} MW`, title: `Band ${b.band}: ${F.n(b.capacity_MW)} MW in ${b.n_cells} cells, LCOE ${F.n(b.lcoe_min, 1)}–${F.n(b.lcoe_max, 1)} ${U} (capacity-weighted ${F.n(b.lcoe, 1)})${b.below_min ? `; below the ${F.n(mw)} MW minimum` : ''}` }));
           me.autoEdges = manual ? me.autoEdges : BT.slice(1).map((b, i) => Math.round((BT[i].lcoe_max + b.lcoe_min)) / 2);
           cards.appendChild(CH.card({ title: `Capacity by LCOE · ${RD.techName(t)}`, file: 'clusters_lcoe_hist_' + tag,
-            svg: CH.hist({ edges: Array.from({ length: nb + 1 }, (_, i) => lo + i * step), series: [{ name: 'In clusters / bands', cls: 's-accent', vals: inn }, ...(nOut ? [{ name: 'Left out', cls: 's-ink', vals: out }] : [])], yLabel: 'Potential capacity (MW)', xLabel: `Screening LCOE (${U}), bins of ${step}`, unit: 'MW', xUnit: U, H: spans.length ? 380 : 320, spans, lines: manual ? I.edges : [] }),
+            svg: CH.hist({ edges: Array.from({ length: nb + 1 }, (_, i) => lo + i * step), overflow: ovf ? `≥ ${top}` : null, series: [{ name: 'In clusters / bands', cls: 's-accent', vals: inn }, ...(nOut ? [{ name: 'Left out', cls: 's-ink', vals: out }] : [])], yLabel: 'Potential capacity (MW)', xLabel: `Screening LCOE (${U}), bins of ${step}`, unit: 'MW', xUnit: U, W: 1200, H: spans.length ? 420 : 360, spans, lines: manual ? I.edges.filter((e) => !ovf || e < top) : [] }),
             legend: [['In clusters / bands', 'accent'], ...(nOut ? [['Left out (group below the minimum band size)', 'ink-3']] : [])], chips: [RD.techName(t)],
-            info: `Histogram: total potential capacity (MW, printed on each bar) per LCOE bin, bins closed on the left [a, b), for every cell with capacity and a valid LCOE. Use it to set the cut-off and to judge how many groups the pool supports: a tall, narrow peak holds little cost spread, a long tail holds little capacity. The axis runs from the cheapest cell rounded down to the nearest ten (${lo} ${U}) to the costliest rounded up (${top} ${U}); every cell up to the LCOE cut-off is in a bar.${above.length ? ` Not shown: ${F.n(aboveMW)} MW in ${above.length} cells above the cut-off of ${I.max_lcoe} ${U}.` : ''}`,
+            info: `Histogram: total potential capacity (MW, printed on each bar) per LCOE bin, bins closed on the left [a, b), for every cell with capacity and a valid LCOE. Use it to set the cut-off and to judge how many groups the pool supports: a tall, narrow peak holds little cost spread, a long tail holds little capacity. The axis runs from the cheapest cell rounded down to the nearest ten (${lo} ${U})${ovf ? ` to the 98th capacity percentile rounded up (${top} ${U}); the last bar, marked ≥ ${top}, holds every cell at or above it (${F.n(ovfMW)} MW in ${ovfN} cells, up to ${vmax} ${U})` : ` to the costliest cell rounded up (${top} ${U})`}; every cell up to the LCOE cut-off is in a bar.${above.length ? ` Not shown: ${F.n(aboveMW)} MW in ${above.length} cells above the cut-off of ${I.max_lcoe} ${U}.` : ''}`,
             csv: () => [['lcoe_bin', 'in_clusters_MW', 'left_out_MW'], ...cats.map((c, i) => [c, +inn[i].toFixed(3), +out[i].toFixed(3)])] }));
           const hc = cards.lastElementChild, hs = hc.querySelector('svg[data-xlo]');
+          if (ovf) hc.appendChild(el(`<div class="small muted" style="margin-top:6px">Last bar (≥ ${top} ${U}): ${F.n(ovfMW)} MW in ${F.n(ovfN)} cells from ${top} to ${vmax} ${U}, the costliest 2 % of capacity, drawn as one bar so the rest stays readable.</div>`));
           if (above.length) hc.appendChild(el(`<div class="small muted" style="margin-top:6px">Not shown: ${F.n(aboveMW)} MW in ${F.n(above.length)} cells above the LCOE cut-off of ${I.max_lcoe} ${U}.</div>`));
           if (BT.length) {
-            const note = el(`<div class="small muted" style="margin-top:6px">${manual ? `<b>My edges.</b> Click the chart to add an edge (rounded to 0.5 ${U}); click a dashed edge to remove it. Bands under ${F.n(mw)} MW are drawn in orange and kept.` : `<b>Equal capacity.</b> ${BT.length} bands, each at least ${F.n(mw)} MW. <button type="button" class="btn xs" id="cl-toedges">Edit these edges</button>`}</div>`);
+            const note = el(`<div class="small muted" style="margin-top:6px">${manual ? `<b>My edges.</b> Click the chart to add an edge (rounded to 0.5 ${U}); click a dashed edge to remove it. Bands under ${F.n(mw)} MW are drawn in orange and kept.` : `<b>Equal capacity.</b> ${BT.length} bands, each at least ${F.n(mw)} MW.${BT.length > 5 ? ' Hover a band for its capacity; the map legend lists all bands.' : ''} <button type="button" class="btn xs" id="cl-toedges">Edit these edges</button>`}</div>`);
             hc.appendChild(note);
             const te = note.querySelector('#cl-toedges'); if (te) te.onclick = () => { me.bandMode = 'edges'; me.edges = me.autoEdges.slice(); me.render(); };
           }
@@ -3041,7 +3050,7 @@ RD.ch = (function () {
               if (ed) { me.setEdges(me.edges.filter((x) => x !== +ed.dataset.edge)); return; }
               const bb = hs.getBoundingClientRect(), d = hs.dataset, W = +d.w, xs = (ev.clientX - bb.left) / bb.width * W;
               const v = +d.xlo + (xs - +d.ml) / (W - +d.ml - +d.mr) * (+d.xhi - +d.xlo);
-              if (v > +d.xlo && v < +d.xhi) me.setEdges([...me.edges, Math.round(v * 2) / 2]);
+              if (v > +d.xlo && v < (ovf ? top : +d.xhi)) me.setEdges([...me.edges, Math.round(v * 2) / 2]);
             });
           }
         } }
@@ -3052,7 +3061,7 @@ RD.ch = (function () {
       const oldPts = RD.data.clusterCurve(s, t).map((x) => [x.cum / 1000, x.lcoe]);
       const ys = cellPts.map((q) => q[1]), cap = CH.quant(ys, 0.97) * 1.15, clipped = ys.some((y) => y > cap);
       const series = [{ name: 'Cells', cls: 's-ink', step: true, pts: cellPts }, ...(oldPts.length ? [{ name: 'Stored clusters', cls: 's-old', step: true, pts: oldPts }] : []), { name: 'New clusters', cls: 's-new', step: true, pts: newPts }];
-      cards.appendChild(CH.card({ title: 'Supply curve: cells against clusters', file: 'clusters_supply_' + tag, svg: CH.xy({ series, H: 420, xLabel: 'Cumulative capacity (GW)', yLabel: `Screening LCOE (${U})`, xMin: 0, yMax: clipped ? cap : undefined }),
+      cards.appendChild(CH.card({ title: 'Supply curve: cells against clusters', file: 'clusters_supply_' + tag, svg: CH.xy({ series, W: 1200, H: 440, xLabel: 'Cumulative capacity (GW)', yLabel: `Screening LCOE (${U})`, xMin: 0, yMax: clipped ? cap : undefined }),
         legend: [['Cells', 'ink-3'], ...(oldPts.length ? [['Stored clusters (pipeline)', 'violet']] : []), ['New clusters', 'accent']], chips: [RD.techName(t)],
         info: 'The grey line is every clustered cell, cheapest first. The bold line is the new clusters, each at its capacity-weighted LCOE. Where the bold steps follow the grey line, the grouping keeps the cost structure. A long flat step across a rising grey line hides expensive cells behind an average.',
         note: (clipped ? `Y axis capped at ${F.n(cap, 0)} ${U}. The most expensive cells run above the frame. ` : '') + (oldPts.length && (I.n_excluded_over_limit || oldPts[oldPts.length - 1][0] * 1000 > I.capacity_MW * 1.02 || oldPts[oldPts.length - 1][0] * 1000 < I.capacity_MW * 0.98) ? 'The stored clusters cover a different set of cells or capacity, so the curves need not end at the same point.' : ''),

@@ -3,6 +3,12 @@
 Release notes for RESource, newest first. Each entry is meant to be used as the notes
 of the GitHub release with the same tag.
 
+## Unreleased
+
+### Dash
+- Capacity-by-LCOE histogram: fine bins up to the 98th capacity percentile, with one overflow bar (e.g. "≥ 670") for the costliest 2 % of capacity, stated in a note; the histogram and the supply curve are now full width, histogram first.
+- Equal-capacity cost bands are limited to 20 per group.
+
 ## dash_v1.0.0 (2026-12-11)
 
 First stable release of the RESource Dash (`resource-dash`, `RESource_dash.html`), a single HTML file that opens RESource `.h5` stores in the browser with Pyodide. No server, no installation and no data are baked into the file. Changes since Dash 0.3.0 (shipped with `beta_v2.1.0`).
