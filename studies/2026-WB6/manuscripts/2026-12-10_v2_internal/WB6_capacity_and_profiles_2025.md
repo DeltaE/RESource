@@ -11,7 +11,7 @@ and onshore wind capacity, how the wind capacity is split into cost-ranked clust
 and the hourly capacity-factor (CF) profiles for each resulting technology. It also
 sets out every rule used to obtain these values, checks the results against published
 capacities, projects and prices ([Section 5](#sec-comparison)), and explains how to reproduce every
-number in the RESource dash ([Section 7.3](#sec-dash)).
+number in the RESource dash ([Section 7.2](#sec-dash)).
 
 - **Weather year:** 2025 (ERA5 reanalysis, hourly, 8,760 steps).
 - **Technologies per country:** one solar cluster and up to five wind clusters.
@@ -30,12 +30,61 @@ number in the RESource dash ([Section 7.3](#sec-dash)).
 
 : Table 1. Developable solar and onshore wind capacity and number of wind clusters by country, Western Balkans (WB6), weather year 2025. Capacity is the value after land-use sharing, the country haircut and the screening LCOE threshold ([Sections 4.4](#sec-sharing) and [4.5](#sec-clustering)). Totals are summed before rounding. <a id="tbl-capacity"></a>
 
-> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage: land-use sharing, country haircut and screening-LCOE threshold ([Sections 4.4](#sec-sharing)–[4.5](#sec-clustering)). Reproduce in the RESource dash from the summary cards and the Clusters tab ([Section 7.3](#sec-dash)).
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage: land-use sharing, country haircut and screening-LCOE threshold ([Sections 4.4](#sec-sharing)–[4.5](#sec-clustering)). Reproduce in the RESource dash from the summary cards and the Clusters tab ([Section 7.2](#sec-dash)).
 
 Fewer than five wind clusters are reported where a country has too few eligible
 ERA5 cells to form five clusters of at least ten unique ERA5 cells each
 ([Section 4.5](#sec-clustering)); Kosovo, Montenegro and North Macedonia therefore
 have a single wind cluster.
+
+> **Note: the ten-cell minimum.** The minimum of ten ERA5 cells per cluster is a modeller(Elias)'s
+choice, not a value taken from the literature. We tested minimums of 5, 10 and 20 cells.
+Changing it does not alter any country's wind capacity, because the clusters only divide the
+same eligible cells. It changes how many clusters each country gets and how far apart their
+costs are. With five cells, the numbers of wind clusters become Albania 5, Bosnia and Herzegovina 5,
+Kosovo 2, Montenegro 3, North Macedonia 2 and Serbia 5. The cheapest cluster also gets cheaper,
+for example 63 instead of 84 USD/MWh in Montenegro and 69 instead of 77 USD/MWh in Albania.
+With twenty cells, Albania and Bosnia and Herzegovina fall to a single cluster. Serbia keeps five
+clusters of 21 cells under all three settings. How well each cluster profile represents its
+member cells changes little: the capacity-weighted mean correlation between member-cell hourly
+CF and the cluster profile varies by no more than 0.03 within any country (0.74–0.88 across
+countries). Smaller clusters therefore give more cost detail at little loss of profile
+representativeness. The ten-cell minimum is a cautious middle setting rather than a
+constraint imposed by the data. Source: `studies/2026-WB6/scripts/wb6_min_cells_sensitivity.py`,
+output `results/Studies/WB6_capacity_note/min_cells_sensitivity_2025_20261210_193039/`.
+
+## 1.1 What is new compared with the British Columbia study <a id="sec-new"></a>
+
+RESource was first applied to British Columbia [@islam2026bc]. This study is its first
+application to several countries at once. The changes are of two kinds.
+
+**In this study (method):**
+
+- **Six countries.** Each country is run separately with the same configuration
+  (`config/WB6/scenarios/baseline.yaml`), and the results are then compared across
+  countries ([Section 4.1](#sec-data)).
+- **European land data.** Land cover uses CORINE Land Cover 2018, with class lists
+  chosen from where existing solar and wind plants in the region are built ([Section 4.2](#sec-land)).
+- **Shared land and haircuts.** Land suited to both technologies is split 40/60 between
+  solar and wind, and a country-specific haircut is then applied ([Section 4.4](#sec-sharing)).
+- **Wind cost bands of whole ERA5 cells.** Wind clusters are cost bands of at least ten
+  whole ERA5 cells, so no weather cell is split between clusters ([Sections 4.5](#sec-clustering)
+  and [4.6](#sec-cellpieces)). Section 1 reports a sensitivity test of the ten-cell minimum.
+- **Comparison with published data.** Results are compared with installed capacity,
+  published potentials, existing plant locations, capacity factors and auction prices
+  ([Section 5](#sec-comparison)).
+
+**In the RESource tool since the British Columbia study (repository history, August–December 2026):**
+
+- Packaging and environments managed with `uv` and a locked environment, so a run can be
+  recreated from a clean checkout ([Section 7.1](#sec-inputs)).
+- Improved scenario handling in the configuration, and output folders named by scenario, year and date.
+- A critical correction to land-cover clipping: rasters had been clipped in the British Columbia
+  projection (EPSG:3005) instead of the projection of each region. All WB6 runs were rebuilt after
+  this fix, which is now covered by a regression test. The land-availability calculation was
+  also corrected.
+- The RESource dash, a single HTML file that opens the regional stores in a browser to show
+  maps, supply curves, clusters and profiles ([Section 7.2](#sec-dash)).
 
 # 2. Capacity by country and cluster <a id="sec-capacity"></a>
 
@@ -66,7 +115,7 @@ have a single wind cluster.
 
 : Table 2. Solar and wind clusters by country, Western Balkans (WB6), weather year 2025. Capacity is the developable capacity after land-use sharing and the country haircut ([Section 4.4](#sec-sharing)). Cells is the number of unique 0.25° ERA5 cells in the cluster; a cell cut by municipality borders counts once ([Section 4.6](#sec-cellpieces)). Screening LCOE is the capacity-weighted mean screening LCOE of the member cells, including grid connection, used to rank and threshold cells ([Section 4.5](#sec-clustering)). CF mean is the annual mean of the cluster's hourly capacity-factor profile. CF p50 is the median hourly capacity factor; for wind it lies well below the mean, showing that annual energy comes disproportionately from a minority of windy hours. CF p95 is the 95th percentile of the 8,760 hourly values, i.e. the value exceeded in 5 % of hours (438 h), and characterises near-peak output; a value near 1.0 indicates power-curve saturation ([Section 6](#sec-limitations)). Low-CF hours is the share of hours with capacity factor below 0.10, an indicator of how often the cluster needs firming from other resources. For solar, CF p50 and low-CF hours are dominated by night-time hours (about 55 % of the year) and mainly confirm the diurnal cycle; for wind they differentiate clusters with similar mean CF (e.g. RS_wind_1 and ME_wind_1 have the same mean CF of 0.30, but medians of 0.21 and 0.19 and low-CF shares of 32 % and 36 %). <a id="tbl-clusters"></a>
 
-> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage (sharing, haircut, threshold and cost-band clustering, [Section 4.5](#sec-clustering)); CF statistics from the cluster profiles of ERA5 2025. Reproduce in the dash Clusters tab and cluster supply curve ([Section 7.3](#sec-dash)). CF p50 and low-CF hours are computed in the same post-processing stage and reported in the cluster table only; the dash does not display them.
+> Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units), followed by the study post-processing stage (sharing, haircut, threshold and cost-band clustering, [Section 4.5](#sec-clustering)); CF statistics from the cluster profiles of ERA5 2025. Reproduce in the dash Clusters tab and cluster supply curve ([Section 7.2](#sec-dash)). CF p50 and low-CF hours are computed in the same post-processing stage and reported in the cluster table only; the dash does not display them.
 
 ![<a id="fig-clusters"></a>**Figure 1. Wind clusters by cost band, Western Balkans (WB6), weather year 2025.** Cells with wind screening LCOE ≤ 130 USD/MWh are grouped per country into up to five cost bands of near-equal count, each of at least ten whole ERA5 cells ([Sections 4.5](#sec-clustering) and [4.6](#sec-cellpieces)); no cluster crosses a border. Fill gives the capacity-weighted screening LCOE of each cluster in five fixed bins (50–70, 70–85, 85–100, 100–115 and 115–130 USD/MWh; dark = cheaper), so that colours compare across countries; the cost-band rank of each cluster within its country is given in [Table 2](#tbl-clusters). The inset shows the capacity of each country split by the same bins, on the same basis as the map labels. Labels give the capacity of every cluster in GW after the 40/60 land split and the country haircut, as in [Table 2](#tbl-clusters). Light-grey cells are above the threshold or have no developable land.](figures/WB6_capacity_and_profiles_2025_Figure1_Wind_clusters.png)
 
@@ -171,6 +220,8 @@ helipads, aprons and gates is excluded for both technologies. This is the only b
 
 [Figure 3](#fig-land) shows the result of the four rules. The share of land available for wind exceeds that for solar in all six countries (Serbia 59.4 % against 53.4 %, Kosovo 52.2 % against 41.2 %, Bosnia and Herzegovina 51.3 % against 37.7 %, Montenegro 49.1 % against 21.7 %, Albania 37.2 % against 33.7 %, North Macedonia 35.2 % against 22.5 %), because the wind class list keeps broad-leaved forest, natural grassland and transitional woodland-shrub ([Table 4](#tbl-clc)), which the solar list excludes. The gap is largest in Montenegro (27 percentage points). For both technologies, availability is highest in the lowlands of northern Serbia and lowest in the mountainous south of the region, in Montenegro, North Macedonia and northern Albania. These shares are land eligibility only; the capacities in [Table 1](#tbl-capacity) are further reduced by land-use sharing, the country haircut and the screening-LCOE threshold.
 
+[Table A1](#tbl-stepwise) and Figures [A1](#fig-a1)–[A6](#fig-a6) ([Annex A](#sec-annex-stepwise)) show how much land each rule removes when the rules are applied one after another, in the order used by RESource: protected and sensitive areas, terrain slope, land cover, then airports. For solar, land cover removes the most land in every country (30–59 percentage points of country area). For wind, slope removes the most land in Albania, Montenegro and Bosnia and Herzegovina. In North Macedonia and Kosovo the protected and sensitive areas remove the most. In Serbia land cover removes the most. Airport buffers remove less than 0.05 percentage points everywhere. A rule's loss depends on its position in the sequence, because each rule can only remove land that earlier rules have left. The losses therefore show the contribution of each rule in this order, not its effect on its own.
+
 ![<a id="fig-land"></a>**Figure 3. Share of land available for utility-scale solar PV (left) and onshore wind (right) after all exclusions, by ERA5 cell, Western Balkans (WB6).** Shading gives the share of each 0.25° × 0.25° ERA5 cell, clipped to the country boundary, that remains after the land-cover, slope, protected-area and airport rules of [Section 4.2](#sec-land) (0 % = fully excluded, 100 % = fully eligible). Labels give each country's eligible area as a share of its total land area. Thin white lines are GADM level-1 boundaries; thick lines are country borders. Land availability is independent of the weather year; the year is stated for consistency with the other figures.](figures/WB6_capacity_and_profiles_2025_Figure3_Land_availability.png)
 
 > Source: CORINE Land Cover 2018, GAEZ v4 slope and exclusion masks and OpenStreetMap aeroway features, applied in the land-availability stage of the RESource regional runs `VRElow_2025_20261210` (configuration `config/WB6/scenarios/baseline.yaml`, `lands` and `filters` blocks); country shares are area-weighted sums over the cells. Reproduce in the dash Layers tab (Land availability) and the developable-share summary card.
@@ -194,8 +245,9 @@ helipads, aprons and gates is excluded for both technologies. This is the only b
 Screening LCOE for each cell includes a connection cost to the nearest grid node: 2.6 million
 USD per km for new connection and 0.56 million USD per km for line rebuild, both as
 configured in RESource
-(`grid_connection_cost_per_Km`, `tx_line_rebuild_cost`). Grid nodes are taken from
-OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
+(`grid_connection_cost_per_Km`, `tx_line_rebuild_cost` in `config/WB6/base.yaml`).
+The configuration attributes both values to MISO (Midcontinent Independent System Operator,
+United States) transmission cost estimates. These are US costs applied unchanged to the Western Balkans. The same MISO source used in the British Columbia application [@islam2026bc]. Grid nodes are taken from OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
 rank higher.
 
 **How to read the screening LCOE.** Following the British Columbia application of
@@ -260,9 +312,25 @@ was set from population density and the share of farmland layers:
 | North Macedonia | 61 (56) | 8,143 | 3,259 | 2,607 | 26,318 | 15,809 | 11,066 |
 | Serbia | 190 (183) | 60,581 | 24,233 | 16,963 | 139,503 | 83,712 | 46,041 |
 
-: Table 8. Capacity (MW) by country after each reduction step, before the screening LCOE threshold. *Cells (shared)* gives the number of unique ERA5 cells with developable land and, in brackets, those developable for both technologies (land-use sharing itself is applied per cell piece); *technical* is available land × land-use intensity. <a id="tbl-steps"></a>
+: Table 8. Capacity (MW) by country after each reduction step, before the screening LCOE threshold. *Cells (shared)* gives the number of unique ERA5 cells with developable land and, in brackets, those developable for both technologies (land-use sharing itself is applied per cell piece); <a id="tbl-steps"></a>
 
 > Source: RESource regional runs `VRElow_2025_20261210` (one per country; configuration `config/WB6/scenarios/baseline.yaml`, ERA5 weather year 2025, GADM 4.1 level-1 units): *technical* is the cell potential capacity of the stores (dash summary cards); the later columns are the land-use sharing and haircut steps of the study post-processing stage.
+
+**How to read Table 8.** The columns are capacity in MW, and each one follows from the one before:
+
+- **Technical:** all eligible land × land-use intensity (1.45 MW/km² for solar, 3.0 MW/km² for wind;
+  [Table 6](#tbl-tech)). This is the capacity if every eligible km² were used for that technology alone.
+- **After sharing:** technical capacity after the 40/60 land split. In a cell piece where land suits
+  both technologies, solar is counted at 40 % and wind at 60 %; pieces that suit only one
+  technology keep 100 %. Almost all cells suit both, so this column is close to 40 % of the
+  technical value for solar and 60 % for wind.
+- **After haircut:** the after-sharing value × the country factor in [Table 7](#tbl-haircut).
+
+Example, Albania: solar 14,019 MW technical → 5,607 MW after sharing (14,019 × 0.40) →
+3,925 MW after haircut (5,607 × 0.70). Wind 32,039 MW → 19,229 MW (slightly above 60 %, because
+a few pieces suit wind only) → 11,537 MW (19,229 × 0.60). The screening-LCOE threshold
+([Section 4.5](#sec-clustering)) is applied after this table and gives the capacities in
+[Table 1](#tbl-capacity).
 
 ## 4.5 Screening-LCOE thresholds and clustering <a id="sec-clustering"></a>
 
@@ -311,6 +379,8 @@ users who need it can split by piece-level screening LCOE from the cell tables, 
 the caveat that the resulting profiles are not independent.
 
 # 5. Comparison with published data <a id="sec-comparison"></a>
+
+> **Note on how this section was compiled.** The reference data in this section were found with Google searches and AI-assisted (Claude) searches, and then compiled by AI. They are not a systematic literature review. Before you cite any of these numbers, check it against its primary source, using the [V]/[K]/[?] tags below.
 
 This section compares the model with what exists or has been published for the six
 countries. All reference data were collected on 2026-12-10; each number carries a tag
@@ -534,7 +604,7 @@ calibrated to regional costs before it is compared with auction results.
    change the CF profiles or screening LCOE.
 7. **One weather year.** All results use 2025 only; inter-annual variability is not
    represented. Runs for 2023 and 2024 that predate the correction of the land-cover
-   clipping projection ([Section 7.4](#sec-crs)) were not retained; rerun
+   clipping projection were not retained; rerun
    `resource … --year 2023` to recreate them.
 8. **Slope rule.** Only the GAEZ 30 arc-second slope layer was applied; the finer
    Copernicus DEM slope layer listed in the configuration was not on disk.
@@ -555,86 +625,36 @@ calibrated to regional costs before it is compared with auction results.
 - **[Figure 5](#fig-profiles):** `uv run python studies/2026-WB6/scripts/wb6_profile_plot.py --year 2025`.
 - **Figures [1](#fig-clusters)–[4](#fig-lcoe):** `notebooks/studies_WB6/publication_plots.ipynb` with
   `WEATHER_YEAR = 2025`, `DATESTAMP = '20261210'`; output folder in the input manifest.
-- **Checks:** `stats/WB6_capacity_and_profiles_2025_Checks.csv` ([Section 7.3](#sec-dash)) and
+- **Figures A1–A6 ([Annex A](#sec-annex-stepwise)):** drawn by the regional runs themselves; stacked with
+  `uv run python studies/2026-WB6/scripts/wb6_stepwise_land_figures.py studies/2026-WB6/manuscripts/2026-12-10_v2_internal/figures`.
+- **Cluster-size sensitivity ([Section 1](#sec-summary) note):**
+  `uv run python studies/2026-WB6/scripts/wb6_min_cells_sensitivity.py --year 2025`, output
+  `results/Studies/WB6_capacity_note/min_cells_sensitivity_2025_20261210_193039/`.
+- **Checks:** `stats/WB6_capacity_and_profiles_2025_Checks.csv` (dash against study outputs) and
   `provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256` (check from this folder with `sha256sum -c provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256`).
 
-## 7.2 Provenance of reported values <a id="sec-provenance"></a>
+**Reproducibility statement.** Every table, figure and number in this report can be regenerated from a clean, locked checkout (`uv sync --locked --all-extras`) with the configuration and commands listed above. The six country runs come from the RESource workflow. Everything else is produced from the country results by the scripts and notebook listed there. No value was edited by hand in an output file. Two values have weaker provenance than the rest. First, the percentages in [Table A1](#tbl-stepwise) are copied from the panel titles of the run maps, because the workflow does not save them to a data file; regenerating the maps reproduces them. Second, the grid connection costs are configured inputs whose published source is still to be confirmed ([Section 4.3](#sec-cost)).
 
-Tables [1](#tbl-capacity) and [2](#tbl-clusters) are read from `clusters/WB6_2025_capacity_clusters.csv`; [Table 8](#tbl-steps) from
-`provenance/method_and_steps.json` (`steps.<code>`); [Table 3](#tbl-files) from `clusters/timeseries/`. The figure
-labels in Figures [3](#fig-land) and [4](#fig-lcoe) are the notebook's own aggregates of the `cells` tables (Figure 4 after the land-use split and haircut of `wb6_capacity_note.py`).
-[Table 11](#tbl-sites) and the site statistics of [Sections 5.3](#sec-sites) and [5.4](#sec-cf) come from
-`stats/WB6_capacity_and_profiles_2025_Site_check.csv` (`scripts/wb6_site_check.py`); the
-saturation and cut-out counts of [Section 6](#sec-limitations) and the [Figure 5](#fig-profiles) caption from
-`stats/WB6_capacity_and_profiles_2025_Profile_stats.csv` (`scripts/wb6_profile_plot.py`);
-the dash checks of [Section 7.3](#sec-dash) from `stats/WB6_capacity_and_profiles_2025_Checks.csv`.
-Reference numbers are in `WB6_capacity_and_profiles_2025_Literature_Verification.md`.
+## 7.2 Reproducing the numbers in the RESource dash <a id="sec-dash"></a>
 
-## 7.3 Reproducing the numbers in the RESource dash <a id="sec-dash"></a>
-
-The dash is a single HTML file that reads `.h5` stores in the browser. It runs the
-same Python (`RESource.dash.store_summary.summarize_store`, under Pyodide) that
-`scripts/wb6_dash_check.py` runs on the command line, so what the dash shows can be
-checked without a browser.
-
-1. **Build and open.** `uv sync --locked --extra dash && uv run resource-dash --out RESource_dash.html`,
-   then open the file in a browser.
-2. **Load the six stores** with the file picker:
+1. **Write the report's clusters into the stores.** Run once:
+   `uv run python studies/2026-WB6/scripts/wb6_capacity_note.py --year 2025 --write-store`.
+   This applies the settings of this report (40/60 land sharing, country haircut, screening
+   LCOE ≤ 100 USD/MWh for solar and ≤ 130 USD/MWh for wind, up to five wind cost bands of at
+   least ten ERA5 cells each). It saves the resulting clusters and their hourly profiles in each
+   country store.
+2. **Open the dash.** Open `RESource_dash.html` (repository root) in a web browser and load
+   the six stores with the file picker:
    `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/resources_WesternBalkanRegions_<code>_VRElow_2025_20261210.h5`
-   for `AL BA XK ME MK RS`. The stores must have been post-processed with
-   `wb6_capacity_note.py --write-store` ([Section 7.1](#sec-inputs)); the run metadata then shows
-   `clusters_source` and `clusters_method`.
-3. **Where each number appears.**
+   (`AL BA XK ME MK RS`).
+3. **Read the clusters.** The dash reads the stored clusters directly:
+   - **Supply** tab (level *clusters*, the default): capacity and screening LCOE of each cluster
+     ([Tables 1](#tbl-capacity) and [2](#tbl-clusters)).
+   - **Map** tab, with the *clusters* overlay switched on: cluster outlines ([Figure 1](#fig-clusters)).
+   - **Profiles** tab: hourly cluster profiles ([Table 3](#tbl-files)).
 
-   | Note | Dash | Store table |
-   |---|---|---|
-   | [Table 8](#tbl-steps) "technical" MW | Summary cards: Solar GW, Wind GW (× 1,000) | `cells.potential_capacity_<tech>` |
-   | [Figure 3](#fig-land) labels (land share) | Summary card: developable share | `cells.Developable_area_<tech>` / `geom_area_km2` |
-   | [Table 1](#tbl-capacity), [Table 2](#tbl-clusters) capacity and screening LCOE | Summary card: clusters, cluster capacity; Clusters tab and cluster supply curve | `clusters/<tech>` (`potential_capacity`, `lcoe`, `Rank`, `n_cells`, `CF_mean`, `CF_p95`, `municipalities`) |
-   | [Figure 1](#fig-clusters) cluster map | Clusters tab map (per store) or Map tab cluster outlines | `clusters/<tech>.geometry` |
-   | [Table 3](#tbl-files) profiles | Profiles tab: fleet = capacity-weighted mean of the clusters; per-cluster monthly and diurnal means | `timeseries/clusters/<tech>` |
-   | Figures [3](#fig-land), [4](#fig-lcoe) cell maps | Layers tab: Land availability, Cost score (LCOE); "Publication" export gives the PNG | `cells` |
-
-4. **What the dash does not reproduce.** The dash's cell capacities are the technical
-   potential; the 40/60 sharing and the country haircut exist only in the cluster
-   tables written by the study script (their `potential_capacity` is the final
-   capacity, as stated in `_meta.clusters_method`). The dash's own *Cluster explorer*
-   is an exploratory k-means on location and screening LCOE; it is not the ranked cost-band
-   method of [Section 4.5](#sec-clustering) and will not return [Table 2](#tbl-clusters). Use the stored clusters.
-5. **Automated check.** `uv run python studies/2026-WB6/scripts/wb6_dash_check.py <note run dir> <Checks.csv>`
-   compares, for every store and technology, the dash's technical capacity, cluster
-   count, cluster capacity, cluster screening LCOE range, every cluster's capacity and screening LCOE,
-   profile length and start, and the capacity-weighted fleet CF with the CSV/JSON of
-   this folder. The result for this study is in
-   `stats/WB6_capacity_and_profiles_2025_Checks.csv`.
-
-## 7.4 Verification of the land-cover clipping projection <a id="sec-crs"></a>
-
-During preparation of this study, the CORINE land-cover raster was found to have been
-clipped and resampled in EPSG:3005 (NAD83 / BC Albers) rather than in the configured
-regional CRS, EPSG:3035. Reprojecting the 100 m raster through an unrelated Albers
-projection before class selection shifted class boundaries by up to one raster cell
-and changed the available area per ERA5 cell by a few per cent. All results in this
-study use the corrected clipping. [Table 12](#tbl-crs) quantifies the effect of the correction on
-the aggregate results: solar capacity rose by 2–5 % in every country; wind capacity
-changed by less than 1 % except in Albania (+14 %) and North Macedonia (+18 %); and
-cells crossing the 130 USD/MWh threshold changed the number of wind clusters in three
-countries.
-
-| Quantity | Clipped in EPSG:3005 | Clipped in EPSG:3035 (this study) | Change |
-|---|---:|---:|---|
-| WB6 solar (MW) | 27,969 | 29,047 | +3.9 % |
-| WB6 wind (MW) | 52,313 | 52,938 | +1.2 % |
-| Wind clusters | 24 | 25 | Albania 4 → 5, Bosnia and Herzegovina 5 → 4, North Macedonia 3 → 4 |
-
-: Table 12. Aggregate results with the CORINE land-cover raster clipped in EPSG:3005 and in the configured EPSG:3035, weather year 2025. *Change* is the EPSG:3035 result relative to the EPSG:3005 result; for wind clusters it lists the countries whose cluster count changed because cells crossed the 130 USD/MWh screening threshold. Wind cluster counts in this table were obtained with the piece-based count of [Section 4.6](#sec-cellpieces); the comparison is between the two projections, both under that count. <a id="tbl-crs"></a>
-
-> Source: regional runs `VRElow_2025_20261118` (CORINE clipped in EPSG:3005) and `VRElow_2025_20261210` (EPSG:3035), identical configuration and post-processing otherwise.
-
-The clipping function `RESource.lands.clip_to_boundary_and_resample_raster` now
-requires the regional CRS from the configuration; the behaviour is fixed by the
-regression test `tests/test_raster_clip_output.py`. The corresponding source patch is
-stored as `WB6_capacity_and_profiles_2025_Working_Tree.patch`.
+Do not use the **Cluster** tab to reproduce these clusters. It regroups cells with its own k-means on
+location and cost, and no setting there reproduces the report's cost bands, land sharing or haircut.
 
 # References
 
