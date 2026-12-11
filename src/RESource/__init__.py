@@ -36,7 +36,7 @@ Version: 2025.07
 License: MIT
 """
 
-__version__ = "2025.7.0"
+__version__ = "2.1.0"
 __author__ = "Md Eliasinul Islam"
 
 
