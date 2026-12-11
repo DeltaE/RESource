@@ -1315,7 +1315,7 @@ RD.ch = (function () {
       const x0 = f.x(cl(b.lo)), x1 = f.x(cl(b.hi)), yy = f.m.t + 10 + (j % 2) * 26, col = b.warn ? 'var(--crit, #d55e00)' : (b.color || 'var(--accent)');
       s += `<g class="band-span"><title>${esc(b.title || b.label)}</title><rect x="${x0.toFixed(1)}" y="${f.m.t}" width="${Math.max(1, x1 - x0).toFixed(1)}" height="${(f.y(0) - f.m.t).toFixed(1)}" fill="${col}" fill-opacity="${j % 2 ? 0.05 : 0.1}"/>`
         + `<path d="M${x0.toFixed(1)} ${yy + 6}V${yy}H${x1.toFixed(1)}V${yy + 6}" fill="none" stroke="${col}" stroke-width="1.4"/>`
-        + `<text class="lbl" x="${Math.max(f.m.l + 55, Math.min(W - f.m.r - 55, (x0 + x1) / 2)).toFixed(1)}" y="${yy - 3}" text-anchor="middle" style="fill:${col};font-weight:600">${esc(b.label)}</text></g>`;
+        + `<text class="lbl" x="${Math.max(f.m.l + 55, Math.min(W - f.m.r - 55, (x0 + x1) / 2)).toFixed(1)}" y="${yy - 3}" text-anchor="middle" style="fill:${col};font-weight:600">${esc(x1 - x0 < b.label.length * 7 && b.short ? b.short : b.label)}</text></g>`;
     });
     for (const e of (o.lines || [])) if (e > lo && e < hi) s += `<line class="band-edge" data-edge="${e}" x1="${f.x(e)}" x2="${f.x(e)}" y1="${f.m.t}" y2="${f.y(0)}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 3" style="cursor:pointer"><title>Edge at ${e} ${esc(o.xUnit || '')} · click to remove</title></line>`;
     return s + '</svg>';
@@ -2838,7 +2838,7 @@ RD.ch = (function () {
   const HEAD = { rank: '#', cluster: 'Cluster', region: 'Region', n_cells: 'Cells', capacity_MW: 'Capacity (MW)', cumulative_MW: 'Cumulative (MW)', cf_mean: 'Mean CF', lcoe: 'LCOE', lcoe_min: 'LCOE min', lcoe_max: 'LCOE max', grid_km_mean: 'Grid distance (km)', lon: 'Lon', lat: 'Lat' };
   const recCsv = (recs) => recs.length ? [Object.keys(recs[0]), ...recs.map((r) => Object.values(r))] : [[]];
   const V = RD.views.cluster = {
-    by: 'both', k: 10, w: 50, scope: 'store', max: '', mw: 100, seq: 0, bandAuto: true, bandMode: 'auto', edges: [],
+    by: 'both', k: 10, w: 50, scope: 'store', max: '', mw: 100, seq: 0, bandAuto: true, edges: [],
     /* educated default for cost bands, from the capacity-weighted LCOE distribution of the eligible pool:
        one band per 10 USD/MWh between the 5th and 95th capacity percentiles, 2 to 8 bands,
        never more than the pool can fill at the minimum band size. The user can override both numbers. */
@@ -2851,14 +2851,19 @@ RD.ch = (function () {
     bandLegend(I) {
       const C = this.bandColors(I), U = RD.LCOE_UNIT;
       return (I.band_table || []).map((b) => ({ color: C[b.band], band: b.band,
-        label: `B${b.band} · ${F.n(b.capacity_MW)} MW · ${I.edges ? (b.from == null ? `<${b.to}` : b.to == null ? `≥${b.from}` : `${b.from}–${b.to}`) : `${F.n(b.lcoe_min, 1)}–${F.n(b.lcoe_max, 1)}`} ${U}${b.below_min ? ` · under ${F.n(I.min_mw)} MW` : ''}` }));
+        label: `B${b.band} · ${F.n(b.capacity_MW)} MW · ${I.edges ? (b.from == null && b.to == null ? 'all' : b.from == null ? `<${b.to}` : b.to == null ? `≥${b.from}` : `${b.from}–${b.to}`) : `${F.n(b.lcoe_min, 1)}–${F.n(b.lcoe_max, 1)}`} ${U}${b.below_min ? ` · under ${F.n(I.min_mw)} MW` : ''}` }));
     },
     setEdges(list) {
-      this.edges = [...new Set(list.filter(fin).map((v) => +(+v).toFixed(2)))].sort((a, b) => a - b);
+      const e = [...new Set(list.filter(fin).map((v) => +(+v).toFixed(2)))].sort((a, b) => a - b);
+      if (e.length > 19) { alert('At most 20 bands (19 edges).'); return; }
+      this.edges = e; this.bandAuto = false;
       const inp = $('#cl-edges'); if (inp) inp.value = this.edges.join(', ');
       this.run();
     },
-    suggestBands(t = RD.state.tech) {
+    /* default cost edges, from the capacity-weighted LCOE distribution of the eligible pool: round values
+       (multiples of 10, widened to 20, 25 or 50 if needed) between the 5th and 95th capacity percentiles,
+       at most 8 edges. A starting point only; the user sets the edges. */
+    suggestEdges(t = RD.state.tech) {
       const c = RD.sum()?.cells, L = c?.cols?.['lcoe_' + t], C = c?.cols?.['potential_capacity_' + t];
       if (!L || !C) return null;
       const lim = this.max === '' ? Infinity : +this.max, pool = [];
@@ -2866,20 +2871,20 @@ RD.ch = (function () {
       if (!pool.length) return null;
       pool.sort((a, b) => a[0] - b[0]);
       const tot = pool.reduce((a, q) => a + q[1], 0), pc = (f) => { let cum = 0; for (const [v, w] of pool) { cum += w; if (cum >= f * tot) return v; } return pool[pool.length - 1][0]; };
-      const p5 = pc(0.05), p95 = pc(0.95), fit = Math.floor(tot / this.mw);
-      const k = Math.max(1, Math.min(fit, Math.max(2, Math.min(8, Math.round((p95 - p5) / 10)))));
-      return { k, p5, p95, tot, fit,
-        why: `${k} bands: the middle 90 % of capacity spans ${F.n(p5, 1)}–${F.n(p95, 1)} ${RD.LCOE_UNIT} (5th–95th capacity percentile), about one band per 10 ${RD.LCOE_UNIT}, kept to 2–8${fit < 8 ? ` and to ${fit} so each band can hold ${F.n(this.mw)} MW of the ${F.n(tot)} MW pool` : ''}. A rule of thumb, not an optimum: read it against the histogram below and change it.` };
+      const p5 = pc(0.05), p95 = pc(0.95);
+      const step = [10, 20, 25, 50, 100].find((w) => Math.floor(p95 / w) - Math.ceil(p5 / w) + 1 <= 8) || 200;
+      let edges = []; for (let e = Math.ceil(p5 / step) * step; e <= p95; e += step) if (e > p5) edges.push(e);
+      if (!edges.length) edges = [Math.round(pc(0.5))];
+      return { edges, why: `Edges every ${step} ${RD.LCOE_UNIT} across the middle 90 % of capacity (${F.n(p5, 1)}–${F.n(p95, 1)} ${RD.LCOE_UNIT}, 5th–95th capacity percentile). A starting point, not an optimum: set your own edges against the histogram.` };
     },
     payload(t = RD.state.tech) {
       const s = RD.sum(), c = s.cells, col = (n) => c?.cols[n] || null;
       if (!c || !col('x') || !col('y') || !col('lcoe_' + t) || !col('potential_capacity_' + t)) return null;
       return { cells: { ids: c.ids, lon: col('x'), lat: col('y'), lcoe: col('lcoe_' + t), capacity: col('potential_capacity_' + t), cf: col(t + '_CF_mean'), grid_km: col('nearest_station_distance_km'), region: c.region, src: c.src || null },
-        options: { by: this.by, k: this.k, cost_weight: 1 - this.w / 100, scope: this.scope, max_lcoe: this.max === '' ? null : +this.max, min_mw: this.mw, edges: this.by === 'bands' && this.bandMode === 'edges' && this.edges.length ? this.edges : null } };
+        options: { by: this.by, k: this.k, cost_weight: 1 - this.w / 100, scope: this.scope, max_lcoe: this.max === '' ? null : +this.max, min_mw: this.mw, edges: this.by === 'bands' ? this.edges : null } };
     },
     render() {
-      if (this.by === 'bands' && this.bandAuto) { const sg = this.suggestBands(); if (sg) this.k = sg.k; }
-      if (this.by === 'bands') this.k = Math.min(20, this.k);   /* equal-capacity bands: at most 20 */
+      if (this.by === 'bands' && this.bandAuto) { const sg = this.suggestEdges(); if (sg) this.edges = sg.edges; }
       const v = $('#v-cluster'), s = RD.sum(), me = this, seg = (id, cur, opts) => `<span class="seg" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${cur === k ? 'on' : ''}">${l}</button>`).join('')}</span>`;
       const lr = me.lcoeRange(), cur = me.max === '' ? (lr ? lr[1] : 0) : +me.max;
       v.innerHTML = `<div class="stage mapstage clstage"><div id="cl-map" class="svgstage"><div class="absent">Clustering</div></div>
@@ -2888,13 +2893,12 @@ RD.ch = (function () {
           <div class="ctl-step"><span class="n">1</span>Group cells by <button type="button" class="tip nb${me.info ? ' on' : ''}" id="cl-ib" title="How the grouping works" aria-label="How the grouping works" aria-expanded="${!!me.info}">i</button></div>
           ${seg('cl-by', me.by, [['cost', 'Cost'], ['geo', 'Location'], ['both', 'Both'], ['bands', 'Cost bands']])}
           <div id="cl-wl" class="ctl-sub" style="${me.by === 'both' ? '' : 'display:none'}"><input type="range" id="cl-w" min="5" max="95" step="5" value="${me.w}"><span class="small muted">location <span class="mono" id="cl-wv">${me.w}%</span> · cost ${100 - me.w}%</span></div>
-          ${me.by === 'bands' ? `<div class="ctl-sub">${seg('cl-bm', me.bandMode, [['auto', 'Equal capacity'], ['edges', 'My edges']])}</div>` : ''}
-          ${me.by === 'bands' && me.bandMode === 'edges' ? `<div class="ctl-step"><span class="n">2</span>Band edges (${RD.LCOE_UNIT}) ${tip('Each cell goes to the band whose LCOE range holds it, from one edge up to the next. Click the histogram below to add an edge; click a dashed edge to remove it; or type the edges here, separated by commas.')}</div>
-          <div class="ctl-sub"><input class="in" id="cl-edges" style="width:100%" placeholder="e.g. 85, 95, 105" value="${esc(me.edges.join(', '))}"></div>` : ''}
-          <div ${me.by === 'bands' && me.bandMode === 'edges' ? 'hidden' : ''}><div class="ctl-step"><span class="n">2</span>${me.by === 'bands' ? `At most how many bands (1–20) ${tip('Bands per group (whole area or each region), up to 20. Fewer are made when the capacity cannot fill them at the minimum size.')}` : 'Into how many clusters'}</div>
-          <div class="ctl-sub"><input type="range" id="cl-kr" min="1" max="${me.by === 'bands' ? 20 : 60}" value="${Math.min(me.by === 'bands' ? 20 : 60, me.k)}"><input class="in" type="number" id="cl-k" min="1" max="${me.by === 'bands' ? 20 : 80}" value="${me.k}"></div></div>
-          ${me.by === 'bands' && me.bandMode === 'auto' ? (() => { const sg = me.suggestBands(); return sg ? `<div class="small muted">${me.bandAuto ? 'Suggested' : `Your setting; suggestion is ${sg.k}`} ${tip(sg.why)}${me.bandAuto ? '' : ' · <button type="button" class="btn xs" id="cl-sg">Use suggestion</button>'}</div>` : ''; })() : ''}
-          ${me.by === 'bands' ? `<div class="ctl-sub"><span class="small muted">each at least</span><input class="in" type="number" id="cl-mw" min="1" step="10" value="${me.mw}" style="width:5.5em"><span class="small muted">MW ${tip('Smallest band worth offering as one investment option. An analyst assumption: report it with the results.')}</span></div>` : ''}
+          ${me.by === 'bands' ? `<div class="ctl-step"><span class="n">2</span>Band edges (${RD.LCOE_UNIT}) ${tip('Each cell goes to the band whose LCOE range holds it, from one edge up to the next. Click the histogram below to add an edge; click a dashed edge to remove it; or type the edges here, separated by commas.')}</div>
+          <div class="ctl-sub"><input class="in" id="cl-edges" style="width:100%" placeholder="e.g. 85, 95, 105" value="${esc(me.edges.join(', '))}"></div>
+          ${(() => { const sg = me.suggestEdges(); return sg ? `<div class="small muted">${me.bandAuto ? 'Suggested edges' : `Your edges; suggested: ${sg.edges.join(', ')}`} ${tip(sg.why)}${me.bandAuto ? '' : ' · <button type="button" class="btn xs" id="cl-sg">Use suggestion</button>'}</div>` : ''; })()}
+          <div class="ctl-sub"><span class="small muted">flag bands under</span><input class="in" type="number" id="cl-mw" min="1" step="10" value="${me.mw}" style="width:5.5em"><span class="small muted">MW ${tip('Bands with less capacity are drawn in orange and kept. Up to 20 bands (19 edges).')}</span></div>` : ''}
+          <div ${me.by === 'bands' ? 'hidden' : ''}><div class="ctl-step"><span class="n">2</span>Into how many clusters</div>
+          <div class="ctl-sub"><input type="range" id="cl-kr" min="1" max="60" value="${Math.min(60, me.k)}"><input class="in" type="number" id="cl-k" min="1" max="80" value="${me.k}"></div></div>
           <div class="ctl-step"><span class="n">3</span>Counted across</div>
           ${seg('cl-scope', me.scope, [['store', 'Whole area'], ['region', 'Each ' + esc((s.cells?.region_col || 'region').toLowerCase())]])}
           <div class="ctl-step"><span class="n">4</span>Ignore cells above</div>
@@ -2906,7 +2910,7 @@ RD.ch = (function () {
             <dt>Cost</dt><dd>One feature per cell: LCOE minus its mean, divided by its own spread (std. dev.), so the scale is comparable across stores.</dd>
             <dt>Location</dt><dd>Two features: lon and lat converted to km, with longitude scaled by the cosine of the mean latitude. Each is centred and divided by one shared spread, so north-south and east-west distances count the same. Distances are planar: fine for a province or country, not a continent.</dd>
             <dt>Both</dt><dd>A blend of the two. 0% location weight is cost only, 100% is location only. In between, each column is scaled by its share before k-means runs.</dd>
-            <dt>Cost bands</dt><dd>Not k-means. Cells are sorted by LCOE and the supply curve is cut into at most k bands of near-equal capacity, each at least the minimum MW. Pieces of one ERA5 cell (same lon/lat) stay in one band; a band below the minimum joins the neighbour closer in cost. A group with less than the minimum in total gets no band. Same rule as <code>RESource.cost_bands.capacity_bands</code>.</dd>
+            <dt>Cost bands</dt><dd>Not k-means. You set LCOE edges; each ERA5 cell (the capacity-weighted LCOE of its pieces) goes to the band from one edge up to the next, so pieces of one cell stay together. Up to 20 bands. Bands under the flag size are kept and drawn in orange. The suggested edges are round values across the middle 90 % of capacity.</dd>
             <dt>Algorithm</dt><dd>k-means with a k-means++ start and a fixed seed, numpy only.</dd>
             <dt>Ranking</dt><dd>Clusters are ranked cheapest first by their capacity-weighted mean LCOE.</dd>
             <dt>Scope</dt><dd>An exploratory regrouping (<code>cluster_explorer.py</code>). It does not change the clusters the pipeline wrote to <code>clusters/&lt;tech&gt;</code>.</dd>
@@ -2923,12 +2927,11 @@ RD.ch = (function () {
       $('#cl-scope').onclick = (e) => { const x = e.target.dataset?.v; if (x) { me.scope = x; me.render(); } };
       $('#cl-w').oninput = (e) => { $('#cl-wv').textContent = e.target.value + '%'; };
       $('#cl-w').onchange = (e) => { me.w = +e.target.value; me.run(); };
-      if ($('#cl-bm')) $('#cl-bm').onclick = (e) => { const x = e.target.dataset?.v; if (!x) return; me.bandMode = x; if (x === 'edges' && !me.edges.length) me.edges = me.autoEdges || []; me.render(); };
       if ($('#cl-edges')) $('#cl-edges').onchange = (e) => me.setEdges(e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number));
       if ($('#cl-sg')) $('#cl-sg').onclick = () => { me.bandAuto = true; me.render(); };
-      const setK = (v) => { if (me.by === 'bands') me.bandAuto = false; me.k = Math.max(1, Math.min(me.by === 'bands' ? 20 : 80, Math.round(v) || 1)); $('#cl-k').value = me.k; $('#cl-kr').value = Math.min(me.by === 'bands' ? 20 : 60, me.k); me.run(); };
+      const setK = (v) => { me.k = Math.max(1, Math.min(80, Math.round(v) || 1)); $('#cl-k').value = me.k; $('#cl-kr').value = Math.min(60, me.k); me.run(); };
       $('#cl-k').onchange = (e) => setK(+e.target.value);
-      if ($('#cl-mw')) $('#cl-mw').onchange = (e) => { me.mw = Math.max(1, +e.target.value || 100); if (me.bandAuto) me.render(); else { e.target.value = me.mw; me.run(); } };
+      if ($('#cl-mw')) $('#cl-mw').onchange = (e) => { me.mw = Math.max(1, +e.target.value || 100); e.target.value = me.mw; me.run(); };
       $('#cl-kr').onchange = (e) => setK(+e.target.value);
       if (lr) {
         const show = (v) => { $('#cl-maxv').textContent = v === '' ? `no limit · pool runs ${F.n(lr[0], 1)} to ${F.n(lr[1], 1)} ${RD.LCOE_UNIT}` : `cells above ${F.n(+v, 1)} ${RD.LCOE_UNIT} are left out`; };
@@ -3026,10 +3029,9 @@ RD.ch = (function () {
           const ovfMW = ovf ? inn[nb - 1] + out[nb - 1] : 0, ovfN = ovf ? pool.filter((q) => q[0] >= top).length : 0;
           const cats = inn.map((_, i) => ovf && i === nb - 1 ? `≥${top}` : `${lo + i * step}–${lo + (i + 1) * step}`), nOut = out.some((x) => x > 0);
           /* bands on the histogram: what each band holds; user edges are drawn as dashed lines */
-          const BT = I.by === 'bands' ? (I.band_table || []) : [], manual = !!I.edges, mw = I.min_mw;
-          const BCol = me.bandColors(I), spans = BT.map((b) => ({ color: BCol[b.band], lo: manual ? (b.from ?? lo) : b.lcoe_min, hi: manual ? (b.to ?? top) : b.lcoe_max, warn: b.below_min,
+          const BT = I.by === 'bands' ? (I.band_table || []) : [], manual = I.by === 'bands', mw = I.min_mw;
+          const BCol = me.bandColors(I), spans = BT.map((b) => ({ color: BCol[b.band], lo: manual ? (b.from ?? lo) : b.lcoe_min, hi: manual ? (b.to ?? (ovf ? top + step : top)) : b.lcoe_max, short: `B${b.band}`, warn: b.below_min,
             label: BT.length > 5 ? `B${b.band}` : `B${b.band} · ${F.n(b.capacity_MW)} MW`, title: `Band ${b.band}: ${F.n(b.capacity_MW)} MW in ${b.n_cells} cells, LCOE ${F.n(b.lcoe_min, 1)}–${F.n(b.lcoe_max, 1)} ${U} (capacity-weighted ${F.n(b.lcoe, 1)})${b.below_min ? `; below the ${F.n(mw)} MW minimum` : ''}` }));
-          me.autoEdges = manual ? me.autoEdges : BT.slice(1).map((b, i) => Math.round((BT[i].lcoe_max + b.lcoe_min)) / 2);
           cards.appendChild(CH.card({ title: `Capacity by LCOE · ${RD.techName(t)}`, file: 'clusters_lcoe_hist_' + tag,
             svg: CH.hist({ edges: Array.from({ length: nb + 1 }, (_, i) => lo + i * step), overflow: ovf ? `≥ ${top}` : null, series: [{ name: 'In clusters / bands', cls: 's-accent', vals: inn }, ...(nOut ? [{ name: 'Left out', cls: 's-ink', vals: out }] : [])], yLabel: 'Potential capacity (MW)', xLabel: `Screening LCOE (${U}), bins of ${step}`, unit: 'MW', xUnit: U, W: 1200, H: spans.length ? 420 : 360, spans, lines: manual ? I.edges.filter((e) => !ovf || e < top) : [] }),
             legend: [['In clusters / bands', 'accent'], ...(nOut ? [['Left out (group below the minimum band size)', 'ink-3']] : [])], chips: [RD.techName(t)],
@@ -3039,9 +3041,8 @@ RD.ch = (function () {
           if (ovf) hc.appendChild(el(`<div class="small muted" style="margin-top:6px">Last bar (≥ ${top} ${U}): ${F.n(ovfMW)} MW in ${F.n(ovfN)} cells from ${top} to ${vmax} ${U}, the costliest 2 % of capacity, drawn as one bar so the rest stays readable.</div>`));
           if (above.length) hc.appendChild(el(`<div class="small muted" style="margin-top:6px">Not shown: ${F.n(aboveMW)} MW in ${F.n(above.length)} cells above the LCOE cut-off of ${I.max_lcoe} ${U}.</div>`));
           if (BT.length) {
-            const note = el(`<div class="small muted" style="margin-top:6px">${manual ? `<b>My edges.</b> Click the chart to add an edge (rounded to 0.5 ${U}); click a dashed edge to remove it. Bands under ${F.n(mw)} MW are drawn in orange and kept.` : `<b>Equal capacity.</b> ${BT.length} bands, each at least ${F.n(mw)} MW.${BT.length > 5 ? ' Hover a band for its capacity; the map legend lists all bands.' : ''} <button type="button" class="btn xs" id="cl-toedges">Edit these edges</button>`}</div>`);
+            const note = el(`<div class="small muted" style="margin-top:6px"><b>${BT.length} cost band${BT.length === 1 ? '' : 's'}.</b> Click the chart to add an edge (rounded to 0.5 ${U}); click a dashed edge to remove it. Bands under ${F.n(mw)} MW are drawn in orange and kept.${BT.length > 5 ? ' Hover a band for its capacity; the map legend lists all bands.' : ''}</div>`);
             hc.appendChild(note);
-            const te = note.querySelector('#cl-toedges'); if (te) te.onclick = () => { me.bandMode = 'edges'; me.edges = me.autoEdges.slice(); me.render(); };
           }
           if (manual && hs) {
             hs.style.cursor = 'crosshair';
@@ -3092,7 +3093,7 @@ cluster_profiles(store, "${t}", res["cells"]).to_csv("profiles.csv")`;
         <div class="note">LCOE in ${U}. Cluster LCOE and CF are capacity-weighted means of the member cells, a summary and not a recomputed cost. The exports hold every column as returned by Python, to six significant figures.</div></div>
         <div class="card" style="margin-top:16px"><div class="cc-head"><h3>The same run in Python</h3></div>
         <pre class="code">${esc(python + '\nres["clusters"].to_csv("clusters.csv")\nres["cells"].to_csv("cells.csv")')}</pre>
-        <div class="note">Method: ${I.by === 'bands' ? 'cost bands of near-equal capacity with a minimum size (RESource.cost_bands.capacity_bands)' : 'k-means on scaled location (km) and LCOE, fixed seed, written in numpy'}. Every export starts with "#" lines recording these settings, the filters and the store runs (read with <code>pd.read_csv(f, comment="#")</code>); the package also holds metadata.json. This Python example reads full-precision store data; the dashboard uses rounded summaries, so results can differ.${a.combined ? ' Whole area groups all regions together; Each region groups them separately.' : ''}</div></div>`;
+        <div class="note">Method: ${I.by === 'bands' ? `cost bands from LCOE edges ${(I.edges || []).join(', ') || '(none: one band)'} ${U}, whole ERA5 cells` : 'k-means on scaled location (km) and LCOE, fixed seed, written in numpy'}. Every export starts with "#" lines recording these settings, the filters and the store runs (read with <code>pd.read_csv(f, comment="#")</code>); the package also holds metadata.json. This Python example reads full-precision store data; the dashboard uses rounded summaries, so results can differ.${a.combined ? ' Whole area groups all regions together; Each region groups them separately.' : ''}</div></div>`;
       const ctx = () => JSON.stringify({ stores: srcs.map((z) => z.name), subject: RD.subject() });
       /* every CSV starts with "#" lines: dash settings, filters and what produced each store */
       const withHead = async (kind, recs) => {

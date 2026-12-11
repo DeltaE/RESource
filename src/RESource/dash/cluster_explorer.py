@@ -199,7 +199,7 @@ def cluster_cells(
     w_used = None
     groups = [("", use)] if scope == "store" else list(use.groupby("region", sort=True))
     for name, part in groups:
-        if by == "bands" and edges:
+        if by == "bands" and edges is not None:
             e = np.sort(np.asarray([float(x) for x in edges], dtype=float))
             u = pd.factorize(
                 pd.Series(list(zip(part["lon"], part["lat"], strict=True)), index=part.index)
@@ -305,7 +305,7 @@ def cluster_cells(
     if by == "bands":
         # one row per band number (summed over regions when grouped by region): what each band holds
         bn = raw.str.split("|").str[1].astype(int)
-        e = sorted(float(x) for x in edges) if edges else None
+        e = sorted(float(x) for x in edges) if edges is not None else None
         tab = []
         for b_, part in use.groupby(bn.to_numpy()):
             # LCOE range over whole ERA5 cells (capacity-weighted over their pieces), the values the bands sort on

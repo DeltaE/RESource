@@ -7,7 +7,7 @@ of the GitHub release with the same tag.
 
 ### Dash
 - Capacity-by-LCOE histogram: fine bins up to the 98th capacity percentile, with one overflow bar (e.g. "≥ 670") for the costliest 2 % of capacity, stated in a note; the histogram and the supply curve are now full width, histogram first.
-- Equal-capacity cost bands are limited to 20 per group.
+- Cost bands in the dash are now set by LCOE edges only; the equal-capacity mode is removed. Suggested edges are round values across the middle 90 % of capacity; the user sets up to 19 edges (20 bands) by typing or by clicking the histogram. Bands under the flag size (default 100 MW) are kept and drawn in orange. An empty edge list gives one band. `RESource.cost_bands.capacity_bands` itself is unchanged and still used by the WB6 study.
 
 ## dash_v1.0.0 (2026-12-11)
 

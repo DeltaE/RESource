@@ -80,8 +80,8 @@ shared configuration ([`config/WB6/scenarios/baseline.yaml`](../../../config/WB6
 bands of near-equal capacity, each at least 100 MW and made of whole ERA5 cells, so no weather cell
 is split between two bands ([Sections 4.5](#sec-clustering) and [4.6](#sec-cellpieces)). The rule is a tested library function
 (`RESource.cost_bands`), and the 100 MW minimum is tested for sensitivity in Section 1. The
-same function runs in the dash, so a reader can change the number of bands, the minimum size or the
-band edges and see the effect on capacity at once.
+dash lets a reader set their own cost edges for the bands on a histogram of capacity by screening
+LCOE and see at once how much capacity each band holds.
 
 **3. Accessible, auditable results.** Changes to the RESource tool since the British Columbia study
 (repository history, August–December 2026) aim to let a reader who does not program inspect, check and

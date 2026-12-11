@@ -218,3 +218,14 @@ def test_cost_bands_from_user_edges_report_capacity_per_band():
     assert [b["below_min"] for b in table] == [True, False, True]
     assert (table[1]["from"], table[1]["to"]) == (85.0, 95.0)
     assert res["info"]["edges"] == [85.0, 95.0]
+
+
+def test_cost_bands_with_no_edges_give_one_band():
+    """An empty edge list is the user's choice of one band, not a fall-back to equal capacity."""
+    cells = pd.DataFrame(
+        {"lon": [0.0, 1.0], "lat": [0.0, 0.0], "lcoe": [80.0, 120.0], "capacity": [40.0, 30.0]},
+        index=["a", "b"],
+    )
+    res = cluster_explorer.cluster_cells(cells, by="bands", edges=[], min_mw=100)
+    assert res["cells"]["rank"].tolist() == [1, 1]
+    assert res["info"]["band_table"][0]["below_min"] is True
