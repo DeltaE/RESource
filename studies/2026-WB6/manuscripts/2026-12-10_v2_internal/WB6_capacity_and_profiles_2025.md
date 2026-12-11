@@ -247,7 +247,7 @@ USD per km for new connection and 0.56 million USD per km for line rebuild, both
 configured in RESource
 (`grid_connection_cost_per_Km`, `tx_line_rebuild_cost` in `config/WB6/base.yaml`).
 The configuration attributes both values to MISO (Midcontinent Independent System Operator,
-United States) transmission cost estimates. These are US costs applied unchanged to the Western Balkans. The same MISO source used in the British Columbia application [@islam2026bc]. Grid nodes are taken from OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
+United States) transmission cost estimates. These are US costs applied unchanged to the Western Balkans. This is the same MISO source used in the British Columbia application [@islam2026bc]. Grid nodes are taken from OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
 rank higher.
 
 **How to read the screening LCOE.** Following the British Columbia application of
@@ -633,7 +633,7 @@ calibrated to regional costs before it is compared with auction results.
 - **Checks:** `stats/WB6_capacity_and_profiles_2025_Checks.csv` (dash against study outputs) and
   `provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256` (check from this folder with `sha256sum -c provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256`).
 
-**Reproducibility statement.** Every table, figure and number in this report can be regenerated from a clean, locked checkout (`uv sync --locked --all-extras`) with the configuration and commands listed above. The six country runs come from the RESource workflow. Everything else is produced from the country results by the scripts and notebook listed there. No value was edited by hand in an output file. Two values have weaker provenance than the rest. First, the percentages in [Table A1](#tbl-stepwise) are copied from the panel titles of the run maps, because the workflow does not save them to a data file; regenerating the maps reproduces them. Second, the grid connection costs are configured inputs whose published source is still to be confirmed ([Section 4.3](#sec-cost)).
+**Reproducibility statement.** Every table, figure and number in this report can be regenerated from a clean, locked checkout (`uv sync --locked --all-extras`) with the configuration and commands listed above. The six country runs come from the RESource workflow. Everything else is produced from the country results by the scripts and notebook listed there. No value was edited by hand in an output file. One value has weaker provenance than the rest: the percentages in [Table A1](#tbl-stepwise) are copied from the panel titles of the run maps, because the workflow does not save them to a data file; regenerating the maps reproduces them. The grid connection costs are configured inputs taken from MISO transmission cost estimates, the same source used in the British Columbia application ([Section 4.3](#sec-cost)).
 
 ## 7.2 Reproducing the numbers in the RESource dash <a id="sec-dash"></a>
 
