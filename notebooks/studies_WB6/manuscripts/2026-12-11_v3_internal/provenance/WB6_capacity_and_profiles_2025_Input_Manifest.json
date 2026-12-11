@@ -1,0 +1,193 @@
+{
+  "study": "notebooks/studies_WB6",
+  "version": "2026-12-11_v3_internal",
+  "generated": "2026-12-11T13:21:00",
+  "git": {
+    "commit": "9a13aac893636261996e9ba9d25b29a140ca825a",
+    "branch": "main",
+    "uncommitted_changes": [
+      " D \"notebooks/studies_WB6/2026 04 12 - WB6_RESource.pptx\"",
+      " M notebooks/studies_WB6/README.md",
+      " M notebooks/studies_WB6/data_manifest.md",
+      " M notebooks/studies_WB6/publication_plots.ipynb",
+      " M notebooks/studies_WB6/scripts/wb6_min_mw_sensitivity.py",
+      " M pyproject.toml",
+      " M src/RESource/assets/README.md",
+      " M src/RESource/plot_style.py",
+      " M src/RESource/units.py",
+      " M tests/README.md",
+      " M tests/test_plot_style.py",
+      "?? notebooks/studies_WB6/manuscripts/"
+    ],
+    "note": "The capacity-band rule (RESource.cost_bands), the study move to notebooks/studies_WB6 and the annotated existing_VREs_WB6.csv are committed (6b6487d, ba711f4). Uncommitted when this manifest was written: the Figure 1 marker restyle in publication_plots.ipynb, RESource.plot_style.turbine_marker and its test, the country-level columns of wb6_min_mw_sensitivity.py, the study README and data manifest, and this version folder. Other entries in the list are unrelated work in progress."
+  },
+  "environment": {
+    "uv_lock_sha256": "fc8003a73669588e79509d014024274ccc9059e59a771b6afc73e153be14096a",
+    "python": "Python 3.12.9",
+    "packages": {
+      "atlite": "0.7.0",
+      "geopandas": "1.1.4",
+      "rasterio": "1.5.0",
+      "pandas": "3.0.5",
+      "numpy": "2.5.1",
+      "xarray": "2026.7.0",
+      "shapely": "2.1.2",
+      "matplotlib": "3.11.1",
+      "scikit-learn": "1.9.0"
+    }
+  },
+  "config": {
+    "scenario": "config/WB6/scenarios/baseline.yaml",
+    "base": "config/WB6/base.yaml",
+    "weather_year": 2025,
+    "run_id": "VRElow",
+    "sha256": {
+      "config/WB6/scenarios/baseline.yaml": "0ba8e9ce7b0ebdac2acabb05f86c68e23d0ef3fbf14233d876eab21158d3059c",
+      "config/WB6/base.yaml": "9b7697ab9484dad023200c628863115c0ea183df69437c9c7047899e145a1560"
+    }
+  },
+  "regional_runs": {
+    "command": "uv run resource config/WB6/scenarios/baseline.yaml --year 2025",
+    "run_tag": "VRElow_2025_20261210",
+    "runtime_log": "logs/runs/western-balkan-regions/20261210_101007_559721_p834550_baseline_y2025_rall_runtime.log",
+    "total_time": "00h 05m 54s",
+    "stores": {
+      "AL": {
+        "path": "results/WesternBalkanRegions/AL/VRElow_2025_20261210/resources_WesternBalkanRegions_AL_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "6b1bc8d93d75e0549f5b833c11723d38a89eb83615c89ff85e51eaa16210276f",
+        "size_bytes": 103821115
+      },
+      "BA": {
+        "path": "results/WesternBalkanRegions/BA/VRElow_2025_20261210/resources_WesternBalkanRegions_BA_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "4697ee047799626f3bf351b7227010458b086fa78fb344f99d5c7e3bd0b46021",
+        "size_bytes": 113666378
+      },
+      "XK": {
+        "path": "results/WesternBalkanRegions/XK/VRElow_2025_20261210/resources_WesternBalkanRegions_XK_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "42472c0e9852c879a7a9ab1284f15de35db6ac651be163cc9565816bf7c83bc4",
+        "size_bytes": 91897484
+      },
+      "ME": {
+        "path": "results/WesternBalkanRegions/ME/VRElow_2025_20261210/resources_WesternBalkanRegions_ME_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "c09652a7e1713f77a3a8309c3a97c0785cd3414576f3b39eb70c3ef733520f39",
+        "size_bytes": 100829525
+      },
+      "MK": {
+        "path": "results/WesternBalkanRegions/MK/VRElow_2025_20261210/resources_WesternBalkanRegions_MK_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "a5b09d6252ec8200e2daaf3b05175de9cb0d7a9d41c6dbccb0804e01cb1be9d1",
+        "size_bytes": 129224262
+      },
+      "RS": {
+        "path": "results/WesternBalkanRegions/RS/VRElow_2025_20261210/resources_WesternBalkanRegions_RS_VRElow_2025_20261210.h5",
+        "sha256_after_write_store": "24f42296a1f109b5eccfaf20e0b0f95c0c24e607cb77e9eea5d5029c350c8b6d",
+        "size_bytes": 144672535
+      }
+    },
+    "cutouts": {
+      "AL": "data/downloaded_data/cutout/WesternBalkanRegions/AL_2025.nc",
+      "BA": "data/downloaded_data/cutout/WesternBalkanRegions/BA_2025.nc",
+      "XK": "data/downloaded_data/cutout/WesternBalkanRegions/XK_2025.nc",
+      "ME": "data/downloaded_data/cutout/WesternBalkanRegions/ME_2025.nc",
+      "MK": "data/downloaded_data/cutout/WesternBalkanRegions/MK_2025.nc",
+      "RS": "data/downloaded_data/cutout/WesternBalkanRegions/RS_2025.nc"
+    },
+    "runtime_log_note": "moved from results/logs/ to logs/ on 2026-12-11 (commit 3ab8a53)",
+    "stores_note": "hashes after wb6_capacity_note.py --write-store of 2026-12-11 12:50 (v3 capacity bands)"
+  },
+  "post_processing": {
+    "command": "uv run python notebooks/studies_WB6/scripts/wb6_capacity_note.py --year 2025 --write-store",
+    "output": "notebooks/studies_WB6/outputs/capacity_note/2025_20261211_125021",
+    "wind_band_rule": {
+      "function": "RESource.cost_bands.capacity_bands",
+      "max_bands_per_country": 5,
+      "min_cluster_MW": 100,
+      "basis": "analyst's assumption (2026-12-11): a band below 100 MW is not a viable investment option",
+      "units": "whole ERA5 cells (cell pieces combined before banding)"
+    },
+    "band_size_sensitivity": {
+      "command": "uv run python notebooks/studies_WB6/scripts/wb6_min_mw_sensitivity.py --year 2025",
+      "output": "notebooks/studies_WB6/outputs/capacity_note/min_mw_sensitivity_2025_20261211_131608",
+      "copied_to": "stats/WB6_capacity_and_profiles_2025_Min_MW_sensitivity.csv",
+      "settings_MW": [
+        50,
+        100,
+        200
+      ],
+      "result": "identical bands under all three settings; the five-band cap binds in every country"
+    },
+    "dash_check": "uv run python notebooks/studies_WB6/scripts/wb6_dash_check.py notebooks/studies_WB6/outputs/capacity_note/2025_20261211_125021 notebooks/studies_WB6/manuscripts/2026-12-11_v3_internal/stats/WB6_capacity_and_profiles_2025_Checks.csv",
+    "dash_check_result": "168 of 168 checks pass (2026-12-11)",
+    "profile_figure_and_stats": "uv run python notebooks/studies_WB6/scripts/wb6_profile_plot.py --year 2025  (writes figures/\u2026_Figure5_Cluster_profiles.png and stats/\u2026_Profile_stats.csv)"
+  },
+  "figures": {
+    "1-4": {
+      "notebook": "notebooks/studies_WB6/publication_plots.ipynb",
+      "settings": {
+        "WEATHER_YEAR": 2025,
+        "DATESTAMP": "20261210",
+        "WIND_LCOE_MAX": 130,
+        "SOLAR_LCOE_MAX": 100,
+        "N_CLUSTERS": 5,
+        "DPI": 600,
+        "MIN_MW_PER_CLUSTER": 100
+      },
+      "output": "notebooks/studies_WB6/outputs/publication_plots/20261211_131322_824320/",
+      "notebook_file_to_manuscript_figure": {
+        "Fig3_wind_clusters_lcoe130.png": "Figure1_Wind_clusters",
+        "Fig4_layer_stack_wind.png": "Figure2_Layer_stack",
+        "Fig2_land_availability_solar_wind.png": "Figure3_Land_availability",
+        "Fig1_resource_potential_solar_wind.png": "Figure4_LCOE_cells"
+      },
+      "note": "Re-executed 2026-12-11 with 100 MW capacity bands; existing wind farms drawn as turbine glyphs (RESource.plot_style.turbine_marker) from data/validation_data/existing_VREs_WB6.csv. Fig1 and Fig2 (manuscript Figures 4 and 3) are byte-identical to the 2026-12-10 version; Fig3 and Fig4 (Figures 1 and 2) show the new bands."
+    },
+    "5": {
+      "script": "uv run python notebooks/studies_WB6/scripts/wb6_profile_plot.py --year 2025",
+      "output": "notebooks/studies_WB6/manuscripts/2026-12-11_v3_internal/figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png"
+    }
+  },
+  "data_manifest": "notebooks/studies_WB6/data_manifest.md",
+  "site_check": {
+    "command": "uv run python notebooks/studies_WB6/scripts/wb6_site_check.py notebooks/studies_WB6/outputs/capacity_note/2025_20261211_125021 notebooks/studies_WB6/manuscripts/2026-12-11_v3_internal/stats/WB6_capacity_and_profiles_2025_Site_check.csv",
+    "reference_data": "WB6_capacity_and_profiles_2025_Literature_Verification.md"
+  },
+  "deliverable_hashes": {
+    "WB6_capacity_and_profiles_2025.md": "c9c4e5e8e780ba39ca28ac8676642dfabc1593e20ccc6a11bc74216dcd1d3705",
+    "WB6_capacity_and_profiles_2025_Literature_Verification.md": "0d2b6f3db8d9e3ce34da90fdccc25ea445b481eb3b82b84388cf34d7ef23e930",
+    "WB6_capacity_and_profiles_2025_References.bib": "350f85b830036fd0f4631e5a3e5b79b3ae975024cb2198ee5b75973b7438d957",
+    "clusters/WB6_2025_capacity_clusters.csv": "807829fb5481daaf62b3d2d51b22d42ea05a991f677d568f49fc0482911ef537",
+    "clusters/timeseries/WB6_AL_2025_CF_profiles.csv": "9b1342641c86efae042ba4ddc813ade084249c8188bdcedc3760dc55fb9b59cd",
+    "clusters/timeseries/WB6_BA_2025_CF_profiles.csv": "90bb7e85bf5b54563a0963f78f4e04d632a45302142b3cd18d41a395aacdb6dd",
+    "clusters/timeseries/WB6_ME_2025_CF_profiles.csv": "42a52bb606836dd765e9f586c06a47fbaa3a98b27e366dd847c7605a6a67d360",
+    "clusters/timeseries/WB6_MK_2025_CF_profiles.csv": "d10a95625bdaaf4ac8ae641137925315917bc6986dd3c1f7931f9e63473bb80c",
+    "clusters/timeseries/WB6_RS_2025_CF_profiles.csv": "dd6820503eda57e0102df0af4a60f6941014a65dd9ad82cbb39470c531d5ec68",
+    "clusters/timeseries/WB6_XK_2025_CF_profiles.csv": "6c11a2f949c20791bd7076484240a1edfa8b0f4febc7fb7ad465aa9a0029e463",
+    "figures/WB6_capacity_and_profiles_2025_Figure1_Wind_clusters.png": "e31f27838d0f1f4b750c2dd40500e8b3252a26dc7513d2bea714ca4087348791",
+    "figures/WB6_capacity_and_profiles_2025_Figure2_Layer_stack.png": "d5361d30eb3c726ae307845057adfe642258e9b4990e9c91abb3cdf15dcc05c2",
+    "figures/WB6_capacity_and_profiles_2025_Figure3_Land_availability.png": "6fdf2cd99defad810fc354abdfd0aabeb0d9f30ca3bedb1ba12b20acd6dde15d",
+    "figures/WB6_capacity_and_profiles_2025_Figure4_LCOE_cells.png": "cd19b1468a778fe006ff266298cf767aad6a111e4cc49492139f3e9423c5c16c",
+    "figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png": "cd1297fc09dd7ba5ded902af81753ea97da6c5979e40a4eab56d0bdc8928911f",
+    "figures/WB6_capacity_and_profiles_2025_FigureA1_Stepwise_land_AL.png": "4b567a9ddd89e96f8f61400c654df9df977b7f6c187b51d4fdf2523f6c45089b",
+    "figures/WB6_capacity_and_profiles_2025_FigureA2_Stepwise_land_BA.png": "8f8a302dabaf4a3d5a8bdf8329ddd390637c5c18b151a6a59e4ab9ce43181b83",
+    "figures/WB6_capacity_and_profiles_2025_FigureA3_Stepwise_land_XK.png": "856db844c96930400ddff4d220be8f2bcb03dfd26dbbde410859130c282b4a6f",
+    "figures/WB6_capacity_and_profiles_2025_FigureA4_Stepwise_land_ME.png": "a8e8d2ab16fb4a5e9c37a5bb142dbf02190bdcaf172e213168c8fcf052760b46",
+    "figures/WB6_capacity_and_profiles_2025_FigureA5_Stepwise_land_MK.png": "5fa626ebed8642ba01656b0fabc0c69b391c964cfcc40a8c42104dcba95fef97",
+    "figures/WB6_capacity_and_profiles_2025_FigureA6_Stepwise_land_RS.png": "e9009d6e3d67f645eba0bcc57676dff29277da351bd7210188b6f0285a5bcbe9",
+    "provenance/method_and_steps.json": "7efa127e46df86309e2ac27f76fdcd89640c798ceed0587acd7237a9cc3703bb",
+    "stats/WB6_capacity_and_profiles_2025_Checks.csv": "1d382e48278cd280fe1dbaac6eb87d48013858529d3c6feb59660e34762c3e9d",
+    "stats/WB6_capacity_and_profiles_2025_Min_MW_sensitivity.csv": "7782735a79266a5bb8b6c232e68b68972ff90c9b65846174a2b3ef42e0003bb7",
+    "stats/WB6_capacity_and_profiles_2025_Profile_stats.csv": "6d874e39ab449d17bbdd3b2ab576043f8cd3f09bf343f492f2249eeadc1da935",
+    "stats/WB6_capacity_and_profiles_2025_Site_check.csv": "6f25c03b07f900ace330193ea60c3f9bfa1edc045495a66fecdc36affd781c7d"
+  },
+  "deliverable_hashes_file": "provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256",
+  "docx_build": "not built for this version (build on request): pandoc WB6_capacity_and_profiles_2025.md --lua-filter ../../scripts/html_anchors.lua -o WB6_capacity_and_profiles_2025.docx",
+  "deliverable_hashes_note": "sha256 of every deliverable listed in WB6_capacity_and_profiles_2025_Deliverables.sha256 (paths relative to the manuscript folder); this manifest, the .sha256 file and the internal Value_Provenance note are excluded",
+  "evaluation": {
+    "delivery_evaluator": "not run for this version"
+  },
+  "existing_wind_farms": {
+    "path": "data/validation_data/existing_VREs_WB6.csv",
+    "sha256": "0c565e25cce479070662b415a20aa6b7c6483a4acd017f2044df94cac85a0952",
+    "wind_rows": 24,
+    "note": "15 wind rows have no recorded source; 3 are town-centre locations (Kriva\u010da, Zatriq, Dren)"
+  }
+}
