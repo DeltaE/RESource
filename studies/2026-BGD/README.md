@@ -1,6 +1,14 @@
 # Bangladesh renewable resource assessment
 
-Current journal draft for *Energy 360*: [Word manuscript](manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2.docx) (source: [Markdown](manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2.md)).
+Current journal draft for *Energy 360*: [Markdown manuscript](manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2.md). The .docx and .pdf are built locally and are not tracked; the PDF with `scripts/build_v2_pdf.sh`.
+
+Citations are numbered (Elsevier Vancouver) and rendered from the .bib into the Markdown. After adding or changing a `[@key]` citation, re-run:
+
+```bash
+uv run python studies/2026-WB6/scripts/render_citations.py \
+  studies/2026-BGD/manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2.md \
+  studies/2026-BGD/manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2_References.bib
+```
 
 | Location | Contents |
 | --- | --- |
