@@ -80,7 +80,7 @@ def main() -> None:
         "--out",
         default=str(
             ROOT
-            / "notebooks/studies_WB6/manuscripts/2026-12-11_v3_internal/figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png"
+            / "notebooks/studies_WB6/technical_note/figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png"
         ),
     )
     ap.add_argument(
