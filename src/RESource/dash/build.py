@@ -2,8 +2,9 @@
 
 The HTML has no server-side data baked in — it's a static file plus whatever
 ``.h5`` store(s) the user picks in their own browser. What's generated here is
-the inlined copy of four Python modules' source (``store_reader.py``,
-``store_summary.py``, ``config_reader.py``, ``cluster_explorer.py``) that the page's Web Worker writes
+the inlined copy of five Python modules' source (``store_reader.py``,
+``store_summary.py``, ``config_reader.py``, ``cluster_explorer.py`` and the
+package's ``cost_bands.py``) that the page's Web Worker writes
 to a virtual filesystem and imports into a real Pyodide interpreter at
 runtime — so the in-browser HDF5 reader and summarizer never drift from the
 versions tested in ``tests/test_dash_browser_reader.py``.
@@ -38,6 +39,10 @@ def build_dashboard(output: Path = DEFAULT_OUTPUT) -> Path:
         name: resources.files("RESource.dash").joinpath(name).read_text(encoding="utf-8")
         for name in _PY_MODULES
     }
+    # shared with the package: the cost-band rule lives in RESource.cost_bands
+    modules["cost_bands.py"] = (
+        resources.files("RESource").joinpath("cost_bands.py").read_text(encoding="utf-8")
+    )
     template = _template_env().get_template("RESource_dash.html.j2")
     html = template.render(py_modules_json=json.dumps(modules))
     output = Path(output)

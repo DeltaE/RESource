@@ -19,7 +19,11 @@ Scope and limits
 ----------------
 * This is an exploratory regrouping. It does not replace the clusters that the
   RESource pipeline writes to ``clusters/<tech>`` (``RESource/cluster.py``).
-* The method is k-means (Lloyd's algorithm, k-means++ start, fixed seed), written
+* ``by="bands"`` is not k-means: it cuts the supply curve into cost bands of
+  near-equal capacity, each at least ``min_mw`` and at most ``k`` bands per group,
+  with whole ERA5 cells (same lon/lat) kept together
+  (``RESource.cost_bands.capacity_bands``, the rule of the WB6 technical note).
+* The other modes use k-means (Lloyd's algorithm, k-means++ start, fixed seed), written
   out in numpy so each step can be read and changed. No scikit-learn.
 * Distances are planar. Longitude is scaled by cos(mean latitude). Good for a
   province or a country, not for a continent.
@@ -37,26 +41,29 @@ import io
 import json
 import os
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
 
 try:  # inside the dash every module sits in one flat folder
+    from cost_bands import capacity_bands
     from store_reader import _blocks, open_store, read_fixed_frame, time_index
     from store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 except ImportError:  # native use as part of the RESource package
+    from ..cost_bands import capacity_bands
     from .store_reader import _blocks, open_store, read_fixed_frame, time_index
     from .store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 
-LCOE_SENTINEL = 999_000.0   # RESource writes 999999 where a cell has no viable LCOE
+LCOE_SENTINEL = 999_000.0  # RESource writes 999999 where a cell has no viable LCOE
 KM_PER_DEG_LAT = 110.57
-KM_PER_DEG_LON = 111.32     # at the equator; scaled by cos(latitude) below
-MODES = ("cost", "geo", "both")
+KM_PER_DEG_LON = 111.32  # at the equator; scaled by cos(latitude) below
+MODES = ("cost", "geo", "both", "bands")
 SCOPES = ("store", "region")
 
 
 # ------------------------------------------------------------------ k-means
+
 
 def kmeans(X, k, seed=0, n_iter=100):
     """Plain k-means. ``X`` is (n, d). Returns an integer label per row, 0..k-1.
@@ -79,7 +86,7 @@ def kmeans(X, k, seed=0, n_iter=100):
     C = np.array(centres)
     labels = np.full(n, -1)
     for _ in range(n_iter):
-        dist = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)   # (n, k)
+        dist = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)  # (n, k)
         new = dist.argmin(axis=1)
         if np.array_equal(new, labels):
             break
@@ -102,14 +109,14 @@ def features(lon, lat, lcoe, by="both", cost_weight=0.5):
     0 is location only, 1 is cost only. ``by="cost"`` and ``by="geo"`` are
     shortcuts for those two ends.
     """
-    if by not in MODES:
+    if by not in MODES or by == "bands":
         raise ValueError(f"by must be one of {MODES}, got {by!r}")
     w = {"cost": 1.0, "geo": 0.0}.get(by, float(np.clip(cost_weight, 0.0, 1.0)))
     lon, lat, lcoe = (np.asarray(a, dtype=float) for a in (lon, lat, lcoe))
     x_km = lon * KM_PER_DEG_LON * np.cos(np.radians(np.nanmean(lat)))
     y_km = lat * KM_PER_DEG_LAT
     geo = np.column_stack([x_km - x_km.mean(), y_km - y_km.mean()])
-    geo_spread = np.sqrt((geo ** 2).sum(axis=1).mean()) or 1.0
+    geo_spread = np.sqrt((geo**2).sum(axis=1).mean()) or 1.0
     cost = lcoe - lcoe.mean()
     cost_spread = cost.std() or 1.0
     return np.column_stack([(1.0 - w) * geo / geo_spread, w * cost / cost_spread]), w
@@ -117,12 +124,23 @@ def features(lon, lat, lcoe, by="both", cost_weight=0.5):
 
 # ------------------------------------------------------------------ core
 
+
 def _wmean(v, w):
     ok = np.isfinite(v) & np.isfinite(w) & (w > 0)
     return float(np.sum(v[ok] * w[ok]) / np.sum(w[ok])) if ok.any() else np.nan
 
 
-def cluster_cells(cells, by="both", k=10, cost_weight=0.5, scope="store", max_lcoe=None, seed=0):
+def cluster_cells(
+    cells,
+    by="both",
+    k=10,
+    cost_weight=0.5,
+    scope="store",
+    max_lcoe=None,
+    seed=0,
+    min_mw=100.0,
+    edges=None,
+):
     """Cluster a cell table. Returns ``{"clusters": DataFrame, "cells": DataFrame, "info": dict}``.
 
     ``cells`` is a DataFrame indexed by cell id with columns
@@ -136,12 +154,25 @@ def cluster_cells(cells, by="both", k=10, cost_weight=0.5, scope="store", max_lc
     ``scope="region"`` clusters inside each region separately, ``k`` per region
     (fewer where a region has fewer eligible cells).
 
+    ``by="bands"`` makes cost bands instead of k-means clusters: at most ``k`` bands
+    per group, each holding at least ``min_mw`` MW, with cells sharing lon/lat kept
+    whole (``RESource.cost_bands.capacity_bands``). A group with less than ``min_mw``
+    in total gets no band; its cells are counted in ``n_excluded_below_min``.
+
+    ``by="bands"`` with ``edges`` (LCOE values, e.g. ``[85, 95]``) uses the user's
+    edges instead: each ERA5 cell (capacity-weighted LCOE of its pieces) goes to the
+    interval [edge_i, edge_i+1) it falls in; ``k`` and the merging are not used, empty
+    bands are dropped, and bands under ``min_mw`` are kept but listed in
+    ``info["band_table"]`` with ``below_min`` set, so the user sees them.
+
     Clusters are numbered by capacity-weighted LCOE, cheapest first.
     """
+    if by not in MODES:
+        raise ValueError(f"by must be one of {MODES}, got {by!r}")
     if scope not in SCOPES:
         raise ValueError(f"scope must be one of {SCOPES}, got {scope!r}")
     ids = [str(i) for i in cells.index]
-    df = cells.reset_index(drop=True)   # positions, not ids: a cell id may repeat across regions
+    df = cells.reset_index(drop=True)  # positions, not ids: a cell id may repeat across regions
     for col in ("cf", "grid_km"):
         if col not in df:
             df[col] = np.nan
@@ -168,27 +199,59 @@ def cluster_cells(cells, by="both", k=10, cost_weight=0.5, scope="store", max_lc
     w_used = None
     groups = [("", use)] if scope == "store" else list(use.groupby("region", sort=True))
     for name, part in groups:
+        if by == "bands" and edges:
+            e = np.sort(np.asarray([float(x) for x in edges], dtype=float))
+            u = pd.factorize(
+                pd.Series(list(zip(part["lon"], part["lat"], strict=True)), index=part.index)
+            )[0]
+            cap_u = np.bincount(u, weights=part["capacity"].to_numpy())
+            lc_u = np.bincount(u, weights=(part["lcoe"] * part["capacity"]).to_numpy()) / np.where(
+                cap_u > 0, cap_u, 1
+            )
+            band_u = np.searchsorted(e, lc_u, side="right") + 1
+            raw.loc[part.index] = [f"{name}|{int(band_u[j]):03d}" for j in u]
+            continue
+        if by == "bands":
+            units = pd.Series(list(zip(part["lon"], part["lat"], strict=True)), index=part.index)
+            band = capacity_bands(
+                part["lcoe"],
+                part["capacity"],
+                min_capacity=float(min_mw),
+                max_bands=int(k),
+                units=units,
+            )
+            raw.loc[part.index] = [None if pd.isna(b) else f"{name}|{int(b):03d}" for b in band]
+            continue
         X, w_used = features(part["lon"], part["lat"], part["lcoe"], by, cost_weight)
         labels = kmeans(X, k, seed=seed)
         raw.loc[part.index] = [f"{name}|{j}" for j in labels]
+    below = raw.isna()
+    n_below = int(below.sum())
+    use, raw = use[~below], raw[~below]
+    if use.empty:
+        raise ValueError(f"No group reaches the minimum band size of {float(min_mw):g} MW.")
 
     # 2. one row per cluster
     rows = []
     for key, part in use.groupby(raw, sort=False):
         cap = part["capacity"].to_numpy()
-        rows.append({
-            "key": key,
-            "region": ", ".join(sorted(set(part["region"]) - {""})),
-            "n_cells": int(len(part)),
-            "capacity_MW": float(cap.sum()),
-            "cf_mean": _wmean(part["cf"].to_numpy(), cap),
-            "lcoe": _wmean(part["lcoe"].to_numpy(), cap),
-            "lcoe_min": float(part["lcoe"].min()),
-            "lcoe_max": float(part["lcoe"].max()),
-            "grid_km_mean": float(part["grid_km"].mean()) if part["grid_km"].notna().any() else np.nan,
-            "lon": _wmean(part["lon"].to_numpy(), cap),
-            "lat": _wmean(part["lat"].to_numpy(), cap),
-        })
+        rows.append(
+            {
+                "key": key,
+                "region": ", ".join(sorted(set(part["region"]) - {""})),
+                "n_cells": int(len(part)),
+                "capacity_MW": float(cap.sum()),
+                "cf_mean": _wmean(part["cf"].to_numpy(), cap),
+                "lcoe": _wmean(part["lcoe"].to_numpy(), cap),
+                "lcoe_min": float(part["lcoe"].min()),
+                "lcoe_max": float(part["lcoe"].max()),
+                "grid_km_mean": float(part["grid_km"].mean())
+                if part["grid_km"].notna().any()
+                else np.nan,
+                "lon": _wmean(part["lon"].to_numpy(), cap),
+                "lat": _wmean(part["lat"].to_numpy(), cap),
+            }
+        )
     cl = pd.DataFrame(rows).sort_values("lcoe", kind="stable").reset_index(drop=True)
 
     # 3. rank and name: C1 is the cheapest cluster; inside a region, <region>_1 is its cheapest
@@ -198,16 +261,24 @@ def cluster_cells(cells, by="both", k=10, cost_weight=0.5, scope="store", max_lc
     else:
         cl["cluster"] = cl["region"] + "_" + (cl.groupby("region").cumcount() + 1).astype(str)
     cl["cumulative_MW"] = cl["capacity_MW"].cumsum()
-    names = dict(zip(cl["key"], cl["cluster"]))
-    ranks = dict(zip(cl["key"], cl["rank"]))
+    # band number of each cluster (cost bands only): the same number across regions means the same band
+    cl["band"] = cl["key"].str.split("|").str[1].astype(int) if by == "bands" else np.nan
+    names = dict(zip(cl["key"], cl["cluster"], strict=True))
+    ranks = dict(zip(cl["key"], cl["rank"], strict=True))
 
-    out_cells = pd.DataFrame({
-        "cluster": raw.map(names).reindex(df.index).fillna(""),
-        "rank": raw.map(ranks).reindex(df.index),
-        "region": df["region"], "lon": df["lon"], "lat": df["lat"],
-        "capacity_MW": df["capacity"], "cf_mean": df["cf"], "lcoe": df["lcoe"],
-    })
-    if "source" in df:   # index of the store file a cell came from (combined views)
+    out_cells = pd.DataFrame(
+        {
+            "cluster": raw.map(names).reindex(df.index).fillna(""),
+            "rank": raw.map(ranks).reindex(df.index),
+            "region": df["region"],
+            "lon": df["lon"],
+            "lat": df["lat"],
+            "capacity_MW": df["capacity"],
+            "cf_mean": df["cf"],
+            "lcoe": df["lcoe"],
+        }
+    )
+    if "source" in df:  # index of the store file a cell came from (combined views)
         out_cells["source"] = pd.to_numeric(df["source"], errors="coerce").fillna(0).astype(int)
     out_cells.index = pd.Index(ids, name="cell")
 
@@ -215,24 +286,90 @@ def cluster_cells(cells, by="both", k=10, cost_weight=0.5, scope="store", max_lc
     total = float(((use["lcoe"] - use["lcoe"].mean()) ** 2).sum())
     within = float(sum(((p["lcoe"] - p["lcoe"].mean()) ** 2).sum() for _, p in use.groupby(raw)))
     info = {
-        "by": by, "k": int(k), "cost_weight": w_used, "scope": scope, "seed": int(seed),
+        "by": by,
+        "k": int(k),
+        "cost_weight": w_used,
+        "scope": scope,
+        "seed": int(seed),
         "max_lcoe": None if max_lcoe is None else float(max_lcoe),
-        "n_cells": int(len(df)), "n_clustered": int(len(use)), "n_clusters": int(len(cl)),
-        "n_excluded_no_value": n_no_value, "n_excluded_over_limit": int(over.sum()),
+        "min_mw": float(min_mw) if by == "bands" else None,
+        "n_excluded_below_min": n_below,
+        "n_cells": int(len(df)),
+        "n_clustered": int(len(use)),
+        "n_clusters": int(len(cl)),
+        "n_excluded_no_value": n_no_value,
+        "n_excluded_over_limit": int(over.sum()),
         "capacity_MW": float(use["capacity"].sum()),
         "lcoe_variance_kept": None if total <= 0 else 1.0 - within / total,
     }
-    cols = ["cluster", "rank", "region", "n_cells", "capacity_MW", "cumulative_MW", "cf_mean",
-            "lcoe", "lcoe_min", "lcoe_max", "grid_km_mean", "lon", "lat"]
+    if by == "bands":
+        # one row per band number (summed over regions when grouped by region): what each band holds
+        bn = raw.str.split("|").str[1].astype(int)
+        e = sorted(float(x) for x in edges) if edges else None
+        tab = []
+        for b_, part in use.groupby(bn.to_numpy()):
+            # LCOE range over whole ERA5 cells (capacity-weighted over their pieces), the values the bands sort on
+            grp = (
+                raw.loc[part.index].str.split("|").str[0]
+            )  # "" for the whole area, else the region
+            g = part.assign(_lc=part["lcoe"] * part["capacity"], _g=grp).groupby(
+                ["_g", "lon", "lat"]
+            )
+            cell_cap = g["capacity"].sum()
+            cell_lc = (g["_lc"].sum() / cell_cap.where(cell_cap > 0, 1.0)).where(
+                cell_cap > 0, g["lcoe"].mean()
+            )
+            rec = {
+                "band": int(b_),
+                "capacity_MW": float(part["capacity"].sum()),
+                "n_cells": int(len(part)),
+                "lcoe_min": float(cell_lc.min()),
+                "lcoe_max": float(cell_lc.max()),
+                "lcoe": _wmean(part["lcoe"].to_numpy(), part["capacity"].to_numpy()),
+            }
+            if e is not None:
+                rec["from"] = e[b_ - 2] if b_ >= 2 else None
+                rec["to"] = e[b_ - 1] if b_ - 1 < len(e) else None
+            rec["below_min"] = bool(rec["capacity_MW"] < float(min_mw))
+            tab.append(rec)
+        info["band_table"] = tab
+        info["edges"] = e
+        info["band_rule"] = "user edges" if e is not None else "equal capacity"
+    cols = [
+        "cluster",
+        "rank",
+        "region",
+        "n_cells",
+        "capacity_MW",
+        "cumulative_MW",
+        "cf_mean",
+        "lcoe",
+        "lcoe_min",
+        "lcoe_max",
+        "grid_km_mean",
+        "lon",
+        "lat",
+    ] + (["band"] if by == "bands" else [])
     return {"clusters": cl[cols].set_index("cluster"), "cells": out_cells, "info": info}
 
 
 # ------------------------------------------------------------------ store access
 
+
 def cell_table(path, tech):
     """The columns ``cluster_cells`` needs, read from the ``cells`` table of one store."""
-    want = ["x", "y", f"lcoe_{tech}", f"potential_capacity_{tech}", f"{tech}_CF_mean",
-            "nearest_station_distance_km", "Region", "Municipality", "Province", "Country"]
+    want = [
+        "x",
+        "y",
+        f"lcoe_{tech}",
+        f"potential_capacity_{tech}",
+        f"{tech}_CF_mean",
+        "nearest_station_distance_km",
+        "Region",
+        "Municipality",
+        "Province",
+        "Country",
+    ]
     with open_store(path) as f:
         df = read_fixed_frame(f, "cells", columns=want)
         adjustments = _capacity_adjustments(f, _run_meta(f) if "_meta" in f else {})
@@ -244,12 +381,18 @@ def cell_table(path, tech):
     if missing:
         raise KeyError(f"cells table lacks {missing}; has this store run scoring for {tech}?")
     region = next((c for c in ("Region", "Municipality", "Province", "Country") if c in df), None)
-    return pd.DataFrame({
-        "lon": df["x"], "lat": df["y"], "lcoe": df[f"lcoe_{tech}"],
-        "capacity": df[f"potential_capacity_{tech}"],
-        "cf": df.get(f"{tech}_CF_mean", np.nan), "grid_km": df.get("nearest_station_distance_km", np.nan),
-        "region": df[region].astype(str) if region else "",
-    }, index=[str(i) for i in df.index])
+    return pd.DataFrame(
+        {
+            "lon": df["x"],
+            "lat": df["y"],
+            "lcoe": df[f"lcoe_{tech}"],
+            "capacity": df[f"potential_capacity_{tech}"],
+            "cf": df.get(f"{tech}_CF_mean", np.nan),
+            "grid_km": df.get("nearest_station_distance_km", np.nan),
+            "region": df[region].astype(str) if region else "",
+        },
+        index=[str(i) for i in df.index],
+    )
 
 
 def recluster_store(path, tech, **options):
@@ -292,18 +435,26 @@ def cluster_profiles(path, tech, cells, chunk_rows=1000, return_std=False):
     """
     paths = _paths(path)
     members = cells[cells["cluster"].astype(str) != ""].copy()
-    members["source"] = (pd.to_numeric(members["source"], errors="coerce").fillna(0).astype(int)
-                         if "source" in members else 0)
+    members["source"] = (
+        pd.to_numeric(members["source"], errors="coerce").fillna(0).astype(int)
+        if "source" in members
+        else 0
+    )
     members["cell"] = members.index.astype(str)
     members = members.drop_duplicates(["source", "cell"])
     if members["source"].max() >= len(paths) or members["source"].min() < 0:
-        raise ValueError(f"cells refer to store {members['source'].max()} but {len(paths)} store(s) were given.")
+        raise ValueError(
+            f"cells refer to store {members['source'].max()} but {len(paths)} store(s) were given."
+        )
     order = list(dict.fromkeys(members.sort_values("rank")["cluster"]))
     col_of = {c: j for j, c in enumerate(order)}
     index = num = sq = den = None
     found = 0
     for si, part in members.groupby("source"):
-        weight = {c: (col_of[k], w) for c, k, w in zip(part["cell"], part["cluster"], part["capacity_MW"])}
+        weight = {
+            c: (col_of[k], w)
+            for c, k, w in zip(part["cell"], part["cluster"], part["capacity_MW"], strict=True)
+        }
         with open_store(paths[si]) as f:
             key = f"timeseries/{tech}"
             if key not in f:
@@ -314,11 +465,13 @@ def cluster_profiles(path, tech, cells, chunk_rows=1000, return_std=False):
                 index = idx
                 num, sq, den = (np.zeros((len(index), len(order))) for _ in range(3))
             elif len(idx) != len(index) or not np.array_equal(idx.values, index.values):
-                raise ValueError("The stores hold different hours, so their cells cannot share one profile.")
+                raise ValueError(
+                    "The stores hold different hours, so their cells cannot share one profile."
+                )
             for items, raw in _blocks(group):
                 if raw.dtype == object or raw.ndim != 2:
                     continue
-                W = np.zeros((len(items), len(order)))   # cell x cluster weight matrix
+                W = np.zeros((len(items), len(order)))  # cell x cluster weight matrix
                 for i, name in enumerate(items):
                     hit = weight.get(str(name))
                     if hit is not None:
@@ -327,17 +480,17 @@ def cluster_profiles(path, tech, cells, chunk_rows=1000, return_std=False):
                 if not W.any():
                     continue
                 for r0 in range(0, len(index), chunk_rows):
-                    block = raw[r0:r0 + chunk_rows]
+                    block = raw[r0 : r0 + chunk_rows]
                     good = np.isfinite(block)
                     x = np.where(good, block, 0.0)
-                    num[r0:r0 + chunk_rows] += x @ W
-                    sq[r0:r0 + chunk_rows] += (x * x) @ W
-                    den[r0:r0 + chunk_rows] += good @ W
+                    num[r0 : r0 + chunk_rows] += x @ W
+                    sq[r0 : r0 + chunk_rows] += (x * x) @ W
+                    den[r0 : r0 + chunk_rows] += good @ W
     if found < len(members):
         raise KeyError(f"timeseries/{tech} holds {found} of the {len(members)} clustered cells.")
     with np.errstate(invalid="ignore", divide="ignore"):
         mean = np.where(den > 0, num / den, np.nan)
-        std = np.sqrt(np.clip(np.where(den > 0, sq / den, np.nan) - mean ** 2, 0.0, None))
+        std = np.sqrt(np.clip(np.where(den > 0, sq / den, np.nan) - mean**2, 0.0, None))
     out = pd.DataFrame(mean, index=index, columns=order)
     out.index.name = "time"
     if not return_std:
@@ -360,15 +513,18 @@ def profile_summary(mean, std=None, clusters=None):
     series do not describe the same thing (other year, gaps, other weights).
     """
     m = mean.to_numpy()
-    out = pd.DataFrame({
-        "hours": np.isfinite(m).sum(axis=0),
-        "hours_missing": (~np.isfinite(m)).sum(axis=0),
-        "cf_profile_mean": np.nanmean(m, axis=0),
-        "full_load_hours": np.nansum(m, axis=0),
-        "cf_p10": np.nanpercentile(m, 10, axis=0),
-        "cf_p90": np.nanpercentile(m, 90, axis=0),
-        "cf_max": np.nanmax(m, axis=0),
-    }, index=pd.Index(mean.columns, name="cluster"))
+    out = pd.DataFrame(
+        {
+            "hours": np.isfinite(m).sum(axis=0),
+            "hours_missing": (~np.isfinite(m)).sum(axis=0),
+            "cf_profile_mean": np.nanmean(m, axis=0),
+            "full_load_hours": np.nansum(m, axis=0),
+            "cf_p10": np.nanpercentile(m, 10, axis=0),
+            "cf_p90": np.nanpercentile(m, 90, axis=0),
+            "cf_max": np.nanmax(m, axis=0),
+        },
+        index=pd.Index(mean.columns, name="cluster"),
+    )
     if std is not None:
         out["sd_within_mean"] = np.nanmean(std.to_numpy(), axis=0)
     if clusters is not None and "cf_mean" in clusters:
@@ -377,6 +533,7 @@ def profile_summary(mean, std=None, clusters=None):
 
 
 # ------------------------------------------------------------------ k-sweep (how many clusters?)
+
 
 def cell_shapes(path, tech, keys, chunk_rows=744):
     """Mean CF by month x hour of day (12 x 24 = 288 values) for each ``(source, cell)`` in ``keys``.
@@ -406,14 +563,14 @@ def cell_shapes(path, tech, keys, chunk_rows=744):
                 S = np.zeros((len(ci), 288))
                 C = np.zeros((len(ci), 288))
                 for r0 in range(0, len(idx), chunk_rows):
-                    block = raw[r0:r0 + chunk_rows][:, ci]
+                    block = raw[r0 : r0 + chunk_rows][:, ci]
                     good = np.isfinite(block)
-                    Mb = M[r0:r0 + chunk_rows]
+                    Mb = M[r0 : r0 + chunk_rows]
                     S += np.where(good, block, 0.0).T @ Mb
                     C += good.T @ Mb
                 with np.errstate(invalid="ignore", divide="ignore"):
                     V = np.where(C > 0, S / C, np.nan)
-                for row, (_, js) in zip(V, hit):
+                for row, (_, js) in zip(V, hit, strict=False):
                     out[js] = row
     return out
 
@@ -446,7 +603,9 @@ def _kept(x, w, labels):
     return kept, float(np.sqrt(within / (W * x.shape[1])))
 
 
-def k_sweep(cells, shapes=None, k_max=20, cost_weight=0.5, scope="store", max_lcoe=None, seed=0, modes=None):
+def k_sweep(
+    cells, shapes=None, k_max=20, cost_weight=0.5, scope="store", max_lcoe=None, seed=0, modes=None
+):
     """Score groupings for k = 1..k_max, by cost, by location and by both.
 
     Same eligibility, features, k-means and seed as ``cluster_cells``, so a point
@@ -463,12 +622,14 @@ def k_sweep(cells, shapes=None, k_max=20, cost_weight=0.5, scope="store", max_lc
     not an optimum. The LCOE measures here are capacity-weighted; the
     ``lcoe_variance_kept`` that ``cluster_cells`` reports is unweighted.
     """
-    base = cluster_cells(cells, k=1, cost_weight=cost_weight, scope=scope, max_lcoe=max_lcoe, seed=seed)
+    base = cluster_cells(
+        cells, k=1, cost_weight=cost_weight, scope=scope, max_lcoe=max_lcoe, seed=seed
+    )
     df = cells.reset_index(drop=True)
     if "region" not in df:
         df["region"] = ""
     df["region"] = df["region"].fillna("").astype(str)
-    elig = (base["cells"]["cluster"].to_numpy() != "")
+    elig = base["cells"]["cluster"].to_numpy() != ""
     use = df[elig].copy()
     for col in ("lon", "lat", "lcoe", "capacity"):
         use[col] = pd.to_numeric(use[col], errors="coerce")
@@ -478,16 +639,38 @@ def k_sweep(cells, shapes=None, k_max=20, cost_weight=0.5, scope="store", max_lc
     if shapes is not None:
         S = np.asarray(shapes, float)[elig]
         s_ok = np.isfinite(S).all(axis=1)
-    groups = [("", np.arange(len(use)))] if scope == "store" else [
-        (n, np.flatnonzero(use["region"].to_numpy() == n)) for n in sorted(use["region"].unique())]
+    groups = (
+        [("", np.arange(len(use)))]
+        if scope == "store"
+        else [
+            (n, np.flatnonzero(use["region"].to_numpy() == n))
+            for n in sorted(use["region"].unique())
+        ]
+    )
     modes = modes or [("cost", 1.0), ("geo", 0.0), ("both", float(np.clip(cost_weight, 0, 1)))]
     ks = list(range(1, int(k_max) + 1))
     out = []
     for by, wt in modes:
-        rec = {"by": by, "cost_weight": wt, "k": ks, "n_clusters": [], "lcoe_kept": [], "lcoe_mae": [],
-               "shape_kept": [], "shape_rmse": [], "min_cluster_MW": []}
-        feats = [(pos, features(use["lon"].to_numpy()[pos], use["lat"].to_numpy()[pos], lcoe[pos, 0], by, wt)[0])
-                 for _, pos in groups]
+        rec = {
+            "by": by,
+            "cost_weight": wt,
+            "k": ks,
+            "n_clusters": [],
+            "lcoe_kept": [],
+            "lcoe_mae": [],
+            "shape_kept": [],
+            "shape_rmse": [],
+            "min_cluster_MW": [],
+        }
+        feats = [
+            (
+                pos,
+                features(
+                    use["lon"].to_numpy()[pos], use["lat"].to_numpy()[pos], lcoe[pos, 0], by, wt
+                )[0],
+            )
+            for _, pos in groups
+        ]
         for k in ks:
             labels = np.zeros(len(use), dtype=int)
             off = 0
@@ -510,12 +693,21 @@ def k_sweep(cells, shapes=None, k_max=20, cost_weight=0.5, scope="store", max_lc
             else:
                 rec["shape_kept"].append(None)
                 rec["shape_rmse"].append(None)
-        rec["knee"] = {m: _knee(ks, [np.nan if v is None else v for v in rec[m]]) for m in ("lcoe_kept", "shape_kept")}
+        rec["knee"] = {
+            m: _knee(ks, [np.nan if v is None else v for v in rec[m]])
+            for m in ("lcoe_kept", "shape_kept")
+        }
         out.append(rec)
-    info = {"k_max": int(k_max), "scope": scope, "seed": int(seed), "max_lcoe": max_lcoe,
-            "n_clustered": int(elig.sum()), "capacity_MW": float(w.sum()),
-            "n_without_shape": None if S is None else int((~s_ok).sum()),
-            "shape_basis": "mean CF by month x hour of day (288 bins)"}
+    info = {
+        "k_max": int(k_max),
+        "scope": scope,
+        "seed": int(seed),
+        "max_lcoe": max_lcoe,
+        "n_clustered": int(elig.sum()),
+        "capacity_MW": float(w.sum()),
+        "n_without_shape": None if S is None else int((~s_ok).sum()),
+        "shape_basis": "mean CF by month x hour of day (288 bins)",
+    }
     return {"modes": out, "info": info}
 
 
@@ -530,19 +722,24 @@ def k_sweep_json(path, tech, payload, k_max=20):
         opts = dict(p.get("options") or {})
         opts.pop("by", None)
         opts.pop("k", None)
+        opts.pop("min_mw", None)
+        opts.pop("edges", None)
         paths = tuple(_paths(path))
-        keys = list(zip(cells["source"].astype(int), cells.index.astype(str)))
+        keys = list(zip(cells["source"].astype(int), cells.index.astype(str), strict=True))
         ck = (paths, tech, len(keys), hash(tuple(keys)))
         if ck not in _SHAPE_CACHE:
             _SHAPE_CACHE.clear()
             try:
                 _SHAPE_CACHE[ck] = cell_shapes(list(paths), tech, keys)
             except KeyError:
-                _SHAPE_CACHE[ck] = None   # no timeseries/<tech>: sweep cost and location only
+                _SHAPE_CACHE[ck] = None  # no timeseries/<tech>: sweep cost and location only
         res = k_sweep(cells, _SHAPE_CACHE[ck], k_max=int(k_max), **opts)
     except (ValueError, KeyError) as exc:
         return json.dumps({"error": str(exc)})
-    clean = lambda v: None if v is None or (isinstance(v, float) and not np.isfinite(v)) else v
+
+    def clean(v):
+        return None if v is None or (isinstance(v, float) and not np.isfinite(v)) else v
+
     for m in res["modes"]:
         for key in ("lcoe_kept", "lcoe_mae", "shape_kept", "shape_rmse", "min_cluster_MW"):
             m[key] = [clean(v) for v in m[key]]
@@ -550,6 +747,7 @@ def k_sweep_json(path, tech, payload, k_max=20):
 
 
 # ------------------------------------------------------------------ dash entry points (JSON in, JSON out)
+
 
 def _records(df, sig=6):
     df = df.reset_index()
@@ -570,12 +768,19 @@ def _records(df, sig=6):
 def _frame_from_payload(payload):
     c = payload["cells"]
     n = len(c["ids"])
-    return pd.DataFrame({
-        "lon": c["lon"], "lat": c["lat"], "lcoe": c["lcoe"], "capacity": c["capacity"],
-        "cf": c.get("cf") or [None] * n, "grid_km": c.get("grid_km") or [None] * n,
-        "region": c.get("region") or [""] * n,
-        "source": c.get("src") or [0] * n,
-    }, index=[str(i) for i in c["ids"]])
+    return pd.DataFrame(
+        {
+            "lon": c["lon"],
+            "lat": c["lat"],
+            "lcoe": c["lcoe"],
+            "capacity": c["capacity"],
+            "cf": c.get("cf") or [None] * n,
+            "grid_km": c.get("grid_km") or [None] * n,
+            "region": c.get("region") or [""] * n,
+            "source": c.get("src") or [0] * n,
+        },
+        index=[str(i) for i in c["ids"]],
+    )
 
 
 def cluster_cells_json(payload):
@@ -585,10 +790,16 @@ def cluster_cells_json(payload):
         res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
     except (ValueError, KeyError) as exc:
         return json.dumps({"error": str(exc)})
-    return json.dumps({"clusters": _records(res["clusters"]), "cells": _records(res["cells"]), "info": res["info"]})
+    return json.dumps(
+        {
+            "clusters": _records(res["clusters"]),
+            "cells": _records(res["cells"]),
+            "info": res["info"],
+        }
+    )
 
 
-def cluster_profiles_csv(path, tech, payload):
+def cluster_profiles_csv(path, tech, payload, context=None):
     """Dash entry point: cluster the payload again with the same options and return profile CSV text.
 
     ``path`` is a store path or a JSON list of store paths (combined views).
@@ -596,7 +807,10 @@ def cluster_profiles_csv(path, tech, payload):
     p = json.loads(payload) if isinstance(payload, str) else payload
     try:
         res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
-        return json.dumps({"csv": cluster_profiles(path, tech, res["cells"]).to_csv(float_format="%.5f")})
+        head = csv_header(export_metadata(path, tech, res["info"], context))
+        return json.dumps(
+            {"csv": head + cluster_profiles(path, tech, res["cells"]).to_csv(float_format="%.5f")}
+        )
     except (ValueError, KeyError) as exc:
         return json.dumps({"error": str(exc)})
 
@@ -608,7 +822,9 @@ def cluster_profiles_summary(path, tech, payload):
         res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
         ts = cluster_profiles(path, tech, res["cells"])
         if ts.empty or not np.isfinite(ts.to_numpy()).any():
-            raise ValueError("No valid hourly profile values are available for the selected clusters.")
+            raise ValueError(
+                "No valid hourly profile values are available for the selected clusters."
+            )
         clusters = res["clusters"].rename(columns={"capacity_MW": "potential_capacity"})
         return json.dumps({"profile": profiles_from_frame(ts, clusters), "info": res["info"]})
     except (ValueError, KeyError) as exc:
@@ -617,16 +833,165 @@ def cluster_profiles_summary(path, tech, payload):
 
 METHOD_NOTE = {
     "clustering": "k-means (k-means++ start, Lloyd iterations, fixed seed) on location in km and/or LCOE, "
-                  "each scaled by its spread and blended by cost_weight. Exploratory; the pipeline's own "
-                  "clusters/<tech> tables are not changed.",
+    "each scaled by its spread and blended by cost_weight. Exploratory; the pipeline's own "
+    "clusters/<tech> tables are not changed.",
     "profile": "CF_k(t) = sum_i w_i CF_i(t) / sum_i w_i over the member cells i of cluster k; "
-               "w_i = potential capacity (MW) of cell i as used for clustering. Energy-preserving: "
-               "CF_k(t) * sum_i w_i equals the summed output of the members.",
+    "w_i = potential capacity (MW) of cell i as used for clustering. Energy-preserving: "
+    "CF_k(t) * sum_i w_i equals the summed output of the members.",
     "dispersion": "SD_k(t) = sqrt(sum_i w_i CF_i(t)^2 / sum_i w_i - CF_k(t)^2): capacity-weighted "
-                  "standard deviation across the members at hour t.",
+    "standard deviation across the members at hour t.",
     "missing_values": "A member with no value at hour t is left out of that hour's sum and weight total.",
     "source_table": "timeseries/<tech> (one column per cell) in each store.",
 }
+METHOD_NOTE_BANDS = (
+    "cost bands (RESource.cost_bands.capacity_bands): cells sorted by LCOE, the supply curve cut "
+    "into at most k bands of near-equal capacity per group, each at least min_mw MW; pieces of "
+    "one ERA5 cell (same lon/lat) stay whole; a band under the minimum joins the neighbour closer "
+    "in cost. Exploratory; the pipeline's own clusters/<tech> tables are not changed."
+)
+
+
+# Run-record keys copied per store into export metadata. Upstream settings live in ``config``
+# (land exclusions, CF filter, costs) and ``clusters_method``; nothing is renamed or inferred.
+_STORE_META_KEYS = (
+    "run_id",
+    "country",
+    "region_short_code",
+    "runtime",
+    "software",
+    "config_provenance",
+    "capacity_haircut_applied",
+    "clusters_method",
+    "clusters_source",
+    "clusters_written_at",
+    "config",
+)
+
+
+def _store_record(path):
+    """What produced one store, from its ``_meta`` run record (empty for older stores)."""
+    rec = {"file": os.path.basename(str(path))}
+    try:
+        with open_store(path) as f:
+            run = _run_meta(f) if "_meta" in f else {}
+    except (OSError, KeyError):
+        return {**rec, "note": "run record could not be read"}
+    if not run:
+        return {**rec, "note": "store has no _meta run record"}
+    rec.update({k: run[k] for k in _STORE_META_KEYS if k in run})
+    rec["capacity_used"] = (
+        "adjusted capacities (capacity_haircuts/)"
+        if "capacity_haircut_applied" in run
+        else "potential_capacity_<tech> as stored"
+    )
+    return rec
+
+
+def export_metadata(path, tech, info, context=None):
+    """Metadata for any cluster export: dash settings and filters, plus what produced each store.
+
+    ``info`` is the ``info`` dict returned by ``cluster_cells``. ``context`` may hold
+    ``stores`` (file names as the user knows them) and ``subject`` (labels for the run).
+    """
+    ctx = (json.loads(context) if isinstance(context, str) else context) or {}
+    paths = _paths(path)
+    names = ctx.get("stores") or [os.path.basename(str(x)) for x in paths]
+    bands = info.get("by") == "bands"
+    filters = {
+        "eligible_cell": "potential capacity > 0 MW, a valid LCOE (not the 999999 sentinel) and coordinates",
+        "max_lcoe": info.get("max_lcoe"),
+        "max_lcoe_rule": "cells with LCOE above max_lcoe are left out"
+        if info.get("max_lcoe") is not None
+        else "no LCOE limit",
+        "min_band_MW": info.get("min_mw") if bands else None,
+        "min_band_rule": (
+            "a group (whole area or region) with less than min_band_MW in total gets no band"
+            if bands
+            else None
+        ),
+        "n_cells": info.get("n_cells"),
+        "n_clustered": info.get("n_clustered"),
+        "n_excluded_no_value": info.get("n_excluded_no_value"),
+        "n_excluded_over_limit": info.get("n_excluded_over_limit"),
+        "n_excluded_below_min": info.get("n_excluded_below_min"),
+    }
+    method = dict(METHOD_NOTE)
+    if bands:
+        method["clustering"] = METHOD_NOTE_BANDS
+    return {
+        "schema": "resource-dash/cluster-export/1",
+        "generated_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "produced_by": "RESource dash, Cluster tab (RESource/dash/cluster_explorer.py)",
+        "technology": tech,
+        "subject": ctx.get("subject") or [],
+        "settings": {
+            k: info.get(k)
+            for k in (
+                "by",
+                "k",
+                "cost_weight",
+                "min_mw",
+                "edges",
+                "band_rule",
+                "scope",
+                "seed",
+                "max_lcoe",
+            )
+        },
+        "band_table": info.get("band_table"),
+        "filters": filters,
+        "clustering": info,
+        "method": method,
+        "stores": [
+            {**_store_record(pth), "name": nm}
+            for pth, nm in zip(paths, list(names) + [None] * len(paths), strict=False)
+        ],
+    }
+
+
+def export_metadata_json(path, tech, payload, context=None):
+    """Dash entry point: regroup with the payload options and return ``export_metadata`` as JSON."""
+    p = json.loads(payload) if isinstance(payload, str) else payload
+    try:
+        res = cluster_cells(_frame_from_payload(p), **(p.get("options") or {}))
+        return json.dumps(export_metadata(path, tech, res["info"], context), default=str)
+    except (ValueError, KeyError) as exc:
+        return json.dumps({"error": str(exc)})
+
+
+def export_header_json(path, tech, payload, context=None):
+    """Dash entry point: the ``csv_header`` lines for the current grouping, as JSON."""
+    m = json.loads(export_metadata_json(path, tech, payload, context))
+    return json.dumps(m if "error" in m else {"header": csv_header(m)})
+
+
+def csv_header(meta):
+    """``#`` comment lines summarising ``export_metadata`` for the top of a CSV (read with comment="#")."""
+    st, fl = meta["settings"], meta["filters"]
+    lines = [
+        f"RESource dash cluster export, {meta['generated_utc']}, technology {meta['technology']}",
+        "settings: " + ", ".join(f"{k}={v}" for k, v in st.items() if v is not None),
+        f"filters: {fl['eligible_cell']}; {fl['max_lcoe_rule']}"
+        + (
+            f"; {fl['min_band_rule']} (min_band_MW={fl['min_band_MW']})"
+            if fl.get("min_band_rule")
+            else ""
+        ),
+        f"cells: {fl['n_clustered']} of {fl['n_cells']} clustered; left out: {fl['n_excluded_no_value']} no value, "
+        f"{fl['n_excluded_over_limit']} over the LCOE limit, {fl['n_excluded_below_min']} below the minimum band size",
+    ]
+    for s_ in meta["stores"]:
+        rt, cp = s_.get("runtime") or {}, s_.get("config_provenance") or {}
+        lines.append(
+            f"store {s_.get('name') or s_['file']}: run_id={s_.get('run_id')}, git_commit={rt.get('git_commit')}, "
+            f"config={cp.get('requested_config')}, capacity={s_.get('capacity_used')}, "
+            f"haircut={s_.get('capacity_haircut_applied')}"
+            + (f", {s_['note']}" if s_.get("note") else "")
+        )
+    lines.append(
+        "full metadata (store config, method): metadata.json in the cluster profile package"
+    )
+    return "".join("# " + ln.replace("\n", " ") + "\n" for ln in lines)
 
 
 def cluster_profiles_package(path, tech, payload, context=None):
@@ -644,19 +1009,22 @@ def cluster_profiles_package(path, tech, payload, context=None):
     clusters = res["clusters"].join(summary)
     cap = res["clusters"]["capacity_MW"].reindex(mean.columns)
     meta = {
-        "schema": "resource-dash/cluster-profiles/1",
-        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "technology": tech,
-        "stores": ctx.get("stores") or [os.path.basename(x) for x in paths],
-        "subject": ctx.get("subject") or [],
-        "clustering": res["info"],
-        "method": METHOD_NOTE,
-        "time": {"start": str(mean.index[0]), "end": str(mean.index[-1]), "hours": int(len(mean)),
-                 "timestamps": "as written in the store; no time-zone shift applied"},
+        **export_metadata(paths, tech, res["info"], ctx),
+        "schema": "resource-dash/cluster-profiles/2",
+        "time": {
+            "start": str(mean.index[0]),
+            "end": str(mean.index[-1]),
+            "hours": int(len(mean)),
+            "timestamps": "as written in the store; no time-zone shift applied",
+        },
         "clusters": {c: {"capacity_MW": float(cap[c])} for c in mean.columns},
-        "units": {"cf": "fraction of potential capacity (0-1)", "capacity": "MW",
-                  "lcoe": "as stored (USD/MWh in the dash)", "full_load_hours": "MWh per MW over the record",
-                  "coordinates": "degrees, EPSG:4326"},
+        "units": {
+            "cf": "fraction of potential capacity (0-1)",
+            "capacity": "MW",
+            "lcoe": "as stored (USD/MWh in the dash)",
+            "full_load_hours": "MWh per MW over the record",
+            "coordinates": "degrees, EPSG:4326",
+        },
         "files": {
             "cluster_profiles_mean.csv": "CF_k(t), hours x clusters. Model input (e.g. PyPSA p_max_pu, OSeMOSYS capacity factor before time-slicing).",
             "cluster_profiles_sd.csv": "SD_k(t), hours x clusters. Within-cluster spread.",
@@ -681,4 +1049,6 @@ def cluster_profiles_zip(path, tech, payload, context=None):
         data, summary = cluster_profiles_package(path, tech, payload, context)
     except (ValueError, KeyError) as exc:
         return json.dumps({"error": str(exc)})
-    return json.dumps({"zip_b64": base64.b64encode(data).decode("ascii"), "summary": _records(summary)})
+    return json.dumps(
+        {"zip_b64": base64.b64encode(data).decode("ascii"), "summary": _records(summary)}
+    )

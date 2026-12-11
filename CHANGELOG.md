@@ -3,6 +3,24 @@
 Release notes for RESource, newest first. Each entry is meant to be used as the notes
 of the GitHub release with the same tag.
 
+## dash_v1.0.0 (2026-12-11)
+
+First stable release of the RESource Dash (`resource-dash`, `RESource_dash.html`), a single HTML file that opens RESource `.h5` stores in the browser with Pyodide. No server, no installation and no data are baked into the file. Changes since Dash 0.3.0 (shipped with `beta_v2.1.0`).
+
+### New
+- **Cost bands in the Cluster tab.** A fourth grouping, *Cost bands*, uses the package rule `RESource.cost_bands.capacity_bands`, the same rule as the WB6 study, so the dash and the study cannot drift apart. Two modes:
+  - *Equal capacity*: at most *k* bands of near-equal capacity, each at least a minimum size in MW, with whole ERA5 cells. A default *k* is suggested from the capacity-weighted LCOE distribution (one band per 10 USD/MWh between the 5th and 95th capacity percentiles, 2 to 8 bands, capped so that every band can reach the minimum). The rule and its reason are shown, and the user can override it.
+  - *My edges*: the user sets the band edges in LCOE, by clicking the histogram or by typing them. Bands under the minimum size are kept and flagged.
+- **Capacity by LCOE histogram.** Potential capacity per screening-LCOE bin, from the cheapest cell rounded down to the nearest ten to the costliest rounded up (or to the LCOE cut-off, with the capacity above it stated). Bins are contiguous, edge ticks are labelled and each bar shows its MW. Bands are drawn over the bins with their capacity.
+- **Map coloured by band.** In cost-band mode, the cluster map and its publication export colour cells by band (viridis, band 1 darkest), with a legend giving each band's capacity and LCOE range.
+- **Export metadata.** Every cluster CSV (clusters, cell membership, hourly profiles) starts with `#` lines that record the dash settings, the filters, the counts of cells left out and why, and for each store its run ID, git commit, configuration file and capacity haircut. Read them with `pd.read_csv(f, comment="#")`. The profile package's `metadata.json` also holds the band table and each store's full stored configuration and run record.
+
+### Changed
+- "LCOE proxy" is now called "screening LCOE" throughout.
+
+### Fixes
+- Cells with no LCOE value are no longer counted at an LCOE of zero in the histogram.
+
 ## beta_v2.1.0 (2026-12-11)
 
 Changes since `beta_v2.0.0`.

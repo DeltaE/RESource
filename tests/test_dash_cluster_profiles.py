@@ -15,8 +15,11 @@ def test_profiles_follow_cluster_settings_and_capacity(tmp_path):
     pd.DataFrame({"a": 0.2, "b": 0.6}, index=times).to_hdf(path, key="timeseries/solar")
     payload = {
         "cells": {
-            "ids": ["a", "b"], "lon": [1, 2], "lat": [1, 2],
-            "lcoe": [10, 20], "capacity": [1, 3],
+            "ids": ["a", "b"],
+            "lon": [1, 2],
+            "lat": [1, 2],
+            "lcoe": [10, 20],
+            "capacity": [1, 3],
         },
         "options": {"by": "cost", "k": 1, "scope": "store"},
     }
@@ -50,8 +53,12 @@ def test_profiles_combine_stores_and_reject_mismatched_hours(tmp_path):
     pd.DataFrame({"same": 0.8}, index=times).to_hdf(b, key="timeseries/wind")
     payload = {
         "cells": {
-            "ids": ["same", "same"], "src": [0, 1], "lon": [1, 2], "lat": [1, 2],
-            "lcoe": [10, 20], "capacity": [1, 3],
+            "ids": ["same", "same"],
+            "src": [0, 1],
+            "lon": [1, 2],
+            "lat": [1, 2],
+            "lcoe": [10, 20],
+            "capacity": [1, 3],
         },
         "options": {"by": "cost", "k": 1},
     }
@@ -93,8 +100,11 @@ def test_combined_summaries_cluster_and_profile_both_regions(tmp_path, scope, ex
         path = tmp_path / f"resources_Test_{region}_run_2024_20261205.h5"
         pd.DataFrame(
             {
-                "x": [capacity], "y": [capacity], "lcoe_solar": [10 * capacity],
-                "potential_capacity_solar": [capacity], "solar_CF_mean": [cf],
+                "x": [capacity],
+                "y": [capacity],
+                "lcoe_solar": [10 * capacity],
+                "potential_capacity_solar": [capacity],
+                "solar_CF_mean": [cf],
             },
             index=["same"],
         ).to_hdf(path, key="cells")
@@ -107,18 +117,104 @@ def test_combined_summaries_cluster_and_profile_both_regions(tmp_path, scope, ex
     cols = cells["cols"]
     payload = {
         "cells": {
-            "ids": cells["ids"], "src": cells["src"], "region": cells["region"],
-            "lon": cols["x"], "lat": cols["y"], "lcoe": cols["lcoe_solar"],
-            "capacity": cols["potential_capacity_solar"], "cf": cols["solar_CF_mean"],
+            "ids": cells["ids"],
+            "src": cells["src"],
+            "region": cells["region"],
+            "lon": cols["x"],
+            "lat": cols["y"],
+            "lcoe": cols["lcoe_solar"],
+            "capacity": cols["potential_capacity_solar"],
+            "cf": cols["solar_CF_mean"],
         },
         "options": {"by": "both", "k": 1, "cost_weight": 0.3, "scope": scope},
     }
     clusters = json.loads(cluster_explorer.cluster_cells_json(json.dumps(payload)))
     assert clusters["info"]["n_clusters"] == expected_clusters
     assert [(cell["cell"], cell["source"], cell["region"]) for cell in clusters["cells"]] == [
-        ("same", 0, "A"), ("same", 1, "B")
+        ("same", 0, "A"),
+        ("same", 1, "B"),
     ]
     assert all(cell["cluster"] for cell in clusters["cells"])
     profiles = json.loads(cluster_explorer.cluster_profiles_summary(paths, "solar", payload))
     assert len(profiles["profile"]["ids"]) == expected_clusters
     assert profiles["profile"]["fleet"]["mean"] == pytest.approx(0.65)
+
+
+def test_cost_bands_mode_matches_capacity_bands():
+    """Dash "Cost bands" uses RESource.cost_bands: 300/50/300 MW at 10/20/30 give bands [1, 1, 2]."""
+    cells = pd.DataFrame(
+        {
+            "lon": [0.0, 1.0, 2.0],
+            "lat": [0.0, 0.0, 0.0],
+            "lcoe": [10.0, 20.0, 30.0],
+            "capacity": [300.0, 50.0, 300.0],
+        },
+        index=["a", "b", "c"],
+    )
+    res = cluster_explorer.cluster_cells(cells, by="bands", k=5, min_mw=100)
+    assert res["cells"]["rank"].tolist() == [1, 1, 2]
+    assert res["clusters"]["capacity_MW"].tolist() == [350.0, 300.0]
+    assert res["info"]["min_mw"] == 100.0
+
+
+def test_cost_bands_mode_leaves_small_groups_unbanded():
+    """A region below the minimum gets no band and is counted, not dropped."""
+    cells = pd.DataFrame(
+        {
+            "lon": [0.0, 1.0, 5.0],
+            "lat": [0.0, 0.0, 0.0],
+            "lcoe": [10.0, 20.0, 15.0],
+            "capacity": [150.0, 150.0, 40.0],
+            "region": ["A", "A", "B"],
+        },
+        index=["a", "b", "c"],
+    )
+    res = cluster_explorer.cluster_cells(cells, by="bands", k=5, min_mw=100, scope="region")
+    assert res["cells"]["cluster"].tolist() == ["A_1", "A_2", ""]
+    assert res["info"]["n_excluded_below_min"] == 1
+
+
+def test_exports_record_settings_filters_and_store_runs(tmp_path):
+    """Every cluster export carries the dash settings, the filters and each store's run record."""
+    import io
+
+    path = tmp_path / "store.h5"
+    times = pd.date_range("2024-01-01", periods=24, freq="h").as_unit("ns")
+    pd.DataFrame({"a": 0.2, "b": 0.6}, index=times).to_hdf(path, key="timeseries/solar")
+    p = {
+        "cells": {
+            "ids": ["a", "b"],
+            "lon": [1, 2],
+            "lat": [1, 2],
+            "lcoe": [10, 20],
+            "capacity": [1, 3],
+        },
+        "options": {"by": "bands", "k": 3, "min_mw": 1, "max_lcoe": 1e6},
+    }
+    meta = json.loads(cluster_explorer.export_metadata_json(path, "solar", p))
+    assert meta["settings"]["by"] == "bands" and meta["settings"]["min_mw"] == 1
+    assert meta["filters"]["max_lcoe"] == 1e6 and "min_band_rule" in meta["filters"]
+    assert meta["stores"][0]["file"]
+    csv = json.loads(cluster_explorer.cluster_profiles_csv(path, "solar", p))["csv"]
+    assert csv.startswith("# RESource dash cluster export") and "settings: by=bands" in csv
+    assert not pd.read_csv(io.StringIO(csv), comment="#", index_col=0).empty
+
+
+def test_cost_bands_from_user_edges_report_capacity_per_band():
+    """User edges 85 and 95 split cells at 80/88/92/120 USD/MWh into [<85], [85, 95), [>=95]."""
+    cells = pd.DataFrame(
+        {
+            "lon": [0.0, 1.0, 2.0, 3.0],
+            "lat": [0.0] * 4,
+            "lcoe": [80.0, 88.0, 92.0, 120.0],
+            "capacity": [50.0, 200.0, 300.0, 40.0],
+        },
+        index=list("abcd"),
+    )
+    res = cluster_explorer.cluster_cells(cells, by="bands", edges=[95, 85], min_mw=100)
+    assert res["cells"]["rank"].tolist() == [1, 2, 2, 3]
+    table = res["info"]["band_table"]
+    assert [b["capacity_MW"] for b in table] == [50.0, 500.0, 40.0]
+    assert [b["below_min"] for b in table] == [True, False, True]
+    assert (table[1]["from"], table[1]["to"]) == (85.0, 95.0)
+    assert res["info"]["edges"] == [85.0, 95.0]
