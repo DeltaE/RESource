@@ -267,3 +267,34 @@ def cycle() -> list:
 def weight(kind: str = "text") -> str:
     """Font weight for annotations, labels and ticks under the active look (titles stay bold)."""
     return "bold" if kind == "title" else LOOKS[active()["look"]]["weight"]
+
+
+def turbine_marker(centred: bool = False) -> mpl.path.Path:
+    """Wind-turbine glyph (tapered tower, three-blade rotor) for marking wind farms on maps.
+
+    The tower base is at (0, 0), so the glyph stands on the point it marks::
+
+        ax.scatter(x, y, marker=ps.turbine_marker(), s=size**2)
+
+    Matplotlib scales a path marker so that its largest absolute coordinate spans half the
+    marker size; this glyph is therefore ``size / 2`` points tall. ``centred=True`` puts the
+    glyph's vertical middle at (0, 0), for a legend handle: drawn with ``markersize=size / 2``
+    it has the same height as the map glyph. The outline is a single polygon, so an edge or
+    a white halo traces the silhouette only.
+    """
+    import numpy as np
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import unary_union
+
+    hub = np.array([0.0, 1.0])
+    tower = Polygon([(-0.11, 0.0), (0.11, 0.0), (0.05, 1.0), (-0.05, 1.0)])
+    parts = [tower, Point(hub).buffer(0.13)]
+    for angle in (90, 210, 330):
+        d = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])  # along the blade
+        n = np.array([-d[1], d[0]])  # towards the leading edge
+        blade = [hub + 0.05 * d, hub + 0.3 * d + 0.17 * n, hub + 0.82 * d, hub + 0.3 * d - 0.07 * n]
+        parts.append(Polygon(blade))
+    outline = np.asarray(unary_union(parts).exterior.coords)
+    if centred:
+        outline[:, 1] -= (outline[:, 1].min() + outline[:, 1].max()) / 2
+    return mpl.path.Path(outline, closed=True)

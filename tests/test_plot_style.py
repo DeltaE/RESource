@@ -143,3 +143,24 @@ def test_clean_look_is_default_and_classic_palette_brings_classic_look():
         assert ps.use(palette="colorblind", look="classic")["look"] == "classic"
     with pytest.raises(ValueError, match="Unknown look"):
         ps.use(look="fancy")
+
+
+def test_turbine_marker_stands_on_its_point_and_is_one_outline():
+    from matplotlib.markers import MarkerStyle
+
+    path = ps.turbine_marker()
+    v = path.vertices
+    assert v[:, 1].min() == pytest.approx(0.0)  # tower base on the marked point
+    assert np.abs(v[v[:, 1] < 1e-9, 0]).max() < 0.2  # ... and centred on it horizontally
+    # One silhouette: no holes or loose parts.
+    assert (path.codes == mpl.path.Path.MOVETO).sum() == 1
+    # Matplotlib scales a path marker by its largest absolute coordinate: the glyph is size/2 tall.
+    marker = MarkerStyle(path)
+    drawn = marker.get_transform().transform(marker.get_path().vertices)
+    assert np.ptp(drawn[:, 1]) == pytest.approx(0.5)
+    centred = ps.turbine_marker(centred=True).vertices
+    assert centred[:, 1].min() == pytest.approx(-centred[:, 1].max())
+    fig, ax = plt.subplots()
+    ax.scatter([0, 1], [0, 1], marker=path, s=400, facecolors="#D55E00", edgecolors="white")
+    fig.canvas.draw()
+    plt.close(fig)
