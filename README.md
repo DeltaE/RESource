@@ -145,8 +145,11 @@ available in the Data tab. See the [notebook guide](notebooks/README.md#wb6-comb
 for the WB6 assumptions and storage format.
 
 The **Studies** tab shows notebook images and their Markdown descriptions from
-a selected `results/Studies/` folder. See the [notebook study guide](notebooks/README.md#publishing-notebook-studies)
-for the reusable output format.
+a selected folder named `Studies/`. Study notebooks and scripts now write their
+figures to `notebooks/<study>/outputs/` (git-ignored), which the tab does not yet
+recognise; runs written earlier under `results/Studies/` still load. See the
+[notebook study guide](notebooks/README.md#publishing-notebook-studies) for the
+reusable output format.
 
 ```python
 from RESource.RESources import RESources_builder

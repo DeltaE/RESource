@@ -29,10 +29,22 @@ imports from the deprecated `RES` namespace.
    capacity density, or policy threshold. Record uncertainty and request evidence.
 5. Keep external credentials out of source, notebooks, logs, and configuration.
 6. Put reusable behavior in `src/RESource`, tests in `tests`, notebooks only in
-   `notebooks`, and generated outputs in ignored data/result locations.
-   Manifests and provenance records are tracked evidence, not outputs: write them
-   to `studies/<YYYY-ISO3>/manifests/` (or `studies/_shared/manifests/`), never
-   under `results/`.
+   `notebooks`, and generated outputs in ignored locations. Keep each kind of file
+   in its own place:
+   - `results/`: outputs of the RESource workflow only (stores, exported CSVs).
+   - `logs/`: run logs from `resource` and long-running scripts (git-ignored).
+   - Study folders hold a study's README, data manifest, scripts and manuscript
+     versions. Older studies live in `studies/<YYYY-ISO3>/` (e.g. `studies/2026-BGD`);
+     notebook-centred studies live in `notebooks/studies_<REGION>/` (e.g.
+     `notebooks/studies_WB6`). Superseded manuscript versions go to the study's
+     `archive/` folder.
+   - Figures and tables derived by study notebooks or scripts go to
+     `notebooks/<study>/outputs/` (git-ignored), created with
+     `RESource.study.create_study_output` or `study_outputs_dir`.
+   Manifests and provenance records are tracked evidence, not outputs: keep them in
+   the study folder (`manifests/`, or a manuscript version's `provenance/`), or in
+   `studies/_shared/manifests/` when shared by several studies. Never write them
+   under `results/`, `logs/` or `outputs/`.
 7. Preserve third-party notices. Do not change the repository license without an
    explicit maintainer decision and completed provenance review.
 
