@@ -94,7 +94,47 @@
       "RS": "data/downloaded_data/cutout/WesternBalkanRegions/RS_2025.nc"
     },
     "runtime_log_note": "moved from results/logs/ to logs/ on 2026-12-11 (commit 3ab8a53)",
-    "stores_note": "hashes after wb6_capacity_note.py --write-store of 2026-12-11 13:16 (run 2025_20261211_131626, v3 capacity bands)"
+    "stores_note": "hashes after wb6_capacity_note.py --write-store of 2026-12-11 13:16 (run 2025_20261211_131626, v3 capacity bands)",
+    "existing_plants_added": {
+      "date": "2026-12-11",
+      "command": "uv run python -m RESource.existing_plants data/validation_data/existing_VREs_WB6.csv results/WesternBalkanRegions/*/VRElow_2025_20261210/*.h5",
+      "assignment": "by store boundary (no --region-column); one unnamed solar row coded MK at 42.9960 N, 19.7769 E lies inside the ME boundary and went to ME; its region code in the CSV is unresolved",
+      "source_csv": "data/validation_data/existing_VREs_WB6.csv",
+      "source_csv_sha256": "0c565e25cce479070662b415a20aa6b7c6483a4acd017f2044df94cac85a0952",
+      "note": "Only the existing_plants table was added to each store (RESource.existing_plants, commit 77192ef); no table used for the note's numbers was changed. sha256_after_write_store above is the state the note was built from; the hashes below are the current stores.",
+      "stores_after": {
+        "AL": {
+          "sha256": "336f4b3af23f9c1c245be6cbde3a37090c6e01653f37477936e4d7bbf6f42e32",
+          "size_bytes": 112251515,
+          "plants": 3
+        },
+        "BA": {
+          "sha256": "cdc4c4f4fa2cc0fee721e47b453ac4474a18138d399a7b0b25a293c530a4a828",
+          "size_bytes": 122096778,
+          "plants": 15
+        },
+        "XK": {
+          "sha256": "4f14f690be3c5969ab8ad583a574028693926843284ee59263cf81757700ea78",
+          "size_bytes": 100327884,
+          "plants": 4
+        },
+        "ME": {
+          "sha256": "7f9e635b41891f83ff75120b84b10176282f3da7184a3a415a1c67a6b53438b0",
+          "size_bytes": 109259925,
+          "plants": 5
+        },
+        "MK": {
+          "sha256": "9c50bb568c6943b0d80101842d361039360b3279a5741ed3dfa063b8f8f4dc6d",
+          "size_bytes": 137654662,
+          "plants": 11
+        },
+        "RS": {
+          "sha256": "16bdee6c2af5d1fa03d9213a3cf189946db688c67dd9df3a95c4a6d72a280eac",
+          "size_bytes": 153102935,
+          "plants": 15
+        }
+      }
+    }
   },
   "post_processing": {
     "command": "uv run python notebooks/studies_WB6/scripts/wb6_capacity_note.py --year 2025 --write-store",
