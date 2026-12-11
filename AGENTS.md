@@ -30,6 +30,9 @@ imports from the deprecated `RES` namespace.
 5. Keep external credentials out of source, notebooks, logs, and configuration.
 6. Put reusable behavior in `src/RESource`, tests in `tests`, notebooks only in
    `notebooks`, and generated outputs in ignored data/result locations.
+   Manifests and provenance records are tracked evidence, not outputs: write them
+   to `studies/<YYYY-ISO3>/manifests/` (or `studies/_shared/manifests/`), never
+   under `results/`.
 7. Preserve third-party notices. Do not change the repository license without an
    explicit maintainer decision and completed provenance review.
 
@@ -72,4 +75,3 @@ checkout, and the limitations are explicit. Passing code tests alone is insuffic
 When asked to expose this workflow as an external agent skill, use this file as the
 domain contract: collect the scope and data manifest first, produce a configuration
 and validation report, run only authorized stages, and return paths to evidence.
-

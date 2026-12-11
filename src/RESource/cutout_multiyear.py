@@ -97,7 +97,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--manifest",
         type=Path,
-        help="Manifest path (default: results/manifests/era5_cutouts_*.json)",
+        help=(
+            "Manifest path. Manifests are tracked provenance, not results: pass "
+            "studies/<YYYY-ISO3>/manifests/era5_cutouts/... for a study "
+            "(default: studies/_shared/manifests/era5_cutouts/*.json)"
+        ),
     )
     return parser
 
@@ -114,7 +118,7 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError(f"unknown region {region!r}; available: {', '.join(regions)}")
 
     manifest_path = args.manifest or Path(
-        f"results/manifests/era5_cutouts_{region}_{args.start}_{args.end}.json"
+        f"studies/_shared/manifests/era5_cutouts/era5_cutouts_{region}_{args.start}_{args.end}.json"
     )
     manifest: dict[str, Any] = {
         "schema_version": 1,

@@ -78,7 +78,8 @@ uv run resource-cutout-multiyear config/CAN/scenarios/baseline.yaml \
 
 The command validates and reuses complete annual cutouts, quarantines invalid files,
 continues after individual failures, and writes a JSON manifest under
-`results/manifests/`. Before each annual CDS job it releases unreachable Python
+`studies/_shared/manifests/era5_cutouts/` (pass
+`--manifest studies/<YYYY-ISO3>/manifests/era5_cutouts/<file>.json` for a study). Before each annual CDS job it releases unreachable Python
 objects from the previous iteration and records the memory-cleanup report. This
 does not delete UV, CDS, temporary-file or downloaded-data caches.
 

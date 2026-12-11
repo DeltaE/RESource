@@ -105,7 +105,8 @@ uv run resource-cutout-multiyear config/CAN_baseline.yaml \
 
 This command calls only boundary preparation and `ERA5Cutout.get_era5_cutout()` for
 each year. It validates the resulting NetCDF and maintains a resumable,
-machine-readable manifest under `results/manifests/`. An internal preflight task
+machine-readable manifest under `studies/_shared/manifests/era5_cutouts/` (pass
+`--manifest studies/<YYYY-ISO3>/manifests/era5_cutouts/<file>.json` for a study). An internal preflight task
 runs Python garbage collection before each annual CDS job so arrays and file-backed
 objects from the previous year do not accumulate in process memory. It records the
 cleanup counts but never deletes disk caches or completed cutouts.
