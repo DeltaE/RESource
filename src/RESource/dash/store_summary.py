@@ -174,6 +174,48 @@ def _nodes(f, key):
     return {"key": key, "points": pts, "n": int(len(df)), "types": {str(k): int(v) for k, v in types.items()}}
 
 
+PLANT_TABLE = "existing_plants"   # optional: built plants from a validation list (RESource.existing_plants)
+
+
+def _text(v):
+    """Stored text as a string; None for an empty or missing value."""
+    if v is None or (isinstance(v, float) and not np.isfinite(v)):
+        return None
+    s = str(v).strip()
+    return s or None
+
+
+def _plants(f):
+    """Existing plants, one marker each, with technology, name, capacity, status and sources as stored."""
+    df = read_fixed_frame(f, PLANT_TABLE)
+    cols = {c.lower(): c for c in map(str, df.columns)}
+    pick = lambda *names: next((cols[n] for n in names if n in cols), None)
+    lat, lon = pick("latitude", "lat"), pick("longitude", "lon", "lng")
+    tech, name, cap = pick("technology", "tech"), pick("name"), pick("capacity_mw", "capacity")
+    status, coord, src = pick("status"), pick("coord_source"), pick("source")
+    get = lambda c, i: _text(df[c].iloc[i]) if c else None
+    pts, skipped = [], 0
+    for i in range(len(df)):
+        x = pd.to_numeric(df[lon].iloc[i], errors="coerce") if lon else np.nan
+        y = pd.to_numeric(df[lat].iloc[i], errors="coerce") if lat else np.nan
+        if not (np.isfinite(x) and np.isfinite(y)) and "geometry" in df:
+            parts = wkt_parts(df["geometry"].iloc[i], max_pts=4, max_parts=1)
+            if parts:
+                x, y = parts[0][0]
+        if not (np.isfinite(x) and np.isfinite(y)):
+            skipped += 1
+            continue
+        mw = pd.to_numeric(df[cap].iloc[i], errors="coerce") if cap else np.nan
+        pts.append({"x": round(float(x), 5), "y": round(float(y), 5), "tech": (get(tech, i) or "not recorded").lower(),
+                    "name": get(name, i), "mw": _f(float(mw), 4), "status": get(status, i),
+                    "coord": get(coord, i), "src": get(src, i)})
+    techs = pd.Series([p["tech"] for p in pts], dtype=object).value_counts()
+    source = f[PLANT_TABLE].attrs.get("resource_source_file")
+    source = source.decode() if isinstance(source, bytes) else source
+    return {"key": PLANT_TABLE, "points": pts, "n": int(len(df)), "skipped": skipped,
+            "techs": {str(k): int(v) for k, v in techs.items()}, "sources": [str(source)] if source else []}
+
+
 def _clusters(f, tech, adjustments=None):
     df = read_fixed_frame(f, f"clusters/{tech}")
     if adjustments is not None:
@@ -480,6 +522,15 @@ def combine_summaries(payloads, label):
             for k, v in nd["types"].items():
                 types[k] = types.get(k, 0) + v
         out["nodes"] = {"key": ns[0]["key"], "points": [x for nd in ns for x in nd["points"]], "n": sum(nd["n"] for nd in ns), "types": types}
+    pls = [(p["meta"].get("region"), p["plants"]) for p in P if p.get("plants")]
+    if pls:
+        techs = {}
+        for _, pl in pls:
+            for k, v in pl["techs"].items():
+                techs[k] = techs.get(k, 0) + v
+        out["plants"] = {"key": pls[0][1]["key"], "points": [{**x, "region": r} for r, pl in pls for x in pl["points"]],
+                         "n": sum(pl["n"] for _, pl in pls), "skipped": sum(pl.get("skipped", 0) for _, pl in pls),
+                         "techs": techs, "sources": sorted({s for _, pl in pls for s in pl.get("sources", [])})}
     for t in TECHS:
         hv = [(i, p) for i, p in enumerate(P) if p.get("clusters", {}).get(t)]
         cl_df = None
@@ -616,6 +667,8 @@ def summarize_store(path, filename=None):
         nk = next((k for k in NODE_TABLES if k in have), None)
         if nk:
             out["nodes"] = block(nk, _nodes, f, nk)
+        if PLANT_TABLE in have:
+            out["plants"] = block(PLANT_TABLE, _plants, f)
         out["clusters"], out["profiles"], out["cost"] = {}, {}, {}
         for t in TECHS:
             cl_df = None

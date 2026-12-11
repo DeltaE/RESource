@@ -446,6 +446,7 @@ body[data-tab="story"] main{max-width:none;padding:10px 26px 0}
 @media(max-width:900px){.mp-left,.mp-right{width:210px}.ovl-card{padding:10px 11px}}
 @media (prefers-reduced-motion:reduce){.ovl-card.hint .dot{animation:none}}
 .nd-mk{background:none;border:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.pl-mk{background:none;border:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
 .vleg button svg{flex:none}
 
 /* one technology at a time inside a slide */
@@ -1409,6 +1410,7 @@ RD.ch = (function () {
     for (const item of (o.legend || [])) {
       if (item.kind === 'line') content += `<path d="M40 ${y - 5}h15" stroke="${esc(item.color)}" stroke-width="2" fill="none"/>`;
       else if (item.kind === 'cross') content += `<path d="M40 ${y - 5}h15 M47.5 ${y - 12}v14" stroke="${esc(item.color)}" stroke-width="2" fill="none"/>`;
+      else if (item.kind === 'glyph') { const [x0, y0, x1, y1] = item.box, sc = 15 / Math.max(x1 - x0, y1 - y0); content += `<path transform="translate(${(47.5 - (x0 + x1) / 2 * sc).toFixed(2)} ${(y - 5 - (y0 + y1) / 2 * sc).toFixed(2)}) scale(${sc.toFixed(3)})" d="${esc(item.d)}" fill="${esc(item.color)}"/>`; }
       else content += `<rect x="40" y="${y - 10}" width="15" height="10" fill="${esc(item.color)}"/>`;
       line(item.label, 13, 'normal', 63);
     }
@@ -2332,6 +2334,7 @@ RD.ch = (function () {
       if (show.lines) for (const l of (s.lines?.lines || [])) { if (!this.lineOn(l)) continue; const c = this.cls(l.v); o += `<path d="M${l.p.map((q) => `${PX(q[0]).toFixed(1)} ${PY(q[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${c.color}" stroke-width="${(c.w * k).toFixed(2)}" stroke-opacity=".9" stroke-linecap="round"/>`; }
       if (show.nodes) for (const p of (s.lines?.points || [])) if (p.k === 'substation' && this.lineOn(p)) o += this.cross(PX(p.x), PY(p.y), this.cls(p.v).color, 3, 1.1);
       if (show.nodes) for (const p of (s.nodes?.points || [])) if (this.nodeOn(p.type)) o += this.cross(PX(p.x), PY(p.y), this.ncolOf(s, p), 3.4, 1.15);
+      if (show.plants) o += this.plantsSvg(s, PX, PY, k);
       return o;
     },
     publicationLegend(s, show = { lines: true, nodes: true }) {
@@ -2345,6 +2348,8 @@ RD.ch = (function () {
       if (show.nodes) for (const type of Object.keys(s.nodes?.types || {}))
         if ((s.nodes?.points || []).some((p) => p.type === type && this.nodeOn(type) && !fin(p.v)))
           entries.push({ color: this.ncol(s, type), kind: 'cross', label: `Grid node: ${type} (voltage not recorded)` });
+      if (show.plants && this.hasPlants(s)) for (const [t, n] of Object.entries(s.plants.techs)) if (this.plantOn(t))
+        entries.push({ color: this.PCOL, kind: 'glyph', d: this.pg(t).d, box: this.pg(t).box, label: `${this.plabel(t, n)} (n = ${n}), approximate locations` });
       return entries;
     },
     v: { v300: true, v200: true, v100: true, vlow: true }, nt: {},
@@ -2362,8 +2367,49 @@ RD.ch = (function () {
       return h + `<div class="small muted">Click an entry to show or hide it.${off ? ' The grid layer is off: tick grid above.' : ''}</div>`;
     },
     bind(root, redraw) {
-      $$('[data-gv]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.v[b.dataset.gv] = !this.v[b.dataset.gv]; redraw(); }));
-      $$('[data-gn]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.nt[b.dataset.gn] = !this.nodeOn(b.dataset.gn); redraw(); }));
+      $$('[data-gv]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.v[b.dataset.gv] = !this.v[b.dataset.gv]; redraw('grid'); }));
+      $$('[data-gn]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.nt[b.dataset.gn] = !this.nodeOn(b.dataset.gn); redraw('grid'); }));
+      $$('[data-gp]', root).forEach((b) => (b.onclick = (e) => { e.stopPropagation(); this.pt[b.dataset.gp] = !this.plantOn(b.dataset.gp); redraw('plants'); }));
+    },
+    /* existing plants (optional store table existing_plants): vermillion glyphs, shape by technology.
+       A wind turbine stands on its listed point; the sun (solar) and the disc (anything else) are centred on it. */
+    PCOL: '#D55E00',
+    PG: {
+      wind: { d: 'M1.21 0L-1.21 0L-0.63 -9.71L-0.67 -9.73L-0.79 -9.8L-0.88 -9.87L-1.92 -7.72L-7.8 -6.48L-3.24 -10.01L-1.34 -10.49L-1.37 -10.57L-1.4 -10.71L-1.42 -10.85L-1.43 -10.99L-1.42 -11.13L-1.4 -11.27L-1.37 -11.4L-1.32 -11.54L-1.26 -11.66L-1.19 -11.78L-1.1 -11.9L-1.01 -12L-0.91 -12.09L-0.79 -12.18L-0.67 -12.25L-0.55 -12.31L-0.53 -12.32L-1.87 -14.29L0 -20L0.77 -14.29L0.24 -12.4L0.28 -12.39L0.41 -12.36L0.55 -12.31L0.67 -12.25L0.79 -12.18L0.91 -12.09L1.01 -12L1.1 -11.9L1.19 -11.78L1.26 -11.66L1.32 -11.54L1.37 -11.4L1.4 -11.27L1.42 -11.13L1.43 -10.99L1.42 -10.85L1.41 -10.78L3.79 -10.96L7.8 -6.48L2.47 -8.67L1.1 -10.08L1.01 -9.98L0.91 -9.88L0.79 -9.8L0.67 -9.73L0.63 -9.71Z', box: [-7.8, -20, 7.8, 0], px: 20 },
+      solar: { d: 'M3.4 0L3.28 -0.88L2.94 -1.7L2.4 -2.4L1.7 -2.94L0.88 -3.28L0 -3.4L-0.88 -3.28L-1.7 -2.94L-2.4 -2.4L-2.94 -1.7L-3.28 -0.88L-3.4 0L-3.28 0.88L-2.94 1.7L-2.4 2.4L-1.7 2.94L-0.88 3.28L0 3.4L0.88 3.28L1.7 2.94L2.4 2.4L2.94 1.7L3.28 0.88ZM4.4 1.25L7.2 0L4.4 -1.25ZM2.23 4L5.09 5.09L4 2.23ZM-1.25 4.4L0 7.2L1.25 4.4ZM-4 2.23L-5.09 5.09L-2.23 4ZM-4.4 -1.25L-7.2 0L-4.4 1.25ZM-2.23 -4L-5.09 -5.09L-4 -2.23ZM1.25 -4.4L0 -7.2L-1.25 -4.4ZM4 -2.23L5.09 -5.09L2.23 -4Z', box: [-7.2, -7.2, 7.2, 7.2], px: 13 },
+      other: { d: 'M0 -4.5A4.5 4.5 0 1 1 0 4.5A4.5 4.5 0 1 1 0 -4.5Z', box: [-4.5, -4.5, 4.5, 4.5], px: 9 },
+    },
+    pt: {},
+    pg(tech) { return this.PG[tech] || this.PG.other; },
+    plantOn(tech) { return this.pt[tech] !== false; },
+    hasPlants(s) { return !!s.plants?.points?.length; },
+    plabel(tech, n) { const p = n === 1 ? '' : 's'; return tech === 'wind' ? `Existing wind farm${p}` : tech === 'solar' ? `Existing solar plant${p}` : `Existing plant${p} (${tech})`; },
+    pname(p) { return p.name || (p.tech === 'wind' ? 'Unnamed wind farm' : p.tech === 'solar' ? 'Unnamed solar plant' : 'Unnamed plant'); },
+    /* one glyph, px tall or wide, with a white halo, its anchor at (x, y) */
+    pmark(tech, x, y, px) {
+      const g = this.pg(tech), [x0, y0, x1, y1] = g.box, sc = px / Math.max(x1 - x0, y1 - y0), t = `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc.toFixed(3)})`;
+      return `<path transform="${t}" d="${g.d}" fill="#fff" stroke="#fff" stroke-width="${(2.2 / sc).toFixed(2)}" stroke-linejoin="round"/><path transform="${t}" d="${g.d}" fill="${this.PCOL}"/>`;
+    },
+    /* the same glyph as a standalone icon (legend buttons, map markers); ax, ay = its anchor in pixels */
+    picon(tech, px) {
+      const g = this.pg(tech), [x0, y0, x1, y1] = g.box, u = px / Math.max(x1 - x0, y1 - y0), pad = 1.6 / u, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad;
+      return { html: `<svg viewBox="${(x0 - pad).toFixed(2)} ${(y0 - pad).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" width="${(w * u).toFixed(1)}" height="${(h * u).toFixed(1)}" aria-hidden="true"><path d="${g.d}" fill="#fff" stroke="#fff" stroke-width="${(2 * pad).toFixed(2)}" stroke-linejoin="round"/><path d="${g.d}" fill="${this.PCOL}"/></svg>`,
+        w: Math.round(w * u), h: Math.round(h * u), ax: Math.round((pad - x0) * u), ay: Math.round((pad - y0) * u) };
+    },
+    ptip(p) {
+      const bits = [esc(p.tech), fin(p.mw) ? RD.fmt.n(p.mw, 1) + ' MW' : 'capacity not recorded', ...(p.status ? [esc(p.status)] : []), ...(p.region ? [esc(p.region)] : [])];
+      return `<b>${esc(this.pname(p))}</b> · ${bits.join(' · ')}<br>Location: ${esc(p.coord || 'source not recorded')}${p.src ? `<br>Sources: ${esc(p.src)}` : ''}`;
+    },
+    plantsSvg(s, PX, PY, k = 1) {
+      let o = '';
+      for (const p of (s.plants?.points || []).filter((q) => this.plantOn(q.tech)).sort((a, b) => b.y - a.y)) o += this.pmark(p.tech, PX(p.x), PY(p.y), this.pg(p.tech).px * Math.max(0.7, k));
+      return o;
+    },
+    plantLegend(s, off) {
+      if (!this.hasPlants(s)) return '';
+      const bs = Object.entries(s.plants.techs).map(([t, n]) => `<button type="button" data-gp="${esc(t)}" aria-pressed="${this.plantOn(t)}" class="${this.plantOn(t) ? '' : 'off'}" title="${this.plantOn(t) ? 'Hide' : 'Show'} ${esc(this.plabel(t, 2).toLowerCase())}">${this.picon(t, 14).html}${esc(this.plabel(t, n))} <span class="muted mono">${RD.fmt.n(n)}</span></button>`).join('');
+      const src = s.plants.sources?.length ? `<div class="small muted">Listed in ${s.plants.sources.map((x) => `<code>${esc(x)}</code>`).join(', ')}.</div>` : '';
+      return `<div class="small muted" style="margin-top:8px">Existing plants (<code>${esc(s.plants.key)}</code>), approximate locations ${tip('One symbol per listed plant at its listed coordinate; a turbine stands on its point. Hover a symbol for capacity, status and where its location comes from.' + (s.plants.skipped ? ` ${s.plants.skipped} listed plants have no coordinates and are not drawn.` : ''))}</div><div class="legend vleg">${bs}</div>${off ? '<div class="small muted">The plant layer is off: tick existing plants above.</div>' : ''}${src}`;
     },
   };
   const VOLT = (v) => { const c = RD.grid.cls(v); return [c.color, c.w]; };
@@ -2423,7 +2469,7 @@ RD.ch = (function () {
     },
   };
   const M = RD.views.map = {
-    map: null, groups: {}, metric: null, cellId: null, show: { cells: true, boundary: true, lines: true, nodes: true, clusters: false }, forStore: null, base: null,
+    map: null, groups: {}, metric: null, cellId: null, show: { cells: true, boundary: true, lines: true, nodes: true, plants: true, clusters: false }, forStore: null, base: null,
     metrics(s, t) {
       const other = t === 'solar' ? 'wind' : 'solar';
       return (s.cells?.numeric || []).filter((c) => !c.toLowerCase().includes(other) && !['x', 'y', 'x_1', 'y_1'].includes(c) && new Set(s.cells.cols[c].filter(fin)).size > 1);
@@ -2449,8 +2495,8 @@ RD.ch = (function () {
       $('#mp-tech').replaceWith(RD.techGlow(() => this.render(), 'mp-tech'));
       const c = $('#mp-c'); c.innerHTML = '';
       c.appendChild(el(`<label class="mp-sel">Colour by <select class="in" id="mp-m">${ms.map((m) => `<option ${m === this.metric ? 'selected' : ''}>${esc(m)}</option>`).join('') || '<option>no numeric cell columns</option>'}</select></label>`));
-      const LBL = { cells: 'cells', boundary: 'boundary', lines: 'grid lines', nodes: 'substations', clusters: 'clusters' };
-      c.appendChild(el(`<div class="mp-toggles">${Object.keys(this.show).map((k) => `<label><input type="checkbox" data-k="${k}" ${this.show[k] ? 'checked' : ''}> ${LBL[k] || k}</label>`).join('')}</div>`));
+      const LBL = { cells: 'cells', boundary: 'boundary', lines: 'grid lines', nodes: 'substations', plants: 'existing plants', clusters: 'clusters' };
+      c.appendChild(el(`<div class="mp-toggles">${Object.keys(this.show).filter((k) => k !== 'plants' || RD.grid.hasPlants(s)).map((k) => `<label><input type="checkbox" data-k="${k}" ${this.show[k] ? 'checked' : ''}> ${LBL[k] || k}</label>`).join('')}</div>`));
       c.insertAdjacentHTML('beforeend', '<div class="row"><button type="button" class="btn xs" id="mp-svg">Publication SVG</button><button type="button" class="btn xs" id="mp-png">Publication PNG</button></div><div class="small muted">Current map extent and selected layers; basemap tiles are omitted.</div>');
       $('#mp-svg').onclick = () => this.export('svg');
       $('#mp-png').onclick = () => this.export('png');
@@ -2497,6 +2543,13 @@ RD.ch = (function () {
             .bindTooltip(`${esc(p.name)} · ${esc(p.type)}${p.owner && p.owner !== 'None' ? ' · ' + esc(p.owner) : ''}`).addTo(g);
         }
       }
+      if (this.show.plants && RD.grid.hasPlants(s)) {
+        const g = add('plants');
+        for (const p of s.plants.points) if (RD.grid.plantOn(p.tech)) {
+          const ic = RD.grid.picon(p.tech, RD.grid.pg(p.tech).px);
+          L.marker([p.y, p.x], { icon: L.divIcon({ className: 'pl-mk', html: ic.html, iconSize: [ic.w, ic.h], iconAnchor: [ic.ax, ic.ay] }), keyboard: false }).bindTooltip(RD.grid.ptip(p)).addTo(g);
+        }
+      }
       const cl = s.clusters?.[t];
       if (this.show.clusters && cl?.rings) {
         const g = add('clusters');
@@ -2505,8 +2558,8 @@ RD.ch = (function () {
       $('#mp-leg').innerHTML = `<div class="cc-head"><h3>${esc(this.metric || 'No metric')}</h3></div><div class="cc-sub">${RD.subject().map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
         ${sc ? CH.rampLegend(sc, '') : '<div class="small muted">Cells are drawn as outlines only.</div>'}
         <div class="small muted">Values as stored in <code>cells</code> ${tip('Cells without a value stay empty.' + (this.metric?.startsWith('lcoe') ? ' Lower is cheaper. Cells with the 999999 marker are empty.' : ''))}</div>
-        ${RD.grid.legend(s, !this.show.lines)}${s.lines?.dropped ? `<div class="note">${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.</div>` : ''}`;
-      RD.grid.bind($('#mp-leg'), () => { for (const k of ['lines', 'nodes']) if (!this.show[k]) { this.show[k] = true; const cb = $(`#mp-c input[data-k="${k}"]`); if (cb) cb.checked = true; } this.draw(); });
+        ${RD.grid.legend(s, !this.show.lines)}${s.lines?.dropped ? `<div class="note">${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.</div>` : ''}${RD.grid.plantLegend(s, !this.show.plants)}`;
+      RD.grid.bind($('#mp-leg'), (kind) => { for (const k of kind === 'plants' ? ['plants'] : ['lines', 'nodes']) if (!this.show[k]) { this.show[k] = true; const cb = $(`#mp-c input[data-k="${k}"]`); if (cb) cb.checked = true; } this.draw(); });
       if (fit) { const b = L.latLngBounds([]); for (const parts of [...(s.boundary?.rings || []), ...(s.cells?.rings || [])]) for (const r of parts) for (const p of r) b.extend([p[1], p[0]]); if (b.isValid()) map.fitBounds(b, { padding: [10, 10] }); }
     },
     export(format) {
@@ -2535,6 +2588,7 @@ RD.ch = (function () {
           for (const p of (s.lines?.points || [])) if (p.k === 'substation' && RD.grid.lineOn(p)) include([[p.x, p.y]]);
           for (const p of (s.nodes?.points || [])) if (RD.grid.nodeOn(p.type)) include([[p.x, p.y]]);
         }
+        if (show.plants) for (const p of (s.plants?.points || [])) if (RD.grid.plantOn(p.tech)) include([[p.x, p.y]]);
         const cl = s.clusters?.[RD.state.tech];
         if (show.clusters) for (const parts of (cl?.rings || [])) for (const q of parts) include(q);
         let [x0, y0, x1, y1] = ext;
@@ -2559,7 +2613,7 @@ RD.ch = (function () {
         const nodeTypes = Object.keys(s.nodes?.types || {}).filter((type) => RD.grid.nodeOn(type));
         CH.exportFigure($('svg', host), { title: `Map: ${show.cells && this.metric ? this.metric : 'selected layers'}`, figureWidth: 640, subject: [...(!RD.active()?.combined && s.meta.country ? [s.meta.country] : []), ...RD.subject(), RD.techName(RD.state.tech)],
           ramps: sc && fin(sc.lo) ? [{ colors: sc.lo === sc.hi ? [sc.color(sc.lo), sc.color(sc.lo)] : sc.colors, title: `${this.metric} (${unit})`, low: F.sig(sc.lo), high: F.sig(sc.hi), note: 'Colour clamped to the 2nd–98th percentile; missing values are unfilled.' }] : [],
-          legend, notes: ['Current map extent and selected layers; background tiles omitted. Outlines are simplified for display.', ...(show.nodes && RD.grid.has(s) ? ['Crosses indicate grid nodes; where available, colour indicates voltage.', ...(nodeTypes.length ? [`Visible node types: ${nodeTypes.join(', ')}.`] : [])] : []), ...(s.lines?.dropped && show.lines ? [`${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.`] : [])] },
+          legend, notes: ['Current map extent and selected layers; background tiles omitted. Outlines are simplified for display.', ...(show.nodes && RD.grid.has(s) ? ['Crosses indicate grid nodes; where available, colour indicates voltage.', ...(nodeTypes.length ? [`Visible node types: ${nodeTypes.join(', ')}.`] : [])] : []), ...(s.lines?.dropped && show.lines ? [`${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.`] : []), ...(show.plants && RD.grid.hasPlants(s) ? ['Existing plants are drawn at their listed coordinates (approximate locations); a turbine stands on its point.'] : [])] },
           ('map_' + (this.metric || 'outlines') + '_' + RD.subject().join('_')).replace(/[^a-z0-9_.-]+/gi, '_'), format);
       } catch (e) { alert('Could not export the map: ' + e.message); }
     },
@@ -2848,7 +2902,7 @@ RD.ch = (function () {
       if (multi) o += RD.regionSvg(s, path, PX, PY);
       /* grid reference: drawn on top for orientation only, never part of the clustering */
       const pl = (q) => 'M' + q.map((p) => `${PX(p[0]).toFixed(1)} ${PY(p[1]).toFixed(1)}`).join('L');
-      o += RD.grid.svgOverlay(s, PX, PY, 0.55);
+      o += RD.grid.svgOverlay(s, PX, PY, 0.55, { lines: true, nodes: true, plants: true });
       if (n <= 40) for (const c of r.clusters) if (fin(c.lon) && fin(c.lat)) o += `<text class="cl-n" x="${PX(c.lon).toFixed(1)}" y="${(PY(c.lat) + 4).toFixed(1)}" text-anchor="middle">${c.rank}</text>`;
       return o + '</svg>';
     },
@@ -2865,13 +2919,13 @@ RD.ch = (function () {
       stageBox.appendChild(CH.card({ title: 'Clusters on the grid', file: 'clusters_map_' + tag, svg: me.mapSvg(r), chips: [RD.techName(t), `k = ${I.k}`, I.by === 'both' ? `cost weight ${Math.round(I.cost_weight * 100)}%` : I.by === 'cost' ? 'by cost' : 'by location'],
         info: `Colour is the capacity-weighted screening LCOE of each cluster in fixed bins (${CH.LCOE_BINS.join(' / ')} ${RD.LCOE_UNIT}; dark = cheaper), the same bins as the study figures, so colours compare across regions. The number is the cluster rank (1 = cheapest) at its capacity-weighted centre. Dashed cells took no part.`,
         publication: () => ({ ramps: [{ colors: CH.PALS.viridis, title: `Cluster screening LCOE (${U}), fixed bins`, low: `${CH.LCOE_BINS[0]} · cheaper`, high: `${CH.LCOE_BINS.at(-1)} · more expensive`, note: `Bin edges ${CH.LCOE_BINS.join(' / ')}; numbers are cluster ranks.` }],
-          legend: RD.grid.publicationLegend(s), notes: [`Exploratory k-means; ${I.scope === 'region' ? 'grouped separately by region' : 'whole area'}; ${I.max_lcoe === null ? 'no LCOE limit' : `LCOE limit ${I.max_lcoe} ${U}`}.`, 'Dashed cells are excluded. Grid lines and crosses are reference layers only.', ...(I.n_clusters <= 40 ? ['Numbers mark cluster rank at the capacity-weighted centre.'] : ['Cluster rank numbers are omitted when there are more than 40 clusters.'])] }),
+          legend: RD.grid.publicationLegend(s, { lines: true, nodes: true, plants: true }), notes: [`Exploratory k-means; ${I.scope === 'region' ? 'grouped separately by region' : 'whole area'}; ${I.max_lcoe === null ? 'no LCOE limit' : `LCOE limit ${I.max_lcoe} ${U}`}.`, RD.grid.hasPlants(s) ? 'Dashed cells are excluded. Grid lines, crosses and existing plants (approximate locations) are reference layers only.' : 'Dashed cells are excluded. Grid lines and crosses are reference layers only.', ...(I.n_clusters <= 40 ? ['Numbers mark cluster rank at the capacity-weighted centre.'] : ['Cluster rank numbers are omitted when there are more than 40 clusters.'])] }),
         extra: '',
         empty: 'This store holds no cell geometry, so the clusters cannot be drawn. The table and exports below are complete.' }));
       { const mc = stageBox.lastElementChild, leg = $('#cl-leg');
         const legend = () => {
           leg.style.display = ''; leg.parentElement.hidden = false; leg.parentElement.classList.toggle('minimized', !!me.legendMin);
-          leg.innerHTML = `<div class="cc-head"><h3>Cluster cost</h3><button type="button" class="iconx" id="cl-leg-toggle" aria-expanded="${!me.legendMin}" aria-controls="cl-leg-body" aria-label="${me.legendMin ? 'Expand' : 'Minimize'} cluster cost legend" title="${me.legendMin ? 'Expand' : 'Minimize'}">${me.legendMin ? '+' : '−'}</button></div><div id="cl-leg-body" ${me.legendMin ? 'hidden' : ''}><div class="small muted">Cluster screening LCOE (${RD.LCOE_UNIT})</div>${CH.binLegend()}${RD.grid.has(s) ? RD.grid.legend(s) + `<div class="small muted">Grid layers are for reference ${tip('They are drawn on top for orientation and take no part in the clustering.')}</div>` : ''}</div>`;
+          leg.innerHTML = `<div class="cc-head"><h3>Cluster cost</h3><button type="button" class="iconx" id="cl-leg-toggle" aria-expanded="${!me.legendMin}" aria-controls="cl-leg-body" aria-label="${me.legendMin ? 'Expand' : 'Minimize'} cluster cost legend" title="${me.legendMin ? 'Expand' : 'Minimize'}">${me.legendMin ? '+' : '−'}</button></div><div id="cl-leg-body" ${me.legendMin ? 'hidden' : ''}><div class="small muted">Cluster screening LCOE (${RD.LCOE_UNIT})</div>${CH.binLegend()}${RD.grid.has(s) ? RD.grid.legend(s) + `<div class="small muted">Grid layers are for reference ${tip('They are drawn on top for orientation and take no part in the clustering.')}</div>` : ''}${RD.grid.plantLegend(s)}</div>`;
           $('#cl-leg-toggle').onclick = () => { me.legendMin = !me.legendMin; legend(); };
           RD.grid.bind(leg, redraw);
         };
