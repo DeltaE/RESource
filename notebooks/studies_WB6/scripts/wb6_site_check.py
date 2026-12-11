@@ -7,7 +7,7 @@ Literature Verification file); those tagged "town" are approximate town centres
 (about +-0.1 deg, from general knowledge), good enough to pick a 0.25 deg cell but not
 a plant location.
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_site_check.py NOTE_OUTPUT_DIR OUT_CSV
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_site_check.py NOTE_OUTPUT_DIR OUT_CSV
 """
 
 from __future__ import annotations

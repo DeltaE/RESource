@@ -1,14 +1,16 @@
-"""Sensitivity of the WB6 wind cost bands to MIN_CELLS_PER_CLUSTER (5, 10, 20).
+"""Sensitivity of the WB6 wind cost bands to MIN_MW_PER_CLUSTER (50, 100, 200 MW).
 
-Reuses ``build`` from wb6_capacity_note.py unchanged; only the minimum number of unique
-ERA5 cells per band is varied. Per country and setting it reports the number of bands,
-the smallest band (ERA5 cells), the LCOE and mean-CF span across bands, and how well each
-band profile represents its member cells (capacity-weighted mean Pearson correlation of
-member cell-piece hourly CF with the band profile). Total wind capacity does not depend
-on the setting (the bands only partition the same cells) and is checked.
+Reuses ``build`` from wb6_capacity_note.py unchanged; only the minimum capacity of a wind
+band is varied (the study setting, 100 MW, is an analyst's assumption of the smallest
+viable investment block). Per country and setting it reports the number of bands, the
+smallest band (MW and unique ERA5 cells), the LCOE and mean-CF span across bands, and how
+well each band profile represents its member cells (capacity-weighted mean Pearson
+correlation of member cell-piece hourly CF with the band profile). Wind capacity only
+changes with the setting if a country's total falls below the minimum (no viable band);
+``wind_not_viable_MW`` reports that.
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_min_cells_sensitivity.py [--year 2025]
-Writes results/Studies/WB6_capacity_note/min_cells_sensitivity_<year>_<stamp>/.
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_min_mw_sensitivity.py [--year 2025]
+Writes notebooks/studies_WB6/outputs/capacity_note/min_mw_sensitivity_<year>_<stamp>/.
 """
 
 from __future__ import annotations
@@ -23,7 +25,9 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wb6_capacity_note as note  # noqa: E402
 
-SETTINGS = (5, 10, 20)
+from RESource.study import study_outputs_dir  # noqa: E402
+
+SETTINGS = (50.0, 100.0, 200.0)  # MW
 
 
 def main() -> None:
@@ -35,11 +39,18 @@ def main() -> None:
         _, ts = note.load(code, year)
         wind_ts = ts["wind"]
         for m in SETTINGS:
-            note.MIN_CELLS_PER_CLUSTER = m
+            note.MIN_MW_PER_CLUSTER = m
             table, prof, steps = note.build(code, year)
             w = table[table.technology == "wind"]
             if w.empty:
-                rows.append({"code": code, "min_cells": m, "k": 0})
+                rows.append(
+                    {
+                        "code": code,
+                        "min_cluster_MW": m,
+                        "k": 0,
+                        "wind_not_viable_MW": steps["wind_not_viable_MW"],
+                    }
+                )
                 continue
             rep = []
             for cid in w.id:
@@ -51,11 +62,13 @@ def main() -> None:
             rows.append(
                 {
                     "code": code,
-                    "min_cells": m,
+                    "min_cluster_MW": m,
                     "k": len(w),
                     "eligible_ERA5_cells": int(w.n_cells.sum()),
+                    "smallest_band_MW": w.capacity_MW.min(),
                     "smallest_band_cells": int(w.n_cells.min()),
                     "wind_GW": w.capacity_MW.sum() / 1e3,
+                    "wind_not_viable_MW": steps["wind_not_viable_MW"],
                     "lcoe_band_min": w.lcoe_USD_per_MWh.min(),
                     "lcoe_band_max": w.lcoe_USD_per_MWh.max(),
                     "CF_band_min": w.CF_mean.min(),
@@ -65,17 +78,17 @@ def main() -> None:
                 }
             )
     df = pd.DataFrame(rows)
-    out = ROOT_OUT(year)
+    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
+    out = (
+        study_outputs_dir(note.ROOT, "studies_WB6")
+        / "capacity_note"
+        / f"min_mw_sensitivity_{year}_{stamp}"
+    )
     out.mkdir(parents=True)
-    df.to_csv(out / f"WB6_{year}_min_cells_sensitivity.csv", index=False)
-    pd.set_option("display.width", 220)
+    df.to_csv(out / f"WB6_{year}_min_mw_sensitivity.csv", index=False)
+    pd.set_option("display.width", 240)
     print(df.round(3).to_string(index=False))
     print("Output:", out)
-
-
-def ROOT_OUT(year: int) -> Path:  # noqa: N802
-    stamp = f"{datetime.now():%Y%m%d_%H%M%S}"
-    return note.ROOT / "results/Studies/WB6_capacity_note" / f"min_cells_sensitivity_{year}_{stamp}"
 
 
 if __name__ == "__main__":

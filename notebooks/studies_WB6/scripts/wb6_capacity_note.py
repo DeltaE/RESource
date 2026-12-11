@@ -9,11 +9,15 @@ notebooks/studies_WB6/publication_plots.ipynb):
    solar keeps SOLAR_SHARE and wind keeps WIND_SHARE of its technical capacity.
 3. Country haircut (deck slide 38) on the result.
 4. LCOE threshold per technology (provisional, publication-notebook values).
-5. Solar: one cluster per country. Wind: per country, cost bands of whole ERA5 cells
-   (see ``wind_bands``); every band holds at least MIN_CELLS_PER_CLUSTER unique ERA5 cells.
+5. Solar: one cluster per country. Wind: per country, up to N_WIND_CLUSTERS cost bands of
+   whole ERA5 cells with near-equal capacity (see ``wind_bands``); every band holds at least
+   MIN_MW_PER_CLUSTER, the smallest block treated as a viable investment option.
 6. Cluster CF profile = capacity-weighted mean of cell profiles (final capacity as weight).
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_capacity_note.py [--year 2025] [--write-store]
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_capacity_note.py [--year 2025] [--write-store]
+
+Writes notebooks/studies_WB6/outputs/capacity_note/<year>_<stamp>/ (git-ignored; results/
+holds workflow outputs only).
 
 --write-store also writes the clusters and their hourly profiles into each regional
 store under ``clusters/<tech>`` and ``timeseries/clusters/<tech>``, the keys the
@@ -32,6 +36,9 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+
+from RESource.cost_bands import capacity_bands
+from RESource.study import study_outputs_dir
 
 ROOT = Path(__file__).resolve().parents[3]
 RUN_ID, DATESTAMP = "VRElow", "20261210"
@@ -54,7 +61,11 @@ HAIRCUT = {  # deck slide 38: (solar, wind)
     "AL": (0.70, 0.60),
 }
 LCOE_MAX = {"solar": 100.0, "wind": 130.0}  # USD/MWh, provisional
-N_WIND_CLUSTERS, MIN_CELLS_PER_CLUSTER = 5, 10
+N_WIND_CLUSTERS = 5  # most wind cost bands per country
+# Analyst's assumption (2026-12-11): a wind cluster below 100 MW is not a viable investment
+# block for the downstream capacity-expansion model, so no band may be smaller. Not taken
+# from the literature; see the sensitivity script wb6_min_mw_sensitivity.py.
+MIN_MW_PER_CLUSTER = 100.0
 
 
 def store_path(code: str, year: int) -> Path:
@@ -76,31 +87,24 @@ def n_era5(df: pd.DataFrame) -> int:
 
 
 def wind_bands(w: pd.DataFrame, cap: pd.Series) -> pd.Series:
-    """Cost band (1 = cheapest) of each cell piece in one country's wind cells.
+    """Cost band (1 = cheapest) of each cell piece in one country's wind cells; <NA> if none.
 
     Table rows are pieces of ERA5 cells cut by municipality borders; all pieces of one
-    ERA5 cell share one weather profile. Pieces are therefore first combined per ERA5
-    cell (x, y): capacity is summed and screening LCOE is capacity-weighted. The ERA5
-    cells are sorted by LCOE (then larger capacity first) and cut into
-    k = clamp(n_ERA5_cells // MIN_CELLS_PER_CLUSTER, 1, N_WIND_CLUSTERS) groups of
-    near-equal count, so every band holds at least MIN_CELLS_PER_CLUSTER whole ERA5
-    cells (or all cells, when a country has fewer). Each piece takes its cell's band.
+    ERA5 cell share one weather profile, so the unit of banding is the whole ERA5 cell
+    (x, y): capacity summed, screening LCOE capacity-weighted. The cells are sorted by
+    LCOE and the country's cumulative capacity is cut into
+    k = min(N_WIND_CLUSTERS, floor(total_MW / MIN_MW_PER_CLUSTER)) bands of near-equal
+    capacity; a band below MIN_MW_PER_CLUSTER is merged into the neighbouring band of
+    closer cost. A country with less than MIN_MW_PER_CLUSTER in total gets no wind band
+    (<NA>). Rule: ``RESource.cost_bands.capacity_bands``.
     """
-    key = list(zip(w.x, w.y, strict=True))
-    per = (
-        pd.DataFrame({"key": key, "cap": cap.values, "lc": w.lcoe_wind.values * cap.values})
-        .groupby("key")
-        .sum()
+    return capacity_bands(
+        w.lcoe_wind,
+        cap,
+        min_capacity=MIN_MW_PER_CLUSTER,
+        max_bands=N_WIND_CLUSTERS,
+        units=pd.Series(list(zip(w.x, w.y, strict=True)), index=w.index),
     )
-    per["lcoe"] = per.lc / per.cap
-    order = per.sort_values(["lcoe", "cap"], ascending=[True, False]).index
-    k = int(np.clip(len(order) // MIN_CELLS_PER_CLUSTER, 1, N_WIND_CLUSTERS))
-    band = {
-        cell: i + 1
-        for i, part in enumerate(np.array_split(np.arange(len(order)), k))
-        for cell in order[part]
-    }
-    return pd.Series([band[x] for x in key], index=w.index, name="band")
 
 
 def build(code: str, year: int):
@@ -136,8 +140,11 @@ def build(code: str, year: int):
     s = c[(c.lcoe_solar <= LCOE_MAX["solar"]) & (c.cap_solar > 0)]
     w = c[(c.lcoe_wind <= LCOE_MAX["wind"]) & (c.cap_wind > 0)]
     groups = [("solar", 1, s)]
+    steps["wind_not_viable_MW"] = 0.0
     if len(w):
         band = wind_bands(w, w.cap_wind)
+        steps["wind_not_viable_MW"] = float(w.cap_wind[band.isna()].sum())
+        w, band = w[band.notna()], band[band.notna()]
         groups += [("wind", int(n), w[band == n]) for n in sorted(band.unique())]
     for tech, n, g in groups:
         cap = g[f"cap_{tech}"]
@@ -198,7 +205,7 @@ def write_store(
         h.to_store(profiles[list(t.index)], f"timeseries/clusters/{tech}", force_update=True)
     h.set_metadata(
         {
-            "clusters_source": "studies/2026-WB6/scripts/wb6_capacity_note.py --write-store",
+            "clusters_source": "notebooks/studies_WB6/scripts/wb6_capacity_note.py --write-store",
             "clusters_method": json.dumps(
                 {
                     "solar_share": SOLAR_SHARE,
@@ -206,9 +213,10 @@ def write_store(
                     "haircut": HAIRCUT[code],
                     "lcoe_max": LCOE_MAX,
                     "n_wind_clusters": N_WIND_CLUSTERS,
-                    "min_cells": MIN_CELLS_PER_CLUSTER,
+                    "min_cluster_MW": MIN_MW_PER_CLUSTER,
                     "note": "potential_capacity in clusters/<tech> is after land-use sharing, country haircut and "
-                    "LCOE threshold; cells.potential_capacity_<tech> stays the technical potential.",
+                    "LCOE threshold; cells.potential_capacity_<tech> stays the technical potential. Wind bands "
+                    "have near-equal capacity and at least min_cluster_MW each.",
                 }
             ),
             "clusters_written_at": datetime.now().isoformat(timespec="seconds"),
@@ -226,7 +234,11 @@ def main() -> None:
     )
     args = ap.parse_args()
     year = args.year
-    out = ROOT / "results/Studies/WB6_capacity_note" / f"{year}_{datetime.now():%Y%m%d_%H%M%S}"
+    out = (
+        study_outputs_dir(ROOT, "studies_WB6")
+        / "capacity_note"
+        / f"{year}_{datetime.now():%Y%m%d_%H%M%S}"
+    )
     (out / "timeseries").mkdir(parents=True)
     tables, steps = [], {}
     for code in COUNTRIES:
@@ -250,7 +262,7 @@ def main() -> None:
         "haircut": HAIRCUT,
         "lcoe_max": LCOE_MAX,
         "n_wind_clusters": N_WIND_CLUSTERS,
-        "min_cells": MIN_CELLS_PER_CLUSTER,
+        "min_cluster_MW": MIN_MW_PER_CLUSTER,
         "steps": steps,
     }
     (out / "method_and_steps.json").write_text(json.dumps(meta, indent=2, default=float))

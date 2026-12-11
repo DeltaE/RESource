@@ -16,10 +16,11 @@ in the scenario configuration). Labels give the country-level share.
 
 ## Fig3_wind_clusters_lcoe${wind_lcoe_max}.png
 Weather year ${weather_year}. Wind cells with LCOE <= ${wind_lcoe_max} USD/MWh grouped per country into
-k = clamp(n_cells // ${min_cells}, 1, ${n_clusters}) clusters with the RESource default
-("ranked") method: cells sorted by LCOE then capacity and cut into k equal groups, so
-clusters are cost bands and need not be contiguous. Fill shows capacity-weighted mean
-LCOE; labels give cluster capacity in GW (clusters >= 0.5 GW only; all are in the CSV).
+up to ${n_clusters} cost bands of near-equal capacity, each of at least ${min_mw} MW (the smallest
+block treated as a viable investment; `RESource.cost_bands.capacity_bands`): whole ERA5 cells
+sorted by LCOE, k = min(${n_clusters}, total MW // ${min_mw}), so clusters are cost bands and need
+not be contiguous. Fill shows capacity-weighted mean LCOE in fixed bins; circles are existing
+wind farms; the inset gives capacity per country by bin (all clusters are in the CSV).
 Grey cells are above the threshold or have no developable land.
 
 ## Fig4_layer_stack_wind.png

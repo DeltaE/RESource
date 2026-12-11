@@ -4,7 +4,7 @@ Takes the RESource run visuals ``vis/WesternBalkanRegions/<code>/<run>/<tech>/la
 stepwise_land_availability_plot_<tech>.png`` unchanged, stacks solar over wind and
 downsamples to 3000 px wide for the manuscript.
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_stepwise_land_figures.py OUT_DIR
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_stepwise_land_figures.py OUT_DIR
 """
 
 from __future__ import annotations

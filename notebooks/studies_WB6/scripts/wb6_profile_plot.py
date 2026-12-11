@@ -3,7 +3,7 @@
 Solar: the single solar cluster, one July week. Wind: cluster 1 (lowest LCOE), one
 January week. Grey = member ERA5 cells; colour = capacity-weighted cluster profile.
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_profile_plot.py [--year 2025]
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_profile_plot.py [--year 2025]
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def main() -> None:
         "--out",
         default=str(
             ROOT
-            / "studies/2026-WB6/manuscripts/2026-12-10_v2_internal/figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png"
+            / "notebooks/studies_WB6/manuscripts/2026-12-11_v3_internal/figures/WB6_capacity_and_profiles_2025_Figure5_Cluster_profiles.png"
         ),
     )
     ap.add_argument(

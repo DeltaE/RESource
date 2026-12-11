@@ -4,7 +4,7 @@ Runs RESource.dash.store_summary.summarize_store (the same function the dash run
 under Pyodide) on each regional store and compares its output with the note's
 CSV/JSON. Writes a Checks CSV (one row per number, PASS/FAIL).
 
-Usage: uv run python studies/2026-WB6/scripts/wb6_dash_check.py NOTE_OUTPUT_DIR CHECKS_CSV
+Usage: uv run python notebooks/studies_WB6/scripts/wb6_dash_check.py NOTE_OUTPUT_DIR CHECKS_CSV
 """
 
 from __future__ import annotations
