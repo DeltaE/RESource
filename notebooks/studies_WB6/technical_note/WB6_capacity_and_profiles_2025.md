@@ -60,39 +60,50 @@ results in [`stats/WB6_capacity_and_profiles_2025_Min_MW_sensitivity.csv`](stats
 ## 1.1 What is new compared with the British Columbia study <a id="sec-new"></a>
 
 RESource was first applied to British Columbia \[[1](#ref-islam2026bc)\]<!--cite: @islam2026bc-->. This study is its first
-application to several countries at once. The changes are of two kinds.
+application to several countries at once. Compared with the British Columbia study, it contributes
+in three areas: an empirically grounded method for multi-country assessment, a simpler and
+reproducible way of turning cells into model-ready supply steps, and tooling that makes the
+results accessible and auditable for users who do not program.
 
-**In this study (method):**
+**1. Empirically grounded multi-country method.** The six countries are run separately with one
+shared configuration ([`config/WB6/scenarios/baseline.yaml`](../../../config/WB6/scenarios/baseline.yaml)) and compared on a common basis
+([Section 4.1](#sec-data)). The land rules are derived from evidence in the region:
 
-- **Six countries.** Each country is run separately with the same configuration
-  ([`config/WB6/scenarios/baseline.yaml`](../../../config/WB6/scenarios/baseline.yaml)), and the results are then compared across
-  countries ([Section 4.1](#sec-data)).
-- **European land data.** Land cover uses CORINE Land Cover 2018, with class lists
-  chosen from where existing solar and wind plants in the region are built ([Section 4.2](#sec-land)).
-- **Shared land and haircuts.** Land suited to both technologies is split 40/60 between
-  solar and wind, and a country-specific haircut is then applied ([Section 4.4](#sec-sharing)).
-- **Wind cost bands of near-equal capacity.** Each country's wind supply curve is cut into up
-  to five bands of near-equal capacity, each of at least 100 MW and made of whole ERA5 cells, so
-  no weather cell is split between clusters ([Sections 4.5](#sec-clustering) and
-  [4.6](#sec-cellpieces)). Section 1 reports a sensitivity test of the 100 MW minimum.
-- **Comparison with published data.** Results are compared with installed capacity,
-  published potentials, existing plant locations, capacity factors and auction prices
-  ([Section 5](#sec-comparison)).
+- Land cover uses CORINE Land Cover 2018, and the eligible classes were chosen from where existing
+  solar and wind plants in the region are built ([Section 4.2](#sec-land)).
+- Land suited to both technologies is split 40/60 between solar and wind, and a country-specific
+  haircut is then applied ([Section 4.4](#sec-sharing)).
+- Results are checked against installed capacity, published potentials, existing plant locations,
+  capacity factors and auction prices ([Section 5](#sec-comparison)).
 
-**In the RESource tool since the British Columbia study (repository history, August–December 2026):**
+**2. Simpler, reproducible clustering.** Each country's wind supply curve is cut into up to five cost
+bands of near-equal capacity, each at least 100 MW and made of whole ERA5 cells, so no weather cell
+is split between two bands ([Sections 4.5](#sec-clustering) and [4.6](#sec-cellpieces)). The rule is a tested library function
+(`RESource.cost_bands`), and the 100 MW minimum is tested for sensitivity in Section 1. The
+same function runs in the dash, so a reader can change the number of bands, the minimum size or the
+band edges and see the effect on capacity at once.
 
-- Packaging and environments managed with `uv` and a locked environment, so a run can be
-  recreated from a clean checkout ([Section 7.1](#sec-inputs)).
-- Improved scenario handling in the configuration, and output folders named by scenario, year and date.
-- A critical correction to land-cover clipping: rasters had been clipped in the British Columbia
-  projection (EPSG:3005) instead of the projection of each region. All WB6 runs were rebuilt after
-  this fix, which is now covered by a regression test. The land-availability calculation was
-  also corrected.
-- The RESource dash, a single HTML file that opens the regional stores in a browser to show
-  maps, supply curves, clusters and profiles ([Section 7.2](#sec-dash)).
-- Capacity-based cost bands (`RESource.cost_bands`): a tested function that cuts a supply curve
-  into bands of near-equal capacity with a minimum band size, keeping indivisible units such as
-  ERA5 cells whole ([Section 4.5](#sec-clustering)).
+**3. Accessible, auditable results.** Changes to the RESource tool since the British Columbia study
+(repository history, August–December 2026) aim to let a reader who does not program inspect, check and
+reuse the results:
+
+- *Reproducible runs.* Packages are pinned in a locked `uv` environment, so a run can be recreated from
+  a clean checkout ([Section 7.1](#sec-inputs)). Output folders are named by scenario, year and date, and each
+  store records its own run: software versions, git commit and the full configuration.
+- *Checked correctness.* A critical error in land-cover clipping was found and fixed: rasters had been
+  clipped in the British Columbia projection (EPSG:3005) instead of each region's projection. The
+  land-availability calculation was also corrected. All WB6 runs were rebuilt after the fix, which a
+  regression test now covers.
+- *Results without code.* The RESource dash is a single HTML file that opens the regional stores in a
+  web browser, with no installation or server; it needs only an internet connection to load its
+  Python runtime (Pyodide) ([Section 7.2](#sec-dash)). It shows maps, supply curves, the LCOE
+  distribution, cost bands, hourly profiles and the existing plants on the same map. Every export
+  records the settings, filters and store run that produced it.
+
+These additions can be checked against what has actually been built. Of the 18 operating or commissioning
+wind farms in the region, 13 lie in the two cheapest cost bands of their country, which hold only
+about 40 % of its eligible wind capacity, and the dash shows each farm over its band
+([Section 5.3](#sec-sites)).
 
 # 2. Capacity by country and cluster <a id="sec-capacity"></a>
 
