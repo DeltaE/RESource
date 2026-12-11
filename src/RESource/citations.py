@@ -8,7 +8,7 @@ This script makes the note readable there:
    ``[@a; @b; @c]`` first, so a re-run renumbers everything together when citations are
    added, moved or removed (Vancouver ranges such as 1–3 cannot be read back otherwise).
 2. Every ``[@key; @key2]`` group is rendered with pandoc citeproc and the CSL style
-   (default: Elsevier NLM/Vancouver, citation-sequence, in ``csl/``), with
+   (default: Elsevier NLM/Vancouver, citation-sequence, packaged in ``assets/csl/``), with
    ``link-citations``: numbers follow the order of first citation and link to the list.
 3. Everything after the last ``# References`` heading is replaced by the numbered list,
    one paragraph per entry starting with ``<a id="ref-<key>"></a>``.
@@ -18,7 +18,7 @@ script stops with an error on anything else. Requires pandoc on PATH.
 
 Usage (from the repository root):
 
-    uv run python studies/2026-WB6/scripts/render_citations.py NOTE.md REFERENCES.bib [--csl FILE] [--check]
+    uv run python -m RESource.citations NOTE.md REFERENCES.bib [--csl FILE] [--check]
 
 ``--check`` changes nothing and exits with status 1 if the note is not up to date.
 """
@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 REFS_HEADING = "# References"
-DEFAULT_CSL = Path(__file__).resolve().parent / "csl" / "elsevier-vancouver.csl"
+DEFAULT_CSL = Path(__file__).resolve().parent / "assets" / "csl" / "elsevier-vancouver.csl"
 KEY = r"[\w:.-]+"
 # A source citation group: [@a] or [@a; @b].
 GROUP = re.compile(r"\[(?=[^\]\[]*@)([^\]\[]*)\]")
