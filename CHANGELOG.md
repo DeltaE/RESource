@@ -3,7 +3,7 @@
 Release notes for RESource, newest first. Each entry is meant to be used as the notes
 of the GitHub release with the same tag.
 
-## beta_v2.1.0 (tag moved to 00c03ad on 2026-12-11)
+## beta_v2.1.0 (2026-12-11)
 
 Changes since `beta_v2.0.0`.
 
