@@ -1,5 +1,5 @@
 const DOCUMENTATION_OPTIONS = {
-    VERSION: '2025.7.0',
+    VERSION: '2.1.0',
     LANGUAGE: 'Python',
     COLLAPSE_INDEX: false,
     BUILDER: 'html',

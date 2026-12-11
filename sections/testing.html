@@ -40,7 +40,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
 
-    <script src="../_static/documentation_options.js?v=b6ee29b4"></script>
+    <script src="../_static/documentation_options.js?v=1ae5dfaf"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
@@ -528,15 +528,19 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>Cell ID format <code class="docutils literal notranslate"><span class="pre">{Region}_{x}_{y}</span></code> and its side effects. Spatial K-means labels are 1-based, deterministic, and k is capped at the number of rows.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">('British</span> <span class="pre">Columbia',</span> <span class="pre">-123.5,</span> <span class="pre">49.25)</span></code> gives <code class="docutils literal notranslate"><span class="pre">BritishColumbia_-123.5_49.25</span></code>. Two groups of 3 points 10° apart with k=2 give two clean clusters.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_cluster_profiles.py</span></code></p></td>
+<td><p>Dashboard cluster profiles follow the cluster settings and capacity weights, combine stores only when their hours match, and leave missing values out of hourly weights</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
 <td><p>Clustering runs only when requested, and the CLI and multi-year runs pass that choice through</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
 <td><p>The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
 <td><p>Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes.</p></td>
 <td><p>—</p></td>
 </tr>
@@ -592,55 +596,59 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>Results-store round trips, CRS kept, merge-on-update semantics, all geometry columns rebuilt, metadata</p></td>
 <td><p>Store <code class="docutils literal notranslate"><span class="pre">cf=[0.2,0.3]</span></code> for rows a, b, then save <code class="docutils literal notranslate"><span class="pre">cf=[0.7,0.5]</span></code> for rows b, c. The result is a=0.2, b=0.7, c=0.5. A UTM 10N layer reads back as EPSG:32610.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_step_cache.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_provenance.py</span></code></p></td>
+<td><p>Each run records software versions, git state and the turbine model in the store <code class="docutils literal notranslate"><span class="pre">_meta</span></code>; outside git the git fields are empty</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_step_cache.py</span></code></p></td>
 <td><p>A pipeline step is skipped only if its config keys are unchanged <strong>and</strong> its output is in the store</p></td>
 <td><p>Changing the grid resolution from 0.25 to 0.1 forces <code class="docutils literal notranslate"><span class="pre">grid_cells</span></code> to rerun. Toggling a plot-only option doesn't.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
 <td><p>Cell-to-grid distances are geodesic, and the connection point lies on the nearest line</p></td>
 <td><p>1° of longitude is 111.3 km at the equator, 102.0 km at Dhaka, 73.1 km at 49°N and 55.8 km at 60°N.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_lands_helpers.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_lands_helpers.py</span></code></p></td>
 <td><p>Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points</p></td>
 <td><p>A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_utility_helpers.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_utility_helpers.py</span></code></p></td>
 <td><p>Cell and site IDs, path creation, pickle and JSON round trips, duration format</p></td>
 <td><p>Regions [A, B, A] give site IDs A_1, A_2, B_1.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_store.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_store.py</span></code></p></td>
 <td><p>Rasters stored in HDF5 keep their CRS, transform and values</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_browser_reader.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_browser_reader.py</span></code></p></td>
 <td><p>The dashboard's HDF5 reader (no PyTables) returns exactly what <code class="docutils literal notranslate"><span class="pre">pandas.read_hdf</span></code> returns</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_download_utility.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_download_utility.py</span></code></p></td>
 <td><p>Downloads are atomic and skipped when the file exists. Active configs keep custom layers under <code class="docutils literal notranslate"><span class="pre">data/downloaded_data/custom_land_layers/</span></code>.</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_gaez_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gwa_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gadm_storage.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_gaez_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gwa_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gadm_storage.py</span></code></p></td>
 <td><p>Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary.</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_clip_output.py</span></code></p></td>
-<td><p>Clipped rasters can be written to a separate output directory</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_clip_output.py</span></code></p></td>
+<td><p>Clipped rasters can be written to a separate output directory. Clipping requires a projected CRS and reprojects to the requested regional CRS (regression for the land-cover projection bug).</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_osm_pbf.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_osm_pbf.py</span></code></p></td>
 <td><p>OSM tags are read from a local <code class="docutils literal notranslate"><span class="pre">.pbf</span></code> with exact value matching and boundary clipping</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_coders_fallback.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_coders_fallback.py</span></code></p></td>
 <td><p>Grid nodes: when CODERS credentials or the API are unavailable, the code falls back to OSM. Distances are in km.</p></td>
 <td><p>Half a degree due south near the equator is 55.29 km.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_store_locations.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_store_locations.py</span></code></p></td>
 <td><p>Stores are found under <code class="docutils literal notranslate"><span class="pre">results/</span></code> first, then in legacy locations</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_assets.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_assets.py</span></code></p></td>
 <td><p>Packaged legends and mappings exist and can't be addressed with path traversal</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">legend_file(&quot;../secret.csv&quot;)</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
 </tr>
@@ -691,16 +699,25 @@ ignores. They wait for a maintainer decision and are not collected
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_run_configurator.py</span></code></p></td>
 <td><p>The standalone HTML command builder</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_study_output.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_run_dirs.py</span></code></p></td>
+<td><p>Tools that write no results leave no empty run folders; existing or non-empty folders are kept</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_plot_style.py</span></code></p></td>
+<td><p>Plot theme: defaults, config precedence, unknown palettes rejected, solar and wind stay distinct under colour-vision deficiency, sequential maps have monotonic lightness</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_publication_export.py</span></code></p></td>
+<td><p>Dashboard figure exports are self-contained and include legends and map layers</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_study_output.py</span></code></p></td>
 <td><p>Study outputs are isolated per run and names can't escape the output folder</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_notebooks.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_notebooks.py</span></code></p></td>
 <td><p>Notebooks that git can see live in <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>, are valid JSON with at least one cell, and workflow notebooks don't use <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> or <code class="docutils literal notranslate"><span class="pre">%cd</span></code> hacks</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_google_drive.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_google_drive.py</span></code></p></td>
 <td><p>Mounted-Drive lookups refuse ambiguous names and paths outside the mount</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
 <td><p>Package metadata and entry points are installed</p></td>
 </tr>
 </tbody>
