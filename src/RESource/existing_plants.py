@@ -26,8 +26,8 @@ plant's data row in the CSV (0 = first row after the header).
 
 The plants of one region are written to the store table ``existing_plants``
 (point geometry, EPSG:4326), replacing any earlier copy; the table records the
-CSV path and its SHA-256 as attributes. The dash draws the plants when the
-table is present.
+CSV path and its SHA-256 as attributes. A region with no listed plant gets no
+table. The dash draws the plants when the table is present.
 
 Usage::
 
@@ -55,6 +55,7 @@ from pathlib import Path
 import geopandas as gpd
 import h5py
 import pandas as pd
+import pyproj
 from shapely.geometry.base import BaseGeometry
 
 from RESource.hdf5_handler import DataHandler
@@ -193,11 +194,24 @@ def write_plants(
     """Replace the store's ``existing_plants`` table with *plants*.
 
     Records the source CSV (path and SHA-256), the row count and the write time
-    as attributes of the table.
+    as attributes of the table. An empty selection removes the table instead, so a
+    store never keeps plants from an earlier list (pandas stores a zero-row table as
+    placeholders that the dash's browser reader does not rebuild).
     """
+    if plants.empty:
+        with pd.HDFStore(store, "a") as h5:
+            if f"/{STORE_KEY}" in h5.keys():
+                h5.remove(STORE_KEY)
+        return
+    # Geometry goes in as WKT text with the CRS beside it, as DataHandler stores other
+    # tables; done here so that an empty selection is written the same way.
+    frame = pd.DataFrame(plants.drop(columns=plants.geometry.name))
+    frame["geometry"] = plants.geometry.to_wkt().astype(object)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", pd.errors.PerformanceWarning)  # text columns
-        DataHandler(store).to_store(plants, STORE_KEY, force_update=True)
+        DataHandler(store).to_store(frame, STORE_KEY, force_update=True)
+    with pd.HDFStore(store, "a") as h5:
+        h5.get_storer(STORE_KEY).attrs.resource_crs_wkt = pyproj.CRS(plants.crs or CRS).to_wkt()
     attrs = {
         "resource_rows": len(plants),
         "resource_written_at": datetime.now(UTC).isoformat(timespec="seconds"),
