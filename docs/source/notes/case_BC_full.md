@@ -62,6 +62,8 @@ Key parameters are configurable to reflect geographic constraints (e.g., slope, 
 
 <!-- <img src="../_static/Landcover_with_existing_VREs.png" alt="Landcover_with_existing_VREs" width="500"/> -->
 
+> Existing VRE sites shown on these maps: [CODERS (Canadian Open Data Exchange for Renewable Energy Systems), SESIT Lab](https://coders.cme-emh.ca/), retrieved via the [CODERS API](http://api.sesit.ca) `wind_generators` table.
+
 
 > For full details on the raster classes, refer to the [Global Agro-Ecological Zones v4 – Model documentation](https://openknowledge.fao.org/items/039f7ec9-98af-49e1-8d24-850122c69bef); Chapter 2.Page 17 for Elevation and terrain-slope data, page 18 for Land Cover data and page 20 for Exclusion zones.
 
