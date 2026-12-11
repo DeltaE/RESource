@@ -48,6 +48,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_capacity_haircut_application.py` | Capacity haircuts are applied exactly once (store and dashboard). Stale data is flagged and never partly adjusted. | Applying solar 0.8 **twice** to [100, 50] MW still gives [80, 40]. The raw `cells` table is unchanged; adjusted values go to `capacity_haircuts/`. |
 | `test_wb6_cell_haircut.py`, `test_wb6_notebook_storage.py` | The WB6 notebook cells write haircut metadata only to the stores they loaded, and refuse factors that don't match | Region AL has solar factor 0.8 and BA has no metadata, so BA gets the notebook fallback noted as "not adjusted". |
 | `test_cluster_ids.py` | Cell ID format `{Region}_{x}_{y}` and its side effects. Spatial K-means labels are 1-based, deterministic, and k is capped at the number of rows. | `('British Columbia', -123.5, 49.25)` gives `BritishColumbia_-123.5_49.25`. Two groups of 3 points 10° apart with k=2 give two clean clusters. |
+| `test_dash_cluster_profiles.py` | Dashboard cluster profiles follow the cluster settings and capacity weights, combine stores only when their hours match, and leave missing values out of hourly weights | — |
 | `test_workflow_clustering.py` | Clustering runs only when requested, and the CLI and multi-year runs pass that choice through | — |
 | `test_atb_cost_year.py` | The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer | — |
 | `test_land_analytics.py`, `test_dash_land_analytics.py` | Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes. | — |
@@ -67,6 +68,7 @@ ignores. They wait for a maintainer decision and are not collected
 | File | What it guarantees | Toy example |
 |---|---|---|
 | `test_hdf5_datahandler.py` | Results-store round trips, CRS kept, merge-on-update semantics, all geometry columns rebuilt, metadata | Store `cf=[0.2,0.3]` for rows a, b, then save `cf=[0.7,0.5]` for rows b, c. The result is a=0.2, b=0.7, c=0.5. A UTM 10N layer reads back as EPSG:32610. |
+| `test_provenance.py` | Each run records software versions, git state and the turbine model in the store `_meta`; outside git the git fields are empty | — |
 | `test_step_cache.py` | A pipeline step is skipped only if its config keys are unchanged **and** its output is in the store | Changing the grid resolution from 0.25 to 0.1 forces `grid_cells` to rerun. Toggling a plot-only option doesn't. |
 | `test_grid_distance.py` | Cell-to-grid distances are geodesic, and the connection point lies on the nearest line | 1° of longitude is 111.3 km at the equator, 102.0 km at Dhaka, 73.1 km at 49°N and 55.8 km at 60°N. |
 | `test_lands_helpers.py` | Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points | A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241. |
@@ -75,7 +77,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_dash_browser_reader.py` | The dashboard's HDF5 reader (no PyTables) returns exactly what `pandas.read_hdf` returns | — |
 | `test_download_utility.py` | Downloads are atomic and skipped when the file exists. Active configs keep custom layers under `data/downloaded_data/custom_land_layers/`. | — |
 | `test_gaez_temporary_storage.py`, `test_gwa_temporary_storage.py`, `test_gadm_storage.py` | Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary. | — |
-| `test_raster_clip_output.py` | Clipped rasters can be written to a separate output directory | — |
+| `test_raster_clip_output.py` | Clipped rasters can be written to a separate output directory. Clipping requires a projected CRS and reprojects to the requested regional CRS (regression for the land-cover projection bug). | — |
 | `test_osm_pbf.py` | OSM tags are read from a local `.pbf` with exact value matching and boundary clipping | — |
 | `test_coders_fallback.py` | Grid nodes: when CODERS credentials or the API are unavailable, the code falls back to OSM. Distances are in km. | Half a degree due south near the equator is 55.29 km. |
 | `test_store_locations.py` | Stores are found under `results/` first, then in legacy locations | — |
@@ -96,6 +98,9 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_timing_report.py` | Run timing lists only the slow steps plus the total |
 | `test_reporting.py` | Scenario discovery picks the latest run. The on-disk BC report smoke test runs only when that run is complete. |
 | `test_run_configurator.py` | The standalone HTML command builder |
+| `test_run_dirs.py` | Tools that write no results leave no empty run folders; existing or non-empty folders are kept |
+| `test_plot_style.py` | Plot theme: defaults, config precedence, unknown palettes rejected, solar and wind stay distinct under colour-vision deficiency, sequential maps have monotonic lightness |
+| `test_dash_publication_export.py` | Dashboard figure exports are self-contained and include legends and map layers |
 | `test_study_output.py` | Study outputs are isolated per run and names can't escape the output folder |
 | `test_notebooks.py` | Notebooks that git can see live in `notebooks/`, are valid JSON with at least one cell, and workflow notebooks don't use `sys.path` or `%cd` hacks |
 | `test_google_drive.py` | Mounted-Drive lookups refuse ambiguous names and paths outside the mount |
