@@ -54,7 +54,7 @@ manuscript Sections 1 (note), 4.5 and 4.6.
 
 Regional runs `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/` from
 `config/WB6/scenarios/baseline.yaml` (`uv run resource config/WB6/scenarios/baseline.yaml --year 2025`).
-Existing wind farms on Figure 1: `data/validation_data/existing_VREs_WB6.csv` (name,
+Existing wind farms on Figure 1: [`data/validation_data/existing_VREs_WB6.csv`](../../data/validation_data/existing_VREs_WB6.csv) (name,
 capacity, status and coordinate source per row where known). Every path, run tag and
 commit is listed in the manuscript's `provenance/…_Input_Manifest.json`.
 

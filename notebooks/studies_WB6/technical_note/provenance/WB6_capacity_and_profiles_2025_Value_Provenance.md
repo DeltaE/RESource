@@ -24,7 +24,7 @@ columns `lcoe_country_wavg`, `CF_country_wavg`, `cheapest_band_MW`, `cheapest_tw
 (wind 426, solar 787) are the numbers of member IDs in `provenance/method_and_steps.json`
 (`steps.<code>.members`); the matching ERA5 cell counts (218 and 382) are the sums of `n_cells`
 in `clusters/WB6_2025_capacity_clusters.csv`. The existing wind farms of [Figure 1](#fig-clusters)
-are the 24 wind rows of `data/validation_data/existing_VREs_WB6.csv` (columns `name`,
+are the 24 wind rows of [`data/validation_data/existing_VREs_WB6.csv`](../../../../data/validation_data/existing_VREs_WB6.csv) (columns `name`,
 `capacity_MW`, `status`, `coord_source`, `source`); 15 rows have no recorded source.
 
 ## Dash: detailed reproduction steps (former report Section 7.3)
