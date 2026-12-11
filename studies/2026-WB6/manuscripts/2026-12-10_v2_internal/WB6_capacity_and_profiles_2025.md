@@ -656,6 +656,67 @@ calibrated to regional costs before it is compared with auction results.
 Do not use the **Cluster** tab to reproduce these clusters. It regroups cells with its own k-means on
 location and cost, and no setting there reproduces the report's cost bands, land sharing or haircut.
 
+# Annex A. Stepwise land exclusion by country <a id="sec-annex-stepwise"></a>
+
+The four land rules of [Section 4.2](#sec-land) are applied in sequence:
+
+1. GAEZ v4 protected and sensitive areas (classes 2–7, both technologies).
+2. GAEZ v4 terrain slope (classes 8–9 for solar and 7–9 for wind; [Table 5](#tbl-slope)).
+3. CORINE Land Cover 2018, which keeps only the classes in [Table 4](#tbl-clc).
+4. OpenStreetMap airport features with a 100 m buffer.
+
+[Table A1](#tbl-stepwise) gives the share of country land that is still available after each rule and the loss at each step. Figures A1–A6 map the same steps.
+
+: Table A1. Land available after each exclusion rule, applied in sequence, and loss at each step, by country and technology, Western Balkans (WB6). Values are percentages of country land area; losses (in brackets) are percentage points removed by that step. <a id="tbl-stepwise"></a>
+
+| Country | Technology | After protected areas | After slope | After land cover | After airports (final) |
+|---|---|--:|--:|--:|--:|
+| Albania | Solar | 78.4 (−21.6) | 68.6 (−9.9) | 33.6 (−35.0) | 33.6 (−0.0) |
+| Albania | Wind | 78.4 (−21.6) | 49.5 (−29.0) | 36.4 (−13.1) | 36.4 (−0.0) |
+| Bosnia and Herzegovina | Solar | 95.4 (−4.6) | 91.1 (−4.3) | 37.8 (−53.4) | 37.7 (−0.0) |
+| Bosnia and Herzegovina | Wind | 95.4 (−4.6) | 76.6 (−18.9) | 51.3 (−25.3) | 51.3 (−0.0) |
+| Kosovo | Solar | 79.5 (−20.5) | 78.7 (−0.8) | 41.2 (−37.4) | 41.2 (−0.0) |
+| Kosovo | Wind | 79.5 (−20.5) | 71.1 (−8.4) | 52.0 (−19.1) | 52.0 (−0.0) |
+| Montenegro | Solar | 89.3 (−10.8) | 80.3 (−9.0) | 21.7 (−58.6) | 21.7 (−0.0) |
+| Montenegro | Wind | 89.3 (−10.8) | 61.4 (−27.9) | 48.7 (−12.7) | 48.7 (−0.0) |
+| North Macedonia | Solar | 62.6 (−37.4) | 59.4 (−3.2) | 22.3 (−37.1) | 22.2 (−0.0) |
+| North Macedonia | Wind | 62.6 (−37.4) | 44.3 (−18.3) | 34.5 (−9.8) | 34.5 (−0.0) |
+| Serbia | Solar | 83.7 (−16.3) | 83.3 (−0.5) | 53.3 (−30.0) | 53.3 (−0.0) |
+| Serbia | Wind | 83.7 (−16.3) | 76.5 (−7.2) | 59.5 (−17.1) | 59.4 (−0.0) |
+
+> Source: percentages printed in the panel titles of the RESource run visuals
+`vis/WesternBalkanRegions/<code>/VRElow_2025_20261210/<tech>/lands/stepwise_land_availability_plot_<tech>.png`
+(computed by `RESource.lands` on the exclusion raster grid). Losses are the differences between consecutive steps.
+Airport losses are below 0.05 percentage points in every case.
+
+The final shares are computed on the exclusion raster grid. They differ by up to 0.9 percentage points from the Figure 3 labels, which are summed from the ERA5 cell table (`Developable_area_<tech>` ÷ `geom_area_km2`). For example, Albania wind is 36.4 % here and 37.2 % in Figure 3. Use Figure 3 and [Table 1](#tbl-capacity) for reported values; use Table A1 for the relative weight of each rule.
+
+Each figure below shows one country, with solar in the top row and wind in the bottom row. From left to right, the four panels show the land still available (green) after each rule in the sequence above. The percentage in each panel title is the share of country land still available at that step. White areas have been excluded by that rule or an earlier one. Thin black lines are GADM level-1 boundaries. The RESource workflow is run separately for each country, and it draws these stepwise maps automatically as part of each run. They are therefore the only figures in this report that come directly from the workflow. Here they are only stacked, solar over wind, by [`studies/2026-WB6/scripts/wb6_stepwise_land_figures.py`](../../scripts/wb6_stepwise_land_figures.py), and are otherwise unchanged. All other figures in this report are produced afterwards by post-processing the country results ([Section 7](#sec-reproducibility)).
+
+## A.1 Albania <a id="sec-annex-a1"></a>
+
+![<a id="fig-a1"></a>**Figure A1. Stepwise land availability for solar PV (top) and onshore wind (bottom), Albania.** Protected areas and slope remove most of the mountainous north and east for wind (49.5 % left after slope). Land cover removes the most land for solar (35 percentage points).](figures/WB6_capacity_and_profiles_2025_FigureA1_Stepwise_land_AL.png)
+
+## A.2 Bosnia and Herzegovina <a id="sec-annex-a2"></a>
+
+![<a id="fig-a2"></a>**Figure A2. Stepwise land availability for solar PV (top) and onshore wind (bottom), Bosnia and Herzegovina.** Protected areas remove little (4.6 percentage points). Land cover removes 53 percentage points for solar; for wind, slope and land cover together remove 44 percentage points.](figures/WB6_capacity_and_profiles_2025_FigureA2_Stepwise_land_BA.png)
+
+## A.3 Kosovo <a id="sec-annex-a3"></a>
+
+![<a id="fig-a3"></a>**Figure A3. Stepwise land availability for solar PV (top) and onshore wind (bottom), Kosovo.** Protected and sensitive areas remove 20.5 percentage points before any other rule. Slope matters little for solar (0.8 percentage points).](figures/WB6_capacity_and_profiles_2025_FigureA3_Stepwise_land_XK.png)
+
+## A.4 Montenegro <a id="sec-annex-a4"></a>
+
+![<a id="fig-a4"></a>**Figure A4. Stepwise land availability for solar PV (top) and onshore wind (bottom), Montenegro.** Land cover removes 58.6 percentage points for solar, the largest single loss in the region, leaving 21.7 %. For wind, slope removes the most land (27.9 percentage points).](figures/WB6_capacity_and_profiles_2025_FigureA4_Stepwise_land_ME.png)
+
+## A.5 North Macedonia <a id="sec-annex-a5"></a>
+
+![<a id="fig-a5"></a>**Figure A5. Stepwise land availability for solar PV (top) and onshore wind (bottom), North Macedonia.** Protected and sensitive areas remove 37.4 percentage points, the largest such loss in the region, before slope and land cover are applied.](figures/WB6_capacity_and_profiles_2025_FigureA5_Stepwise_land_MK.png)
+
+## A.6 Serbia <a id="sec-annex-a6"></a>
+
+![<a id="fig-a6"></a>**Figure A6. Stepwise land availability for solar PV (top) and onshore wind (bottom), Serbia.** Slope removes little in the northern lowlands (0.5 percentage points for solar). Land cover is the main loss for both technologies, so Serbia keeps the highest final shares in the region.](figures/WB6_capacity_and_profiles_2025_FigureA6_Stepwise_land_RS.png)
+
 # References
 
 ::: {#refs}
