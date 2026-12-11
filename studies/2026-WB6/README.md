@@ -46,7 +46,9 @@ uv run python studies/2026-WB6/scripts/wb6_profile_plot.py --year 2025
 uv run python studies/2026-WB6/scripts/wb6_dash_check.py results/Studies/WB6_capacity_note/<run> studies/2026-WB6/manuscripts/<v>/stats/<Name>_Checks.csv
 uv run python studies/2026-WB6/scripts/wb6_site_check.py results/Studies/WB6_capacity_note/<run> studies/2026-WB6/manuscripts/<v>/stats/<Name>_Site_check.csv
 # figures 1-4: run notebooks/studies_WB6/publication_plots.ipynb (WEATHER_YEAR = 2025, DATESTAMP = '20261210')
+# citations: numbered Vancouver links + reference list, rendered from the .bib (re-run after editing citations)
+uv run python studies/2026-WB6/scripts/render_citations.py studies/2026-WB6/manuscripts/2026-12-10_v2_internal/WB6_capacity_and_profiles_2025.md studies/2026-WB6/manuscripts/2026-12-10_v2_internal/WB6_capacity_and_profiles_2025_References.bib
 cd studies/2026-WB6/manuscripts/2026-12-10_v2_internal
-pandoc WB6_capacity_and_profiles_2025.md --lua-filter ../../scripts/html_anchors.lua --citeproc --bibliography WB6_capacity_and_profiles_2025_References.bib -o WB6_capacity_and_profiles_2025.docx
+pandoc WB6_capacity_and_profiles_2025.md --lua-filter ../../scripts/html_anchors.lua -o WB6_capacity_and_profiles_2025.docx
 S=provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256; sha256sum $(awk '{print $2}' $S) > /tmp/sha && mv /tmp/sha $S
 ```

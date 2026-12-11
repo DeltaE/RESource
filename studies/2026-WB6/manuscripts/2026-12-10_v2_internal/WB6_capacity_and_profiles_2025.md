@@ -55,7 +55,7 @@ output `results/Studies/WB6_capacity_note/min_cells_sensitivity_2025_20261210_19
 
 ## 1.1 What is new compared with the British Columbia study <a id="sec-new"></a>
 
-RESource was first applied to British Columbia ([Islam et al. 2026](#ref-islam2026bc)). This study is its first
+RESource was first applied to British Columbia \[[1](#ref-islam2026bc)\]<!--cite: @islam2026bc-->. This study is its first
 application to several countries at once. The changes are of two kinds.
 
 **In this study (method):**
@@ -247,11 +247,11 @@ USD per km for new connection and 0.56 million USD per km for line rebuild, both
 configured in RESource
 (`grid_connection_cost_per_Km`, `tx_line_rebuild_cost` in [`config/WB6/base.yaml`](../../../../config/WB6/base.yaml)).
 The configuration attributes both values to MISO (Midcontinent Independent System Operator,
-United States) transmission cost estimates. These are US costs applied unchanged to the Western Balkans. This is the same MISO source used in the British Columbia application ([Islam et al. 2026](#ref-islam2026bc)). Grid nodes are taken from OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
+United States) transmission cost estimates. These are US costs applied unchanged to the Western Balkans. This is the same MISO source used in the British Columbia application \[[1](#ref-islam2026bc)\]<!--cite: @islam2026bc-->. Grid nodes are taken from OpenStreetMap power infrastructure, searched within 200 km. Cheaper, closer cells
 rank higher.
 
 **How to read the screening LCOE.** Following the British Columbia application of
-RESource ([Islam et al. 2026](#ref-islam2026bc)), each cell is ranked by a screening levelised cost of
+RESource \[[1](#ref-islam2026bc)\]<!--cite: @islam2026bc-->, each cell is ranked by a screening levelised cost of
 electricity,
 
 $$\text{screening LCOE}_i = \frac{\text{CRF}\cdot C_i^{\text{cap}} + \text{FOM}_i}{E_i}\quad[\text{USD/MWh}],$$
@@ -405,13 +405,13 @@ factors computed from a stated annual generation and capacity. The site comparis
 
 : Table 9. Installed wind and solar capacity at end-2024 against the developable capacity of this study (MW). For Kosovo, the IRENA profile was not reachable; the wind value is the sum of Selac, Kitka and Golesh before Zatriq (70 MW) came online in 2026. A regional total of about 1.0 GW wind and 1.0 GW solar at end-2023 appears in an OECD chapter seen only as a search snippet [K]. <a id="tbl-installed"></a>
 
-> Source: installed capacity at end-2024 from the IRENA country profiles ([IRENA 2025a](#ref-irena2025profiles)); for Kosovo, the sum of the plant capacities reported in ([Balkan Green Energy News 2026c](#ref-bgen2026zatriq); [Energy Regulatory Office of Kosovo 2025](#ref-ero2025annual)). All values were retrieved on 2026-12-10 and tagged [V]/[K]/[?] in the study's literature-verification record. Developable capacity is from the RESource regional runs `VRElow_2025_20261210` (configuration [`config/WB6/scenarios/baseline.yaml`](../../../../config/WB6/scenarios/baseline.yaml), ERA5 weather year 2025), after the study post-processing stage (land-use sharing, country haircut and screening-LCOE threshold), as in [Table 1](#tbl-capacity).
+> Source: installed capacity at end-2024 from the IRENA country profiles \[[2](#ref-irena2025profiles)\]<!--cite: @irena2025profiles-->; for Kosovo, the sum of the plant capacities reported in \[[3](#ref-bgen2026zatriq),[4](#ref-ero2025annual)\]<!--cite: @bgen2026zatriq; @ero2025annual-->. All values were retrieved on 2026-12-10 and tagged [V]/[K]/[?] in the study's literature-verification record. Developable capacity is from the RESource regional runs `VRElow_2025_20261210` (configuration [`config/WB6/scenarios/baseline.yaml`](../../../../config/WB6/scenarios/baseline.yaml), ERA5 weather year 2025), after the study post-processing stage (land-use sharing, country haircut and screening-LCOE threshold), as in [Table 1](#tbl-capacity).
 
 The developable capacity is about 45 times the installed wind and 18 times the
 installed solar capacity (totals in [Table 9](#tbl-installed)), as expected for a potential study. Every project in the
 current pipeline fits inside it: Štip 400 MW, Čibuk 2 155 MW and the permitted
-Vetrozelena 291 MW for wind ([Balkan Green Energy News 2025c](#ref-bgen2025dren); [Wikipedia contributors 2026c](#ref-wikipedia2026serbiawind)), Stolac 125 MW
-and Bitola 134 MW for solar ([pv magazine 2025](#ref-pvmag2025stolac)). One country stands out: North
+Vetrozelena 291 MW for wind \[[5](#ref-bgen2025dren),[6](#ref-wikipedia2026serbiawind)\]<!--cite: @bgen2025dren; @wikipedia2026serbiawind-->, Stolac 125 MW
+and Bitola 134 MW for solar \[[7](#ref-pvmag2025stolac)\]<!--cite: @pvmag2025stolac-->. One country stands out: North
 Macedonia already has 833 MW of solar, a third of the 2,469 MW this study calls
 developable, which suggests that either the IRENA figure includes much rooftop and
 distributed PV, or the solar screen for North Macedonia is tight (its solar cells
@@ -430,7 +430,7 @@ keep only 18–27 % of their area at the two plants checked in [Table 11](#tbl-s
 
 : Table 10. Technical and screened potential of this study against published estimates (MW). *This study* gives technical potential ([Table 8](#tbl-steps)) and capacity after thresholds ([Table 1](#tbl-capacity)); *IRENA 2017* is suitability-screened technical potential. <a id="tbl-potential"></a>
 
-> Source: published estimates from IRENA 2017 suitability-screened technical potential ([IRENA 2017](#ref-irena2017see)); Kosovo from the WBIF 2021 report citing a World Bank 2020 study ([WBIF IPF7 2021](#ref-wbif2021kosovo)); Montenegro from the TNC 2026 smart-siting guide ([The Nature Conservancy and Eco-team 2026](#ref-tnc2026montenegro)); Serbia from ([Đurišić and Škrbić 2022](#ref-durisic2022serbia)). All were retrieved on 2026-12-10 and tagged in the study's literature-verification record. Values for this study come from the RESource regional runs `VRElow_2025_20261210` (configuration [`config/WB6/scenarios/baseline.yaml`](../../../../config/WB6/scenarios/baseline.yaml), ERA5 weather year 2025): *technical* is the cell potential capacity of the stores ([Table 8](#tbl-steps), dash summary cards), and *after thresholds* is the post-processed capacity of [Table 1](#tbl-capacity).
+> Source: published estimates from IRENA 2017 suitability-screened technical potential \[[8](#ref-irena2017see)\]<!--cite: @irena2017see-->; Kosovo from the WBIF 2021 report citing a World Bank 2020 study \[[9](#ref-wbif2021kosovo)\]<!--cite: @wbif2021kosovo-->; Montenegro from the TNC 2026 smart-siting guide \[[10](#ref-tnc2026montenegro)\]<!--cite: @tnc2026montenegro-->; Serbia from \[[11](#ref-durisic2022serbia)\]<!--cite: @durisic2022serbia-->. All were retrieved on 2026-12-10 and tagged in the study's literature-verification record. Values for this study come from the RESource regional runs `VRElow_2025_20261210` (configuration [`config/WB6/scenarios/baseline.yaml`](../../../../config/WB6/scenarios/baseline.yaml), ERA5 weather year 2025): *technical* is the cell potential capacity of the stores ([Table 8](#tbl-steps), dash summary cards), and *after thresholds* is the post-processed capacity of [Table 1](#tbl-capacity).
 
 The technical potential of this study is four to seven times IRENA's for wind and five
 to eleven times for solar. The difference is screening, not resource: IRENA kept only
@@ -462,31 +462,31 @@ source ("town", about ±0.1°, adequate to pick a 0.25° cell but not a plant si
 
 | Plant | MW | Cost band | Cell screening LCOE (USD/MWh) | Cell CF | Reported CF | GWA (m/s) | Land kept |
 |---|---:|---|---:|---:|---:|---:|---:|
-| Čibuk 1, Kovin (RS) ([EBRD 2019a](#ref-ebrd2019cibuk)) | 158 | RS_wind_2 | 84.2 | 0.269 | 0.32 [K] | 6.0 | 0.78 |
-| Krivača, Golubac (RS) ([Balkan Green Energy News 2024d](#ref-bgen2024krivaca)) | 105.6 | RS_wind_4 | 112.7 | 0.235 | 0.335 (calc) | 5.4 | 0.10 |
-| Kovačica (RS) ([Wikipedia contributors 2026c](#ref-wikipedia2026serbiawind)) | 104.5 | RS_wind_2 | 87.2 | 0.278 | – | 5.7 | 0.85 |
-| Košava I, Vršac (RS) ([Wikipedia contributors 2026c](#ref-wikipedia2026serbiawind)) | 69 | RS_wind_2 | 84.8 | 0.266 | – | 5.8 | 0.67 |
-| Alibunar (RS) ([Wikipedia contributors 2026c](#ref-wikipedia2026serbiawind)) | 42 | RS_wind_1 | 71.6 | 0.319 | – | 6.3 | 0.58 |
-| Mesihovina, Tomislavgrad (BA) ([KfW Development Bank 2022](#ref-kfw2022mesihovina)) | 50.6 | BA_wind_1 | 55.4 | 0.390 | 0.365 (calc) | 7.3 | 0.77 |
-| Podveležje, Mostar (BA) ([Serbia Energy 2023](#ref-serbiaenergy2023bih)) | 48 | BA_wind_1 | 85.3 | 0.258 | 0.29 | 5.8 | 0.76 |
-| Jelovača, Tomislavgrad (BA) ([Serbia Energy 2023](#ref-serbiaenergy2023bih)) | 36 | BA_wind_1 | 55.4 | 0.390 | 0.36 | 7.3 | 0.77 |
-| Ivovik, Livno (BA) ([Balkan Green Energy News 2025a](#ref-bgen2025ivovik)) | 84 | BA_wind_1 | 76.2 | 0.289 | – | 6.2 | 0.38 |
-| Krnovo, Nikšić (ME) ([Masdar 2026](#ref-masdar2026krnovo); [Wikipedia contributors 2026a](#ref-wikipedia2026montenegro)) | 72 | ME_wind_1 | 53.7 | 0.404 | 0.317 (calc) | 5.3 | 0.62 |
-| Možura, Bar/Ulcinj (ME) ([Balkan Green Energy News 2019](#ref-bgen2019mozura); [Wikipedia contributors 2026a](#ref-wikipedia2026montenegro)) | 46 | above 130 | 159.5 | 0.138 | 0.278 (calc) | 4.4 | 0.40 |
-| Gvozd, Nikšić (ME) ([Balkan Green Energy News 2026d](#ref-bgen2026gvozd); [Wikipedia contributors 2026a](#ref-wikipedia2026montenegro)) | 54.6 | ME_wind_1 | 59.2 | 0.406 | 0.314 (calc) | 6.4 | 0.74 |
-| Bogdanci (MK) ([JSC ESM 2017](#ref-esm2017bogdanci)) | 36.8 | MK_wind_1 | 85.7 | 0.253 | 0.31 (calc) | 5.7 | 0.11 |
-| Bogoslovec, Sveti Nikole (MK) ([Balkan Green Energy News 2024b](#ref-bgen2024bogoslovec)) | 36 | MK_wind_1 | 129.4 | 0.191 | – | 4.8 | 0.52 |
-| Dren, Demir Kapija (MK) ([Balkan Green Energy News 2025c](#ref-bgen2025dren)) | 44 | MK_wind_1 | 103.9 | 0.230 | – | 5.1 | 0.37 |
-| Bajgora/Selac, Mitrovica (XK) ([EBRD 2019b](#ref-ebrd2019bajgora); [Wikipedia contributors 2026b](#ref-wikipedia2026kosovo)) | 105 | XK_wind_1 | 68.6 | 0.327 | – | 5.4 | 0.41 |
-| Kitka, Kamenica (XK) ([Balkan Green Energy News 2026c](#ref-bgen2026zatriq); [Wikipedia contributors 2026b](#ref-wikipedia2026kosovo)) | 32.4 | XK_wind_1 | 96.2 | 0.261 | – | 5.7 | 0.65 |
-| Zatriq, Rahovec (XK) ([Balkan Green Energy News 2026c](#ref-bgen2026zatriq)) | 70 | XK_wind_1 | 121.4 | 0.179 | 0.302 (calc) | 4.8 | 0.70 |
-| Spille, Rrogozhinë (AL, planned 2028) ([Balkan Green Energy News 2026b](#ref-bgen2026spille)) | 72.6 | AL_wind_3 | 128.7 | 0.183 | – | 4.4 | 0.73 |
-| Karavasta, Fier (AL, solar) ([EBRD 2023b](#ref-ebrd2023karavasta)) | 140 | AL_solar_1 | 91.4 | 0.229 | – | – | 0.40 |
-| Bileća EFT (BA, solar) ([Balkan Green Energy News 2025e](#ref-bgen2025bileca)) | 60 | BA_solar_1 | 82.4 | 0.219 | 0.19 [K] | – | 0.59 |
-| Stolac (BA, solar, construction) ([pv magazine 2025](#ref-pvmag2025stolac)) | 125 | BA_solar_1 | 80.3 | 0.223 | 0.183 (calc) | – | 0.72 |
-| Novaci (MK, solar) ([Balkan Green Energy News 2023a](#ref-bgen2023novaci)) | 55 | MK_solar_1 | 83.5 | 0.214 | 0.176 (calc) | – | 0.18 |
-| Oslomej 1, Kičevo (MK, solar) ([EBRD 2022](#ref-ebrd2022oslomej)) | 10 | MK_solar_1 | 87.2 | 0.213 | 0.171 (calc) | – | 0.27 |
-| Ada, Utrine (RS, solar) ([Balkan Green Energy News 2025b](#ref-bgen2025ada)) | 27 | RS_solar_1 | 95.7 | 0.195 | 0.14 (calc, DC) | – | 0.73 |
+| Čibuk 1, Kovin (RS) \[[12](#ref-ebrd2019cibuk)\]<!--cite: @ebrd2019cibuk--> | 158 | RS_wind_2 | 84.2 | 0.269 | 0.32 [K] | 6.0 | 0.78 |
+| Krivača, Golubac (RS) \[[13](#ref-bgen2024krivaca)\]<!--cite: @bgen2024krivaca--> | 105.6 | RS_wind_4 | 112.7 | 0.235 | 0.335 (calc) | 5.4 | 0.10 |
+| Kovačica (RS) \[[6](#ref-wikipedia2026serbiawind)\]<!--cite: @wikipedia2026serbiawind--> | 104.5 | RS_wind_2 | 87.2 | 0.278 | – | 5.7 | 0.85 |
+| Košava I, Vršac (RS) \[[6](#ref-wikipedia2026serbiawind)\]<!--cite: @wikipedia2026serbiawind--> | 69 | RS_wind_2 | 84.8 | 0.266 | – | 5.8 | 0.67 |
+| Alibunar (RS) \[[6](#ref-wikipedia2026serbiawind)\]<!--cite: @wikipedia2026serbiawind--> | 42 | RS_wind_1 | 71.6 | 0.319 | – | 6.3 | 0.58 |
+| Mesihovina, Tomislavgrad (BA) \[[14](#ref-kfw2022mesihovina)\]<!--cite: @kfw2022mesihovina--> | 50.6 | BA_wind_1 | 55.4 | 0.390 | 0.365 (calc) | 7.3 | 0.77 |
+| Podveležje, Mostar (BA) \[[15](#ref-serbiaenergy2023bih)\]<!--cite: @serbiaenergy2023bih--> | 48 | BA_wind_1 | 85.3 | 0.258 | 0.29 | 5.8 | 0.76 |
+| Jelovača, Tomislavgrad (BA) \[[15](#ref-serbiaenergy2023bih)\]<!--cite: @serbiaenergy2023bih--> | 36 | BA_wind_1 | 55.4 | 0.390 | 0.36 | 7.3 | 0.77 |
+| Ivovik, Livno (BA) \[[16](#ref-bgen2025ivovik)\]<!--cite: @bgen2025ivovik--> | 84 | BA_wind_1 | 76.2 | 0.289 | – | 6.2 | 0.38 |
+| Krnovo, Nikšić (ME) \[[17](#ref-masdar2026krnovo),[18](#ref-wikipedia2026montenegro)\]<!--cite: @masdar2026krnovo; @wikipedia2026montenegro--> | 72 | ME_wind_1 | 53.7 | 0.404 | 0.317 (calc) | 5.3 | 0.62 |
+| Možura, Bar/Ulcinj (ME) \[[18](#ref-wikipedia2026montenegro),[19](#ref-bgen2019mozura)\]<!--cite: @bgen2019mozura; @wikipedia2026montenegro--> | 46 | above 130 | 159.5 | 0.138 | 0.278 (calc) | 4.4 | 0.40 |
+| Gvozd, Nikšić (ME) \[[18](#ref-wikipedia2026montenegro),[20](#ref-bgen2026gvozd)\]<!--cite: @bgen2026gvozd; @wikipedia2026montenegro--> | 54.6 | ME_wind_1 | 59.2 | 0.406 | 0.314 (calc) | 6.4 | 0.74 |
+| Bogdanci (MK) \[[21](#ref-esm2017bogdanci)\]<!--cite: @esm2017bogdanci--> | 36.8 | MK_wind_1 | 85.7 | 0.253 | 0.31 (calc) | 5.7 | 0.11 |
+| Bogoslovec, Sveti Nikole (MK) \[[22](#ref-bgen2024bogoslovec)\]<!--cite: @bgen2024bogoslovec--> | 36 | MK_wind_1 | 129.4 | 0.191 | – | 4.8 | 0.52 |
+| Dren, Demir Kapija (MK) \[[5](#ref-bgen2025dren)\]<!--cite: @bgen2025dren--> | 44 | MK_wind_1 | 103.9 | 0.230 | – | 5.1 | 0.37 |
+| Bajgora/Selac, Mitrovica (XK) \[[23](#ref-ebrd2019bajgora),[24](#ref-wikipedia2026kosovo)\]<!--cite: @ebrd2019bajgora; @wikipedia2026kosovo--> | 105 | XK_wind_1 | 68.6 | 0.327 | – | 5.4 | 0.41 |
+| Kitka, Kamenica (XK) \[[3](#ref-bgen2026zatriq),[24](#ref-wikipedia2026kosovo)\]<!--cite: @bgen2026zatriq; @wikipedia2026kosovo--> | 32.4 | XK_wind_1 | 96.2 | 0.261 | – | 5.7 | 0.65 |
+| Zatriq, Rahovec (XK) \[[3](#ref-bgen2026zatriq)\]<!--cite: @bgen2026zatriq--> | 70 | XK_wind_1 | 121.4 | 0.179 | 0.302 (calc) | 4.8 | 0.70 |
+| Spille, Rrogozhinë (AL, planned 2028) \[[25](#ref-bgen2026spille)\]<!--cite: @bgen2026spille--> | 72.6 | AL_wind_3 | 128.7 | 0.183 | – | 4.4 | 0.73 |
+| Karavasta, Fier (AL, solar) \[[26](#ref-ebrd2023karavasta)\]<!--cite: @ebrd2023karavasta--> | 140 | AL_solar_1 | 91.4 | 0.229 | – | – | 0.40 |
+| Bileća EFT (BA, solar) \[[27](#ref-bgen2025bileca)\]<!--cite: @bgen2025bileca--> | 60 | BA_solar_1 | 82.4 | 0.219 | 0.19 [K] | – | 0.59 |
+| Stolac (BA, solar, construction) \[[7](#ref-pvmag2025stolac)\]<!--cite: @pvmag2025stolac--> | 125 | BA_solar_1 | 80.3 | 0.223 | 0.183 (calc) | – | 0.72 |
+| Novaci (MK, solar) \[[28](#ref-bgen2023novaci)\]<!--cite: @bgen2023novaci--> | 55 | MK_solar_1 | 83.5 | 0.214 | 0.176 (calc) | – | 0.18 |
+| Oslomej 1, Kičevo (MK, solar) \[[29](#ref-ebrd2022oslomej)\]<!--cite: @ebrd2022oslomej--> | 10 | MK_solar_1 | 87.2 | 0.213 | 0.171 (calc) | – | 0.27 |
+| Ada, Utrine (RS, solar) \[[30](#ref-bgen2025ada)\]<!--cite: @bgen2025ada--> | 27 | RS_solar_1 | 95.7 | 0.195 | 0.14 (calc, DC) | – | 0.73 |
 
 : Table 11. Operating and planned plants against the model cell that contains them. *Cell CF* is the annual mean capacity factor of the cell for weather year 2025 with the turbine of [Table 6](#tbl-tech); *reported CF* is the plant's own long-term or expected value, so differences of a few points are expected. *Land kept* is the share of the cell area available for the technology. <a id="tbl-sites"></a>
 
@@ -516,8 +516,8 @@ For the ten wind farms with a reported capacity factor, the model cell is on ave
 
 - **Bosnia and Herzegovina** agrees within ±0.03 (Mesihovina 0.390 against 0.365,
   Jelovača 0.390 against 0.36, Podveležje 0.258 against 0.29), and BA_wind_1 (0.300)
-  matches the national wind utilisation of 30 % in 2023 ([IRENA 2025a](#ref-irena2025profiles)) and the
-  2022 fleet average of 33 % ([Serbia Energy 2023](#ref-serbiaenergy2023bih)).
+  matches the national wind utilisation of 30 % in 2023 \[[2](#ref-irena2025profiles)\]<!--cite: @irena2025profiles--> and the
+  2022 fleet average of 33 % \[[15](#ref-serbiaenergy2023bih)\]<!--cite: @serbiaenergy2023bih-->.
 - **Inland Montenegro** is overstated by about 0.09 (Krnovo 0.404 against 0.317,
   Gvozd 0.406 against 0.314). This is the saturation described in [Section 6](#sec-limitations): the
   cells of ME_wind_1 sit at rated output in 7.3 % of all cell-hours. Because ME_wind_1
@@ -527,7 +527,7 @@ For the ten wind farms with a reported capacity factor, the model cell is on ave
 - **Ridge and coastal sites** are understated by 0.05 to 0.14 (Krivača −0.10,
   Zatriq −0.12, Možura −0.14, Bogdanci −0.06, Čibuk 1 −0.05): the plant occupies the
   windiest part of a cell whose mean the model uses. North Macedonia's national
-  utilisation of 33 % ([IRENA 2025a](#ref-irena2025profiles)) against MK_wind_1 at 0.218 points the same
+  utilisation of 33 % \[[2](#ref-irena2025profiles)\]<!--cite: @irena2025profiles--> against MK_wind_1 at 0.218 points the same
   way. Serbia's 27 % national figure lies between RS_wind_1 (0.297) and the
   capacity-weighted mean of all Serbian wind clusters (0.247).
 
@@ -535,7 +535,7 @@ For solar, the model cells give 0.195–0.229 while the plants report 0.14–0.1
 The yield model assumes dual-axis tracking ([Table 6](#tbl-tech)), whereas these plants are
 fixed-tilt or single-axis arrays, so the model cells are expected to sit above the
 plants; the size of that tracking gain is not quantified in this study. The national
-solar utilisation of 22 % for Albania ([IRENA 2025a](#ref-irena2025profiles)) matches the Albanian cells
+solar utilisation of 22 % for Albania \[[2](#ref-irena2025profiles)\]<!--cite: @irena2025profiles--> matches the Albanian cells
 (0.222–0.229) directly. Users who model fixed-tilt PV should re-run with the
 `tracking` key of [`config/WB6/base.yaml`](../../../../config/WB6/base.yaml) changed rather than scale these profiles.
 
@@ -543,16 +543,16 @@ solar utilisation of 22 % for Albania ([IRENA 2025a](#ref-irena2025profiles)) ma
 
 Recent competitive prices in the region (EUR/MWh, contracts for difference): Serbia
 2025 wind 53.6–68.3 under a 79 ceiling and solar 50.9–59.0 under 72
-([Balkan Green Energy News 2025d](#ref-bgen2025serbiaauction2)); Serbia 2023 wind 64.5–79.0 ([Balkan Green Energy News 2023b](#ref-bgen2023serbiaauction1));
-Albania 2023 wind 44.9–75.0 ([EBRD 2023a](#ref-ebrd2023albaniawind)) and 2024 solar 39.7 lowest, 51.3
-average ([Balkan Green Energy News 2024a](#ref-bgen2024albaniasolar)); Kosovo 2024 solar 48.9 ([Balkan Green Energy News 2024c](#ref-bgen2024kosovosolar)) and
-2026 wind 75.9 ([Balkan Green Energy News 2026a](#ref-bgen2026kosovowind)); Montenegro's 2025 solar auction (ceiling 65) was
-annulled ([Serbia Energy 2026](#ref-serbiaenergy2026montenegro)). No 2023–2025 auction prices were found for
+\[[31](#ref-bgen2025serbiaauction2)\]<!--cite: @bgen2025serbiaauction2-->; Serbia 2023 wind 64.5–79.0 \[[32](#ref-bgen2023serbiaauction1)\]<!--cite: @bgen2023serbiaauction1-->;
+Albania 2023 wind 44.9–75.0 \[[33](#ref-ebrd2023albaniawind)\]<!--cite: @ebrd2023albaniawind--> and 2024 solar 39.7 lowest, 51.3
+average \[[34](#ref-bgen2024albaniasolar)\]<!--cite: @bgen2024albaniasolar-->; Kosovo 2024 solar 48.9 \[[35](#ref-bgen2024kosovosolar)\]<!--cite: @bgen2024kosovosolar--> and
+2026 wind 75.9 \[[36](#ref-bgen2026kosovowind)\]<!--cite: @bgen2026kosovowind-->; Montenegro's 2025 solar auction (ceiling 65) was
+annulled \[[37](#ref-serbiaenergy2026montenegro)\]<!--cite: @serbiaenergy2026montenegro-->. No 2023–2025 auction prices were found for
 Bosnia and Herzegovina or North Macedonia. The IRENA global weighted averages for 2024
-are 34 USD/MWh for onshore wind and 43 USD/MWh for utility PV ([IRENA 2025b](#ref-irena2025costs)).
+are 34 USD/MWh for onshore wind and 43 USD/MWh for utility PV \[[38](#ref-irena2025costs)\]<!--cite: @irena2025costs-->.
 
 The cheapest wind cluster of each country costs 75–112 USD/MWh ([Table 2](#tbl-clusters)). At the 2025
-average ECB reference rate of 1.13 USD per EUR ([Bank of Finland 2025](#ref-bof2025fx)), the Serbian 2025
+average ECB reference rate of 1.13 USD per EUR \[[39](#ref-bof2025fx)\]<!--cite: @bof2025fx-->, the Serbian 2025
 wind bids are 61–77 USD/MWh against RS_wind_1 at 77; Albania's bids 51–85 against
 AL_wind_1 at 77; Kosovo's 86 against XK_wind_1 at 99. Wind screening LCOE is therefore at the
 upper end of the range of accepted bids in Serbia and Albania, and above it in Kosovo, whose
@@ -719,80 +719,80 @@ Each figure below shows one country, with solar in the top row and wind in the b
 
 # References
 
-<a id="ref-bgen2019mozura"></a>Balkan Green Energy News. 2019. *Možura Wind Farm, Montenegro’s Second Largest, Officially Starts Operation*. <https://balkangreenenergynews.com/mozura-wind-farm-montenegros-second-largest-officially-starts-operation>.
+<a id="ref-islam2026bc"></a>\[1\] Islam ME, McWhannel P, Niet T. Mapping feasible renewable transition space: Land-use, conservation, and grid-access constraints on wind and solar in British Columbia. Energy 360 2026;6:100077. <https://doi.org/10.1016/j.energ.2026.100077>.
 
-<a id="ref-bgen2023novaci"></a>Balkan Green Energy News. 2023a. *Biggest Solar Power Plant in Western Balkans Completed in Novaci*. <https://balkangreenenergynews.com/biggest-solar-power-plant-in-western-balkans-completed-in-novaci-in-north-macedonia/>.
+<a id="ref-irena2025profiles"></a>\[2\] IRENA. [Energy profiles: Albania, Bosnia and Herzegovina, Montenegro, North Macedonia, Serbia (data year 2024, edition 22 September 2025)](https://www.irena.org/-/media/Files/IRENA/Agency/Statistics/Statistical_Profiles/Europe/Serbia_Europe_RE_SP.pdf). International Renewable Energy Agency; 2025.
 
-<a id="ref-bgen2023serbiaauction1"></a>Balkan Green Energy News. 2023b. *Serbia Awards CfDs for 400 MW in Wind Power Capacity, 11.6 MW for Solar in First Auctions*. <https://balkangreenenergynews.com/serbia-awards-cfds-for-400-mw-in-wind-power-capacity-11-6-mw-for-solar-in-first-auctions/>.
+<a id="ref-bgen2026zatriq"></a>\[3\] Balkan Green Energy News. [Fourth wind park in Kosovo comes online](https://balkangreenenergynews.com/fourth-wind-park-in-kosovo-comes-online/) 2026.
 
-<a id="ref-bgen2024albaniasolar"></a>Balkan Green Energy News. 2024a. *Albania Declares Eight Winners at 300 MW Solar Power Auction*. <https://balkangreenenergynews.com/albania-declares-eight-winners-at-300-mw-solar-power-auction/>.
+<a id="ref-ero2025annual"></a>\[4\] Energy Regulatory Office of Kosovo. [Annual report 2024](https://www.ero-ks.org/zrre/sites/default/files/Publikimet/Raportet%20Vjetor/Annual%20Report%202024%20(1).pdf). 2025.
 
-<a id="ref-bgen2024bogoslovec"></a>Balkan Green Energy News. 2024b. *GGF-Backed Bogoslovec Wind Farm Is Model for Green Energy Investments in Balkans*. <https://balkangreenenergynews.com/ggf-backed-bogoslovec-wind-farm-is-model-for-green-energy-investments-in-balkans>.
+<a id="ref-bgen2025dren"></a>\[5\] Balkan Green Energy News. [North Macedonia’s third wind farm enters trial operation](https://balkangreenenergynews.com/north-macedonias-third-wind-farm-enters-trial-operation/) 2025.
 
-<a id="ref-bgen2024kosovosolar"></a>Balkan Green Energy News. 2024c. *Kosovo Completes First Solar Power Auction at EUR 48.88 per MWh*. <https://balkangreenenergynews.com/kosovo-completes-first-solar-power-auction-at-eur-48-88-per-mwh>.
+<a id="ref-wikipedia2026serbiawind"></a>\[6\] Wikipedia contributors. [Wind power in Serbia](https://en.wikipedia.org/wiki/Wind_power_in_Serbia) 2026.
 
-<a id="ref-bgen2024krivaca"></a>Balkan Green Energy News. 2024d. *Krivača, First Wind Farm in Serbia South of Danube, Officially Starts Production*. <https://balkangreenenergynews.com/krivaca-first-wind-farm-in-serbia-south-of-danube-officially-starts-production/>.
+<a id="ref-pvmag2025stolac"></a>\[7\] pv magazine. [Bosnia and Herzegovina breaks ground on 125 MW solar plant](https://www.pv-magazine.com/2025/05/21/bosnia-and-herzegovina-breaks-ground-on-125-mw-solar-plant/) 2025.
 
-<a id="ref-bgen2025ivovik"></a>Balkan Green Energy News. 2025a. *Ivovik, BiH’s Largest Wind Farm, Starts Trial Operation*. <https://balkangreenenergynews.com/ivovik-bihs-largest-wind-farm-starts-trial-operation>.
+<a id="ref-irena2017see"></a>\[8\] IRENA. [Cost-competitive renewable power generation: Potential across South East Europe](https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2017/IRENA_Cost-competitive_power_potential_SEE_2017.pdf). International Renewable Energy Agency; 2017.
 
-<a id="ref-bgen2025ada"></a>Balkan Green Energy News. 2025b. *Nofar Energy Commissions Serbia’s Largest Solar Park*. <https://balkangreenenergynews.com/nofar-energy-commissions-serbias-largest-solar-park>.
+<a id="ref-wbif2021kosovo"></a>\[9\] WBIF IPF7. [Assessment of the potential to deliver utility-scale dispatchable renewable power to Kosovo (WBEC-KOS-ENE-01), final report](https://reskosovo.rks-gov.net/wp-content/uploads/2022/05/WBEC-KOS-ENE-01-Final-report-2021-05-17.pdf). Western Balkans Investment Framework; 2021.
 
-<a id="ref-bgen2025dren"></a>Balkan Green Energy News. 2025c. *North Macedonia’s Third Wind Farm Enters Trial Operation*. <https://balkangreenenergynews.com/north-macedonias-third-wind-farm-enters-trial-operation/>.
+<a id="ref-tnc2026montenegro"></a>\[10\] The Nature Conservancy and Eco-team. [Smart siting guide: Montenegro (press release)](https://www.nature.org/en-us/newsroom/renewable-energy-smart-siting-guide-montenegro-published/) 2026.
 
-<a id="ref-bgen2025serbiaauction2"></a>Balkan Green Energy News. 2025d. *Serbia Allocates Entire Quota at Second Auctions, Investors to Install 645 MW of Wind, Solar*. <https://balkangreenenergynews.com/serbia-allocates-entire-quota-at-second-auctions-investors-to-install-645-mw-of-wind-solar>.
+<a id="ref-durisic2022serbia"></a>\[11\] Đurišić Ž, Škrbić B. Potencijal energije sunca i vetra za strateško planiranje dekarbonizacije proizvodnje električne energije u Srbiji. Energija, Ekonomija, Ekologija 2022;24. <https://doi.org/10.46793/EEE22-4.01D>.
 
-<a id="ref-bgen2025bileca"></a>Balkan Green Energy News. 2025e. *Solar Agroland to Build 270 MW Power Plant in Bileća*. <https://balkangreenenergynews.com/solar-agroland-to-build-270-mw-power-plant-in-bileca>.
+<a id="ref-ebrd2019cibuk"></a>\[12\] EBRD. [Čibuk windfarm starts producing clean energy for Serbia](https://www.ebrd.com/home/news-and-events/news/2019/ibuk-windfarm-starts-producing-clean-energy-for-serbia.html) 2019.
 
-<a id="ref-bgen2026kosovowind"></a>Balkan Green Energy News. 2026a. *Akuo Wins Kosovo’s First Wind Power Auction with 98 MW Project*. <https://balkangreenenergynews.com/akuo-wins-kosovos-first-wind-power-auction-with-98-mw-project/>.
+<a id="ref-bgen2024krivaca"></a>\[13\] Balkan Green Energy News. [Krivača, first wind farm in Serbia south of Danube, officially starts production](https://balkangreenenergynews.com/krivaca-first-wind-farm-in-serbia-south-of-danube-officially-starts-production/) 2024.
 
-<a id="ref-bgen2026spille"></a>Balkan Green Energy News. 2026b. *Albania, Verbund Seal Deal to Build Spille Wind Farm, Country’s First*. <https://balkangreenenergynews.com/albania-verbund-seal-deal-to-build-spille-wind-farm-countrys-first/>.
+<a id="ref-kfw2022mesihovina"></a>\[14\] KfW Development Bank. [Ex post evaluation: Bosnia and Herzegovina, Mesihovina wind farm](https://www.entwicklungsbank.kfw.de/PDF/Evaluierung/Ergebnisse-und-Publikationen/PDF-Dokumente-A-D_EN/BosnienH_Mesihovina_2022_E.pdf). 2022.
 
-<a id="ref-bgen2026zatriq"></a>Balkan Green Energy News. 2026c. *Fourth Wind Park in Kosovo Comes Online*. <https://balkangreenenergynews.com/fourth-wind-park-in-kosovo-comes-online/>.
+<a id="ref-serbiaenergy2023bih"></a>\[15\] Serbia Energy. [BiH wind energy production reached 392 GWh in 2022](https://serbia-energy.eu/bih-wind-energy-production-reached-392-gwh-in-2022/) 2023.
 
-<a id="ref-bgen2026gvozd"></a>Balkan Green Energy News. 2026d. *Montenegro’s EPCG Starts Trial Run of Its First Wind Park Gvozd*. <https://balkangreenenergynews.com/montenegros-epcg-starts-trial-run-of-its-first-wind-park-gvozd/>.
+<a id="ref-bgen2025ivovik"></a>\[16\] Balkan Green Energy News. [Ivovik, BiH’s largest wind farm, starts trial operation](https://balkangreenenergynews.com/ivovik-bihs-largest-wind-farm-starts-trial-operation) 2025.
 
-<a id="ref-bof2025fx"></a>Bank of Finland. 2025. *Average Annual Exchange Rates for the Year 2025 (ECB Euro Reference Rates)*. <https://www.suomenpankki.fi/en/statistics/interest-rates-and-exchange-rates/exchange-rates/average-annual-exchange-rates-for-the-year-2025/>.
+<a id="ref-masdar2026krnovo"></a>\[17\] Masdar. [Krnovo wind farm factsheet](https://masdar.ae/-/media/corporate/projects/downloads/krnovo-wind-farm/krnovo_v4.pdf) 2026.
 
-<a id="ref-durisic2022serbia"></a>Đurišić, Željko, and Bojan Škrbić. 2022. “Potencijal Energije Sunca i Vetra Za Strateško Planiranje Dekarbonizacije Proizvodnje Električne Energije u Srbiji.” *Energija, Ekonomija, Ekologija* 24 (4). <https://doi.org/10.46793/EEE22-4.01D>.
+<a id="ref-wikipedia2026montenegro"></a>\[18\] Wikipedia contributors. [List of power stations in Montenegro](https://en.wikipedia.org/wiki/List_of_power_stations_in_Montenegro) 2026.
 
-<a id="ref-ebrd2019cibuk"></a>EBRD. 2019a. *Čibuk Windfarm Starts Producing Clean Energy for Serbia*. <https://www.ebrd.com/home/news-and-events/news/2019/ibuk-windfarm-starts-producing-clean-energy-for-serbia.html>.
+<a id="ref-bgen2019mozura"></a>\[19\] Balkan Green Energy News. [Možura wind farm, Montenegro’s second largest, officially starts operation](https://balkangreenenergynews.com/mozura-wind-farm-montenegros-second-largest-officially-starts-operation) 2019.
 
-<a id="ref-ebrd2019bajgora"></a>EBRD. 2019b. *EUR 57.5m EBRD Loan to Build Kosovo’s Biggest Wind Farm*. <https://www.ebrd.com/home/news-and-events/news/2019/575m-ebrd-loan-to-build-kosovos-biggest-wind-farm.html>.
+<a id="ref-bgen2026gvozd"></a>\[20\] Balkan Green Energy News. [Montenegro’s EPCG starts trial run of its first wind park Gvozd](https://balkangreenenergynews.com/montenegros-epcg-starts-trial-run-of-its-first-wind-park-gvozd/) 2026.
 
-<a id="ref-ebrd2022oslomej"></a>EBRD. 2022. *EBRD and Donor-Funded Solar Plant Starts Operating in North Macedonia*. <https://www.ebrd.com/home/news-and-events/news/2022/ebrd-and-donorfunded-solar-plant-starts-operating-in-north-macedonia.html>.
+<a id="ref-esm2017bogdanci"></a>\[21\] JSC ESM. [WP Bogdanci II project sheet](https://www.esm.com.mk/wp-content/uploads/2017/04/Bogdanci_II_19-eng.pdf) 2017.
 
-<a id="ref-ebrd2023albaniawind"></a>EBRD. 2023a. *Albania Announces Results of First Onshore Wind Auction*. <https://www.ebrd.com/home/news-and-events/news/2023/albania-announces-results-of-first-onshore-wind-auction.html>.
+<a id="ref-bgen2024bogoslovec"></a>\[22\] Balkan Green Energy News. [GGF-backed Bogoslovec wind farm is model for green energy investments in Balkans](https://balkangreenenergynews.com/ggf-backed-bogoslovec-wind-farm-is-model-for-green-energy-investments-in-balkans) 2024.
 
-<a id="ref-ebrd2023karavasta"></a>EBRD. 2023b. *EBRD Leads on Financing for Landmark Solar Plant in Albania*. <https://www.ebrd.com/home/news-and-events/news/2023/ebrd-leads-on-financing-for-landmark-solar-plant-in-albania.html>.
+<a id="ref-ebrd2019bajgora"></a>\[23\] EBRD. [EUR 57.5m EBRD loan to build Kosovo’s biggest wind farm](https://www.ebrd.com/home/news-and-events/news/2019/575m-ebrd-loan-to-build-kosovos-biggest-wind-farm.html) 2019.
 
-<a id="ref-ero2025annual"></a>Energy Regulatory Office of Kosovo. 2025. *Annual Report 2024*. <https://www.ero-ks.org/zrre/sites/default/files/Publikimet/Raportet%20Vjetor/Annual%20Report%202024%20(1).pdf>.
+<a id="ref-wikipedia2026kosovo"></a>\[24\] Wikipedia contributors. [List of wind farms in Kosovo](https://en.wikipedia.org/wiki/List_of_wind_farms_in_Kosovo) 2026.
 
-<a id="ref-irena2017see"></a>IRENA. 2017. *Cost-Competitive Renewable Power Generation: Potential across South East Europe*. International Renewable Energy Agency. <https://www.irena.org/-/media/Files/IRENA/Agency/Publication/2017/IRENA_Cost-competitive_power_potential_SEE_2017.pdf>.
+<a id="ref-bgen2026spille"></a>\[25\] Balkan Green Energy News. [Albania, Verbund seal deal to build Spille wind farm, country’s first](https://balkangreenenergynews.com/albania-verbund-seal-deal-to-build-spille-wind-farm-countrys-first/) 2026.
 
-<a id="ref-irena2025profiles"></a>IRENA. 2025a. *Energy Profiles: Albania, Bosnia and Herzegovina, Montenegro, North Macedonia, Serbia (Data Year 2024, Edition 22 September 2025)*. International Renewable Energy Agency. <https://www.irena.org/-/media/Files/IRENA/Agency/Statistics/Statistical_Profiles/Europe/Serbia_Europe_RE_SP.pdf>.
+<a id="ref-ebrd2023karavasta"></a>\[26\] EBRD. [EBRD leads on financing for landmark solar plant in Albania](https://www.ebrd.com/home/news-and-events/news/2023/ebrd-leads-on-financing-for-landmark-solar-plant-in-albania.html) 2023.
 
-<a id="ref-irena2025costs"></a>IRENA. 2025b. *Renewable Power Generation Costs in 2024*. International Renewable Energy Agency. <https://www.irena.org/publications/2025/Jun/Renewable-Power-Generation-Costs-in-2024>.
+<a id="ref-bgen2025bileca"></a>\[27\] Balkan Green Energy News. [Solar agroland to build 270 MW power plant in Bileća](https://balkangreenenergynews.com/solar-agroland-to-build-270-mw-power-plant-in-bileca) 2025.
 
-<a id="ref-islam2026bc"></a>Islam, Md Eliasinul, Pierre McWhannel, and Taco Niet. 2026. “Mapping Feasible Renewable Transition Space: Land-Use, Conservation, and Grid-Access Constraints on Wind and Solar in British Columbia.” *Energy 360* 6: 100077. <https://doi.org/10.1016/j.energ.2026.100077>.
+<a id="ref-bgen2023novaci"></a>\[28\] Balkan Green Energy News. [Biggest solar power plant in Western Balkans completed in Novaci](https://balkangreenenergynews.com/biggest-solar-power-plant-in-western-balkans-completed-in-novaci-in-north-macedonia/) 2023.
 
-<a id="ref-esm2017bogdanci"></a>JSC ESM. 2017. *WP Bogdanci II Project Sheet*. <https://www.esm.com.mk/wp-content/uploads/2017/04/Bogdanci_II_19-eng.pdf>.
+<a id="ref-ebrd2022oslomej"></a>\[29\] EBRD. [EBRD and donor-funded solar plant starts operating in North Macedonia](https://www.ebrd.com/home/news-and-events/news/2022/ebrd-and-donorfunded-solar-plant-starts-operating-in-north-macedonia.html) 2022.
 
-<a id="ref-kfw2022mesihovina"></a>KfW Development Bank. 2022. *Ex Post Evaluation: Bosnia and Herzegovina, Mesihovina Wind Farm*. <https://www.entwicklungsbank.kfw.de/PDF/Evaluierung/Ergebnisse-und-Publikationen/PDF-Dokumente-A-D_EN/BosnienH_Mesihovina_2022_E.pdf>.
+<a id="ref-bgen2025ada"></a>\[30\] Balkan Green Energy News. [Nofar Energy commissions Serbia’s largest solar park](https://balkangreenenergynews.com/nofar-energy-commissions-serbias-largest-solar-park) 2025.
 
-<a id="ref-masdar2026krnovo"></a>Masdar. 2026. *Krnovo Wind Farm Factsheet*. <https://masdar.ae/-/media/corporate/projects/downloads/krnovo-wind-farm/krnovo_v4.pdf>.
+<a id="ref-bgen2025serbiaauction2"></a>\[31\] Balkan Green Energy News. [Serbia allocates entire quota at second auctions, investors to install 645 MW of wind, solar](https://balkangreenenergynews.com/serbia-allocates-entire-quota-at-second-auctions-investors-to-install-645-mw-of-wind-solar) 2025.
 
-<a id="ref-pvmag2025stolac"></a>pv magazine. 2025. *Bosnia and Herzegovina Breaks Ground on 125 MW Solar Plant*. <https://www.pv-magazine.com/2025/05/21/bosnia-and-herzegovina-breaks-ground-on-125-mw-solar-plant/>.
+<a id="ref-bgen2023serbiaauction1"></a>\[32\] Balkan Green Energy News. [Serbia awards CfDs for 400 MW in wind power capacity, 11.6 MW for solar in first auctions](https://balkangreenenergynews.com/serbia-awards-cfds-for-400-mw-in-wind-power-capacity-11-6-mw-for-solar-in-first-auctions/) 2023.
 
-<a id="ref-serbiaenergy2023bih"></a>Serbia Energy. 2023. *BiH Wind Energy Production Reached 392 GWh in 2022*. <https://serbia-energy.eu/bih-wind-energy-production-reached-392-gwh-in-2022/>.
+<a id="ref-ebrd2023albaniawind"></a>\[33\] EBRD. [Albania announces results of first onshore wind auction](https://www.ebrd.com/home/news-and-events/news/2023/albania-announces-results-of-first-onshore-wind-auction.html) 2023.
 
-<a id="ref-serbiaenergy2026montenegro"></a>Serbia Energy. 2026. *Montenegro Scraps First Solar Auction and Prepares New Renewables Tender for 2026*. <https://serbia-energy.eu/montenegro-scraps-first-solar-auction-and-prepares-new-renewables-tender-for-2026/>.
+<a id="ref-bgen2024albaniasolar"></a>\[34\] Balkan Green Energy News. [Albania declares eight winners at 300 MW solar power auction](https://balkangreenenergynews.com/albania-declares-eight-winners-at-300-mw-solar-power-auction/) 2024.
 
-<a id="ref-tnc2026montenegro"></a>The Nature Conservancy and Eco-team. 2026. *Smart Siting Guide: Montenegro (Press Release)*. <https://www.nature.org/en-us/newsroom/renewable-energy-smart-siting-guide-montenegro-published/>.
+<a id="ref-bgen2024kosovosolar"></a>\[35\] Balkan Green Energy News. [Kosovo completes first solar power auction at EUR 48.88 per MWh](https://balkangreenenergynews.com/kosovo-completes-first-solar-power-auction-at-eur-48-88-per-mwh) 2024.
 
-<a id="ref-wbif2021kosovo"></a>WBIF IPF7. 2021. *Assessment of the Potential to Deliver Utility-Scale Dispatchable Renewable Power to Kosovo (WBEC-KOS-ENE-01), Final Report*. Western Balkans Investment Framework. <https://reskosovo.rks-gov.net/wp-content/uploads/2022/05/WBEC-KOS-ENE-01-Final-report-2021-05-17.pdf>.
+<a id="ref-bgen2026kosovowind"></a>\[36\] Balkan Green Energy News. [Akuo wins Kosovo’s first wind power auction with 98 MW project](https://balkangreenenergynews.com/akuo-wins-kosovos-first-wind-power-auction-with-98-mw-project/) 2026.
 
-<a id="ref-wikipedia2026montenegro"></a>Wikipedia contributors. 2026a. *List of Power Stations in Montenegro*. <https://en.wikipedia.org/wiki/List_of_power_stations_in_Montenegro>.
+<a id="ref-serbiaenergy2026montenegro"></a>\[37\] Serbia Energy. [Montenegro scraps first solar auction and prepares new renewables tender for 2026](https://serbia-energy.eu/montenegro-scraps-first-solar-auction-and-prepares-new-renewables-tender-for-2026/) 2026.
 
-<a id="ref-wikipedia2026kosovo"></a>Wikipedia contributors. 2026b. *List of Wind Farms in Kosovo*. <https://en.wikipedia.org/wiki/List_of_wind_farms_in_Kosovo>.
+<a id="ref-irena2025costs"></a>\[38\] IRENA. [Renewable power generation costs in 2024](https://www.irena.org/publications/2025/Jun/Renewable-Power-Generation-Costs-in-2024). International Renewable Energy Agency; 2025.
 
-<a id="ref-wikipedia2026serbiawind"></a>Wikipedia contributors. 2026c. *Wind Power in Serbia*. <https://en.wikipedia.org/wiki/Wind_power_in_Serbia>.
+<a id="ref-bof2025fx"></a>\[39\] Bank of Finland. [Average annual exchange rates for the year 2025 (ECB euro reference rates)](https://www.suomenpankki.fi/en/statistics/interest-rates-and-exchange-rates/exchange-rates/average-annual-exchange-rates-for-the-year-2025/) 2025.

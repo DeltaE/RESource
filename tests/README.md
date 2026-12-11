@@ -102,6 +102,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_plot_style.py` | Plot theme: defaults, config precedence, unknown palettes rejected, solar and wind stay distinct under colour-vision deficiency, sequential maps have monotonic lightness |
 | `test_dash_publication_export.py` | Dashboard figure exports are self-contained and include legends and map layers |
 | `test_study_output.py` | Study outputs are isolated per run and names can't escape the output folder |
+| `test_render_citations.py` | Study-note citations render as numbered Vancouver links in order of first citation, re-runs are stable (ranges read back from hidden keys), and locators or unknown keys are rejected |
 | `test_notebooks.py` | Notebooks that git can see live in `notebooks/`, are valid JSON with at least one cell, and workflow notebooks don't use `sys.path` or `%cd` hacks |
 | `test_google_drive.py` | Mounted-Drive lookups refuse ambiguous names and paths outside the mount |
 | `test_hello_world.py` | Package metadata and entry points are installed |
