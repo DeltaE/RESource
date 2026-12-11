@@ -1,16 +1,11 @@
 """Study-note citation rendering: numbered Vancouver links that survive re-runs."""
 
-import importlib.util
 import re
 import shutil
-from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "studies/2026-WB6/scripts/render_citations.py"
-spec = importlib.util.spec_from_file_location("render_citations", SCRIPT)
-rc = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(rc)
+from RESource import citations as rc
 
 pytestmark = pytest.mark.skipif(shutil.which("pandoc") is None, reason="pandoc not installed")
 

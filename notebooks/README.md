@@ -100,7 +100,7 @@ stores and do not create a combined store. The cell notebook uses stores under
 `results/<country>/<region>/<run_tag>/`; the land notebook also checks the
 legacy `data/store/` location if a results store is missing. The population notebook produces its
 map without a combined store. They write each run to
-`results/Studies/results_Publication/<cells|lands|population>/<timestamp>/`.
+`notebooks/studies_WB6/outputs/<cells|lands|population>/<timestamp>/` (git-ignored).
 The run's `figures/` folder holds images and `images.md` describes them.
 
 In the cell notebook, capacity haircuts are read from each regional store's

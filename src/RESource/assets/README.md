@@ -5,6 +5,11 @@ and are included in the `deltae-resource` wheel.
 
 - `legends/` contains category labels and colours used by maps and plotting code.
 - `mappings/` contains stable regional lookup tables.
+- `csl/elsevier-vancouver.csl` is the citation style used by `RESource.citations` to
+  number study-note references (Elsevier NLM/Vancouver, citation-sequence; CSL style
+  repository id `http://www.zotero.org/styles/elsevier-vancouver`, updated 2019-10-15).
+  It is licensed CC BY-SA 3.0, as stated in its `<rights>` element; keep the file
+  unchanged so that notice travels with it.
 
 They are source assets, not downloaded input data or generated results, so they
 remain tracked in Git. Python code can locate them without depending on the current

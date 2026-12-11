@@ -5,7 +5,7 @@ Current journal draft for *Energy 360*: [Markdown manuscript](manuscripts/2026-1
 Citations are numbered (Elsevier Vancouver) and rendered from the .bib into the Markdown. After adding or changing a `[@key]` citation, re-run:
 
 ```bash
-uv run python studies/2026-WB6/scripts/render_citations.py \
+uv run python -m RESource.citations \
   studies/2026-BGD/manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2.md \
   studies/2026-BGD/manuscripts/2026-12-05_v2/BD_RESource_E360_2026-12-05_v2_References.bib
 ```

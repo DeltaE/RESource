@@ -120,8 +120,17 @@ OnTheGoTools
 # Study documents are built locally (pandoc/LibreOffice) and not tracked
 studies/**/*.docx
 studies/**/*.pdf
+notebooks/studies_*/**/*.docx
+notebooks/studies_*/**/*.pdf
 
-# WB6 note deliverable CSVs are tracked so the note can link them
-!studies/2026-WB6/manuscripts/2026-12-10_v2_internal/clusters/**/*.csv
-!studies/2026-WB6/manuscripts/2026-12-10_v2_internal/clusters/*.csv
-!studies/2026-WB6/manuscripts/2026-12-10_v2_internal/stats/*.csv
+# Study notebooks keep their generated outputs next to them (results/ holds workflow
+# outputs only); see RESource.study.create_study_output
+notebooks/*/outputs/
+
+# Study note deliverable CSVs are tracked so the note can link them
+!notebooks/studies_*/manuscripts/*/clusters/*.csv
+!notebooks/studies_*/manuscripts/*/clusters/**/*.csv
+!notebooks/studies_*/manuscripts/*/stats/*.csv
+
+# Generated WB6 plot outputs (not tracked)
+notebooks/studies_WB6/WesternBalkanRegions/

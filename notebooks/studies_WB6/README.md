@@ -41,14 +41,14 @@ Every path, run tag and commit is listed in the manuscript's `provenance/…_Inp
 ```bash
 uv sync --locked --all-extras
 uv run resource config/WB6/scenarios/baseline.yaml --year 2025          # six regional stores (~6 min)
-uv run python studies/2026-WB6/scripts/wb6_capacity_note.py --year 2025 --write-store
-uv run python studies/2026-WB6/scripts/wb6_profile_plot.py --year 2025
-uv run python studies/2026-WB6/scripts/wb6_dash_check.py results/Studies/WB6_capacity_note/<run> studies/2026-WB6/manuscripts/<v>/stats/<Name>_Checks.csv
-uv run python studies/2026-WB6/scripts/wb6_site_check.py results/Studies/WB6_capacity_note/<run> studies/2026-WB6/manuscripts/<v>/stats/<Name>_Site_check.csv
+uv run python notebooks/studies_WB6/scripts/wb6_capacity_note.py --year 2025 --write-store
+uv run python notebooks/studies_WB6/scripts/wb6_profile_plot.py --year 2025
+uv run python notebooks/studies_WB6/scripts/wb6_dash_check.py notebooks/studies_WB6/outputs/capacity_note/<run> notebooks/studies_WB6/manuscripts/<v>/stats/<Name>_Checks.csv
+uv run python notebooks/studies_WB6/scripts/wb6_site_check.py notebooks/studies_WB6/outputs/capacity_note/<run> notebooks/studies_WB6/manuscripts/<v>/stats/<Name>_Site_check.csv
 # figures 1-4: run notebooks/studies_WB6/publication_plots.ipynb (WEATHER_YEAR = 2025, DATESTAMP = '20261210')
 # citations: numbered Vancouver links + reference list, rendered from the .bib (re-run after editing citations)
-uv run python studies/2026-WB6/scripts/render_citations.py studies/2026-WB6/manuscripts/2026-12-10_v2_internal/WB6_capacity_and_profiles_2025.md studies/2026-WB6/manuscripts/2026-12-10_v2_internal/WB6_capacity_and_profiles_2025_References.bib
-cd studies/2026-WB6/manuscripts/2026-12-10_v2_internal
+uv run python -m RESource.citations notebooks/studies_WB6/manuscripts/<v>/WB6_capacity_and_profiles_2025.md notebooks/studies_WB6/manuscripts/<v>/WB6_capacity_and_profiles_2025_References.bib
+cd notebooks/studies_WB6/manuscripts/<v>
 pandoc WB6_capacity_and_profiles_2025.md --lua-filter ../../scripts/html_anchors.lua -o WB6_capacity_and_profiles_2025.docx
 S=provenance/WB6_capacity_and_profiles_2025_Deliverables.sha256; sha256sum $(awk '{print $2}' $S) > /tmp/sha && mv /tmp/sha $S
 ```
