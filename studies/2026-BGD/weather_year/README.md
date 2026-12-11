@@ -40,7 +40,7 @@ Full tables: `ranking_*.csv`, `monthly_box_means.csv`. Figure: `annual_anomalies
 # Step 2: hourly metrics for the shortlist (added 2026-12-05)
 
 ## Data and method
-- Input: the existing ERA5 hourly cutouts `data/downloaded_data/cutout/Bangladesh/BD-0[1-8]_{2000,2001,2011,2015,2020,2023,2024}.nc` (0.25°). They were fetched in the main session; see `results/logs/bgd_cutout_shortlist_20261205.log` and `studies/2026-BGD/manifests/era5_cutouts/`.
+- Input: the existing ERA5 hourly cutouts `data/downloaded_data/cutout/Bangladesh/BD-0[1-8]_{2000,2001,2011,2015,2020,2023,2024}.nc` (0.25°). They were fetched in the main session; see `logs/bgd_cutout_shortlist_20261205.log` and `studies/2026-BGD/manifests/era5_cutouts/`.
 - Each year has 8760 or 8784 hours; 2000, 2020 and 2024 are leap years. Time is shifted from UTC to BST (UTC+6).
 - Script: `studies/2026-BGD/scripts/era5_hourly_weather_years.py`.
 - Conversion with atlite 0.7.0, using the settings in `timeseries.py` and `config/BGD/base.yaml`:

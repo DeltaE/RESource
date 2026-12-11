@@ -121,9 +121,9 @@ def hw_snapshot() -> dict:
 
 # ── Runtime log ───────────────────────────────────────────────────────────────
 
-RUN_LOG_DIR = Path("results/logs/runs")
-LATEST_DETAIL_LOG = Path("results/logs/resource.log")
-LATEST_RUNTIME_LOG = Path("results/logs/runtime_log.txt")
+RUN_LOG_DIR = Path("logs/runs")
+LATEST_DETAIL_LOG = Path("logs/resource.log")
+LATEST_RUNTIME_LOG = Path("logs/runtime_log.txt")
 W = 80  # line width
 
 

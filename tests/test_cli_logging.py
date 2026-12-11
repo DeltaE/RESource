@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
+from RESource import cli
 from RESource import utility as utils
 from RESource.cli import build_parser, write_runtime_log
 
@@ -57,8 +58,9 @@ def test_status_is_logged_with_source_location(tmp_path: Path) -> None:
         utils._STATUS_SINK = None
 
 
-def test_runtime_log_keeps_full_error_message(tmp_path: Path) -> None:
+def test_runtime_log_keeps_full_error_message(tmp_path: Path, monkeypatch) -> None:
     """Runtime logs should preserve the complete error text for failed jobs."""
+    monkeypatch.setattr(cli, "LATEST_RUNTIME_LOG", tmp_path / "latest_runtime")
     log_file = tmp_path / "runtime.log"
     long_error = (
         "This is a deliberately long error message that should stay intact in the runtime log"

@@ -43,7 +43,7 @@ uv run resource --help
 ```
 
 The pipeline processes wind and solar for each selected region. A failed
-region/resource pair is recorded in `results/logs/runtime_log.txt`; remaining
+region/resource pair is recorded in `logs/runtime_log.txt` (outside `results/`); remaining
 pairs continue to run. A final status of `PARTIAL` means at least one pair failed.
 By default, scored cells and cell-level capacity-factor time series are stored in
 the HDF5 output for Dash; no pipeline clusters or cluster CSVs are generated.
