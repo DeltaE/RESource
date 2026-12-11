@@ -188,6 +188,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _one_text_block(frame: pd.DataFrame) -> pd.DataFrame:
+    """*frame* with all its text columns in one object block, columns in the same order.
+
+    pandas' fixed HDF5 format writes each block of text as its own array with a 1 MiB
+    minimum, and every string-dtype column is a block of its own: eight text columns
+    took 8 MiB for a few plants. One object block takes one array.
+    """
+    text = [c for c in frame.columns if not pd.api.types.is_numeric_dtype(frame[c])]
+    merged = pd.DataFrame(
+        frame[text].to_numpy(dtype=object), index=frame.index, columns=text, dtype=object
+    )
+    return pd.concat([merged, frame.drop(columns=text)], axis=1)[list(frame.columns)]
+
+
 def write_plants(
     store: str | Path, plants: gpd.GeoDataFrame, *, source: str | Path | None = None
 ) -> None:
@@ -207,6 +221,7 @@ def write_plants(
     # tables; done here so that an empty selection is written the same way.
     frame = pd.DataFrame(plants.drop(columns=plants.geometry.name))
     frame["geometry"] = plants.geometry.to_wkt().astype(object)
+    frame = _one_text_block(frame)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", pd.errors.PerformanceWarning)  # text columns
         DataHandler(store).to_store(frame, STORE_KEY, force_update=True)

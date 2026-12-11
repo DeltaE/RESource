@@ -177,3 +177,13 @@ def test_dash_summary_reads_plants_when_present(plants_csv, tmp_path):
     )
     assert both["plants"]["n"] == 3 and both["plants"]["techs"] == {"wind": 2, "solar": 1}
     assert [p["region"] for p in both["plants"]["points"]] == ["A", "A", "B"]
+
+
+def test_text_columns_are_written_as_one_block(plants_csv, tmp_path):
+    """pandas gives every text block at least 1 MiB on disk: keep them in one."""
+    store = _store(tmp_path, "A", 0)
+    ep.write_plants(store, ep.read_plants(plants_csv))
+    with h5py.File(store, "r") as h5:
+        group = h5[ep.STORE_KEY]
+        text = [k for k in group if k.endswith("_values") and group[k].dtype == object]
+    assert len(text) == 1
