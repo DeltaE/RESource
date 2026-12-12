@@ -363,6 +363,9 @@ body.strata-open{overflow:hidden}
 .stk-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--c);flex:none}
 .stk-plate.on .stk-dot{background:var(--c)}
 .stk-plate.cfg .stk-name{font-style:italic}
+.stk-plate.cellish{box-shadow:inset 3px 0 0 var(--c);background:color-mix(in srgb,var(--c) 7%,transparent)}
+.stk-cells{margin-left:auto;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px .4rem;border-radius:999px;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.stk-plate.cellish .stk-cells+.stk-dot{margin-left:6px}
 .stk-plate.cfg .stk-dot{border-style:dashed;border-radius:2px}
 .stk-info{display:flex;flex-direction:column;gap:3px;margin:2px 4px 6px 62px;padding:7px 9px;border-left:2px dashed #CC79A7;background:color-mix(in srgb,#CC79A7 8%,transparent);border-radius:0 6px 6px 0;font-size:0.7188rem;line-height:1.35;color:var(--ink-2)}
 .stk-info .muted{color:var(--ink-3)}.stk-info code{font-size:0.6562rem;word-break:break-all}
@@ -387,20 +390,19 @@ body.strata-open{overflow:hidden}
 .fc.sized:has(>.stackcard.minimized){height:auto!important}
 .stackcard .stk-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.stk-tile svg{transition:none}}
-.ai-wrap{position:relative;display:flex;justify-content:flex-end;margin:8px 16px 0;z-index:1500}
-.ai-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:5px 12px 5px 6px;font:inherit;font-size:0.7812rem;cursor:pointer}
-.ai-btn .ai-i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:600 0.6875rem/1 var(--f-mono);background:var(--line);color:var(--ink)}
+.ai-wrap{position:relative;display:flex;align-items:center;margin:0;z-index:1500}
+.ai-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface));color:var(--ink-2);border-radius:999px;padding:3px;font:inherit;font-size:0.75rem;cursor:pointer;box-shadow:0 1px 6px color-mix(in srgb,var(--accent) 18%,transparent)}
+.ai-btn .ai-i{width:1.35rem;height:1.35rem;border-radius:50%;display:grid;place-items:center;font:italic 700 0.8rem/1 Georgia,serif;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#7a5cc7));color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent)}
 .ai-btn .ai-sub{color:var(--ink-3);margin-left:8px}
 /* compact by default: just the lit "i"; the label slides out on hover, keyboard focus or while the table is open */
-.ai-btn{padding:5px 6px;gap:0;transition:padding .2s}
+.ai-btn{gap:0;transition:padding .2s,box-shadow .2s}
 .ai-btn .ai-lab{display:inline-block;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .28s ease,opacity .2s,margin .2s}
-.ai-btn:hover,.ai-btn:focus-visible,.ai-btn[aria-expanded="true"]{padding:5px 12px 5px 6px}
+.ai-btn:hover,.ai-btn:focus-visible,.ai-btn[aria-expanded="true"]{padding:3px 12px 3px 3px;box-shadow:0 2px 12px color-mix(in srgb,var(--accent) 30%,transparent)}
 .ai-btn:hover .ai-lab,.ai-btn:focus-visible .ai-lab,.ai-btn[aria-expanded="true"] .ai-lab{max-width:420px;opacity:1;margin-left:8px}
 @media (prefers-reduced-motion:reduce){.ai-btn,.ai-btn .ai-lab{transition:none}}
-.ai-btn.hot{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
-.ai-btn.hot .ai-i{background:var(--accent);color:#fff}
 .ai-btn.warn{border-color:var(--warn)}.ai-btn.warn .ai-i{background:var(--warn);color:#fff}
-.ai-pop{position:absolute;right:0;top:calc(100% + 8px);width:min(860px,calc(100vw - 32px));padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.ai-pop{position:absolute;right:0;top:calc(100% + 10px);width:min(760px,calc(100vw - 32px));padding:12px 14px;border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:14px;background:var(--surface);box-shadow:0 18px 48px rgba(0,0,0,.3);animation:ai-in .18s ease-out}
+@keyframes ai-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 .ai-pop[hidden]{display:none}
 .ai-scroll{max-height:55vh;overflow:auto;margin:6px 0 8px}
 .ai-tbl{width:100%;border-collapse:collapse;font-size:0.7812rem}
@@ -707,11 +709,11 @@ body[data-tab="story"] footer{display:none}
   <div class="hdr-right">
     <select id="storeSel" title="Active store"></select>
     <span class="engine" title="In-browser Python engine"><span class="dot" id="engDot" style="background:#6b7686"></span><span id="engText">Python idle</span></span>
+    <div id="haircut-notice" style="display:none"></div>
     <button class="btn xs" id="reportBtn" title="A4 report for the active study: the matching Studies/reports/*.md when there is one, otherwise the figure report">Report</button>
     <button class="iconbtn" id="themeBtn"></button>
   </div>
 </div></header>
-<div id="haircut-notice" style="display:none"></div>
 <div id="strata" role="dialog" aria-modal="true" aria-label="Strata view" hidden><div class="strata-bar"><b>Strata view</b><span class="small muted">every layer of the store, pulled apart on one grid</span><button type="button" class="strata-x" id="strata-x" title="Close (Esc)" aria-label="Close strata view"><span>✕</span>Close<kbd>Esc</kbd></button></div><section class="view on" id="v-layers"></section></div>
 <main>
   <section class="view" id="v-home"></section><section class="view" id="v-studies"></section><section class="view" id="v-story"></section><section class="view" id="v-land"></section>
@@ -1382,8 +1384,8 @@ RD.updateHaircutNotice = function () {
   notice.className = 'ai-wrap';
   notice.innerHTML = `<button type="button" class="ai-btn${any ? ' hot' : ''}${warn ? ' warn' : ''}" title="Additional info: capacity adjustments" aria-label="Additional info: capacity adjustments" aria-expanded="${open}" aria-controls="ai-pop"><span class="ai-i">i</span><span class="ai-lab">Additional info<span class="ai-sub">capacity adjustments${rows.length > 1 ? ` · ${rows.length} regions` : ''}</span></span></button>
     <div class="ai-pop" id="ai-pop" ${open ? '' : 'hidden'}><div class="cc-head"><h3>Capacity adjustments</h3><button type="button" class="iconx" aria-label="Close">✕</button></div>
-    <div class="ai-scroll"><table class="tbl ai-tbl"><thead><tr><th>Region</th><th class="num">Solar reduction</th><th class="num">Wind reduction</th><th class="num">Land-use share<br><small>solar / wind</small></th><th class="num">LCOE limit<br><small>${esc(RD.LCOE_UNIT || 'USD/MWh')}, solar / wind</small></th><th>Clusters</th><th>Cells</th></tr></thead>
-    <tbody>${rows.map((r) => `<tr${r.warn ? ' class="warn"' : ''}><td>${esc(r.region)}</td>${r.warn ? `<td colspan="6">${esc(r.warn)}</td>` : `<td class="num">${r.solar}</td><td class="num">${r.wind}</td><td class="num">${r.share}</td><td class="num">${r.lcoe}</td><td><span class="chip">${r.clusters}</span></td><td><span class="chip">${r.cells}</span></td>`}</tr>`).join('')}</tbody></table></div>
+    <div class="ai-scroll"><table class="tbl ai-tbl"><thead><tr><th>Region</th><th class="num">Solar reduction</th><th class="num">Wind reduction</th><th class="num">Land-use share<br><small>solar / wind</small></th><th>Clusters</th><th>Cells</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr${r.warn ? ' class="warn"' : ''}><td>${esc(r.region)}</td>${r.warn ? `<td colspan="5">${esc(r.warn)}</td>` : `<td class="num">${r.solar}</td><td class="num">${r.wind}</td><td class="num">${r.share}</td><td><span class="chip">${r.clusters}</span></td><td><span class="chip">${r.cells}</span></td>`}</tr>`).join('')}</tbody></table></div>
     <div class="small muted">Reduction = 1 − haircut factor. Land-use share applies only in cells where both technologies can be built. Values are read from each store's <code>_meta</code> (<code>capacity_haircut_applied</code> or <code>clusters_method</code>); “—” means none recorded.${tab === 'data' ? ' Table previews and exports show the original stored columns; adjusted values are under <code>capacity_haircuts</code>.' : ''}</div></div>`;
   const set = (v) => { RD.state.infoOpen = v; RD.updateHaircutNotice(); };
   $('.ai-btn', notice).onclick = () => set(!open);
@@ -2933,7 +2935,7 @@ RD.ch = (function () {
     hint() {
       const box = $('#mp-cell'); if (!box) return;
       box.className = 'ovl-card hint'; this.cellId = null;
-      box.innerHTML = '<span class="dot"></span>Select a cell for more info';
+      box.innerHTML = '<span class="dot"></span>Select a layer with cells and click any cell for more info';
     },
     async cell(i) {
       const s = RD.sum(), a = RD.active(), st = a.combined ? a.sources[s.cells.src[i]] : a, t = RD.state.tech, id = s.cells.ids[i], box = $('#mp-cell');
@@ -3139,8 +3141,8 @@ RD.stack = function (host, o) {
   const d = RD.stackOutline(), min = RD.state.stackMin !== false;
   host.classList.add('stackcard'); host.classList.toggle('minimized', min); host.parentElement?.classList.toggle('minimized', min);
   host.innerHTML = `<div class="cc-head"><h3>Layers ${tip('Drag the grip to move this card, drag its corner to resize, double-click the grip to put it back; − minimizes it.')}</h3><button type="button" class="iconx min-btn${min ? ' is-min' : ''}" data-min aria-expanded="${!min}" title="${min ? 'Expand' : 'Minimize'}" aria-label="${min ? 'Expand' : 'Minimize'} layer stack">${min ? '+' : '−'}</button></div>
-    <div class="stk-body" ${min ? 'hidden' : ''}><div class="stk-plates">${o.plates.map((p, i) => `<button type="button" class="stk-plate${p.on ? ' on' : ''}${p.cfg ? ' cfg' : ''}" data-i="${i}" style="--c:${p.color}" ${p.cfg ? `aria-expanded="${o.info === i}"` : `aria-pressed="${!!p.on}"`} title="${esc(p.note || (p.cfg ? 'Screening layer from the config: click for its settings' : 'Show or hide on the map'))}">
-      <span class="stk-tile"><svg viewBox="0 0 58 44"><path d="${d}" fill="${p.color}" fill-opacity=".22" stroke="${p.color}" stroke-width="1.4" ${p.cfg ? 'stroke-dasharray="3 3"' : ''}/></svg></span><span class="stk-name">${esc(p.name)}</span><span class="stk-dot"></span></button>${p.cfg && o.info === i ? `<div class="stk-info"><b>${esc(p.name)}</b><span>${esc(p.detail || 'set in the config')}</span><span class="muted">Applied before the store was written; the store keeps only its combined effect (land availability), not its shapes, so it cannot be drawn.${p.path ? ` <code>${esc(p.path)}</code>` : ''}</span></div>` : ''}`).join('')}</div>
+    <div class="stk-body" ${min ? 'hidden' : ''}><div class="stk-plates">${o.plates.map((p, i) => `<button type="button" class="stk-plate${p.on ? ' on' : ''}${p.cfg ? ' cfg' : ''}${p.cell || p.id === 'cells' ? ' cellish' : ''}" data-i="${i}" style="--c:${p.color}" ${p.cfg ? `aria-expanded="${o.info === i}"` : `aria-pressed="${!!p.on}"`} title="${esc(p.note || (p.cfg ? 'Screening layer from the config: click for its settings' : 'Show or hide on the map'))}">
+      <span class="stk-tile"><svg viewBox="0 0 58 44"><path d="${d}" fill="${p.color}" fill-opacity=".22" stroke="${p.color}" stroke-width="1.4" ${p.cfg ? 'stroke-dasharray="3 3"' : ''}/></svg></span><span class="stk-name">${esc(p.name)}</span>${p.cell || p.id === 'cells' ? '<span class="stk-cells" title="Cell layer: click any cell on the map for its record and profile">cells</span>' : ''}<span class="stk-dot"></span></button>${p.cfg && o.info === i ? `<div class="stk-info"><b>${esc(p.name)}</b><span>${esc(p.detail || 'set in the config')}</span><span class="muted">Applied before the store was written; the store keeps only its combined effect (land availability), not its shapes, so it cannot be drawn.${p.path ? ` <code>${esc(p.path)}</code>` : ''}</span></div>` : ''}`).join('')}</div>
     <button type="button" class="btn xs stk-strata" data-strata title="Open every layer as an exploded 3D stack">⧉ Strata view</button></div>`;
   host.querySelector('[data-min]').onclick = () => { RD.state.stackMin = !min; RD.stack(host, o); };
   host.querySelector('[data-strata]').onclick = () => RD.strata.open();
