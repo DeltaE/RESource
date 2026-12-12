@@ -3,9 +3,32 @@
 Release notes for RESource, newest first. Each entry is meant to be used as the notes
 of the GitHub release with the same tag.
 
-## Unreleased
+## dash_v1.1.0 (2026-12-11)
 
 ### Dash
+- **Floating layer stack on Map and Cluster.** A stack of tilted plates in the top-right corner replaces the layer checkboxes. Click a plate to show or hide that layer: stored clusters, existing plants, substations, grid lines, boundary, and on the Map one cell colour layer at a time (screening LCOE, capacity factor or GWA wind speed, land availability, or the column chosen under *Colour by*). The stack can be minimized.
+- **Report button.** *A4 report* is now *Report*. When the loaded Studies folder has a markdown report under `Studies/reports/` whose file name names the active store's region (or, for a combined view, its country; scenario and year break ties), the button renders it as A4 pages, one page per top-level heading, with its images taken from the Studies folder, ready to print or save as PDF. A button in the report bar switches to the figure report. Without a matching file the button shows the figure report as before. The renderer is built in and escapes all text; only web links, page anchors and Studies images are kept.
+- **Strata view.** The former *Layers* tab is now the *Strata view* button in the stack: a full-screen exploded 3D stack of the store's layers (Esc to close). The tab itself is removed; saved sessions that open on it land on the Map.
+- **Additional info.** The capacity-haircut text under the header is replaced by a highlighted *Additional info* button that opens a table with one row per region: solar and wind reduction, land-use share, LCOE limit, and whether clusters and cells are adjusted. The WB6 study method (`_meta.clusters_method`) is now recognized: its clusters are reported as after the haircut and its cells as the technical potential.
+- **Tabs retired:** *Compare* and *Studies* are removed (saved sessions on them open on Stores). `Studies/reports/*.md` and `Studies/notes/` are still read when a folder is opened.
+- **Info marks are never clipped.** Every ⓘ tip now shows in one window-level layer, below its mark or above when there is no room, instead of inside its scrolling card.
+- **Default card layout.** On Map the layer stack sits in the left column under the controls and the legend keeps the right column; on Cluster the right column starts under the map's i/SVG/PNG bar. Cards no longer scroll sideways. Users can still drag, resize and minimize every card.
+- The Map and Cluster layer stacks list only layers the store can draw; config-only screening layers (GAEZ, buffers) appear only in the Strata view.
+- **Cards open minimized.** The Layers stack and the Map and Cluster legends start collapsed behind a round, glowing +/− button that pulses while the card is minimized (the Map legend gains this button). Drag grips and resize corners are drawn in the accent colour, and a card shows a dashed outline on hover.
+- **Immersive view** (Map and Cluster): a glowing button puts the page in browser full screen (like F11); the top bar slides away and returns while the pointer is at the top edge; Esc, the button or leaving the tab ends it. Cards keep their size and are refitted to the larger stage.
+- **Basemap toggle.** The *Basemap* plate in the Layers stack turns the online tiles off or on (on by default, remembered between visits); tiles load only once panning stops, so dragging stays smooth.
+- **Substations start hidden** on Map and Cluster; their plate shows them. Publication legends follow what is shown.
+- **Screen-aware sizing.** UI fonts are in rem and the root size follows the window (13 px at 1280 x 720, 16 px at 1500 x 950, 21 px at 2560 x 1440); card columns and offsets scale with it. Report pages keep fixed A4 sizes. Moved cards are pulled back inside the stage after a window resize.
+- **No sub-national boundaries on the maps.** Map, Cluster and the map export draw only the outer outline of a store (or the region outlines in a combined view), not its municipalities, and cells are stroked in their own colour, so no boundary line can be mistaken for a grid line. Region labels use the full names from the config (`region_mapping.<code>.name`, e.g. "Bosnia and Herzegovina"), drawn above plant and substation icons. The *Additional info* button is a small "i" that expands on hover.
+- The loader now starts below the top bar, so the header stays visible and usable while data loads.
+- The store dropdown in the top bar is hidden; the region dock and the Stores tab switch stores. The plants legend no longer lists source file paths.
+- The Strata view's close button is a large glowing "Close (Esc)" button.
+- **Loading screen:** a soft white halo pulses behind the loading animation.
+- Strata view fix: it opened blank because the tab switch hid its view.
+- Layers in light mode: the stage follows the page background, the ERA5 grid plate is drawn in slate, and the view redraws on a theme switch.
+- Cost bands (this release removes the equal-capacity fallback in `cluster_explorer.cluster_cells` as well): no edges gives one band per group.
+
+### Dash, also in 1.1.0
 - Capacity-by-LCOE histogram: fine bins up to the 98th capacity percentile, with one overflow bar (e.g. "≥ 670") for the costliest 2 % of capacity, stated in a note; the histogram and the supply curve are now full width, histogram first.
 - Cost bands in the dash are now set by LCOE edges only; the equal-capacity mode is removed. Suggested edges are round values across the middle 90 % of capacity; the user sets up to 19 edges (20 bands) by typing or by clicking the histogram. Bands under the flag size (default 100 MW) are kept and drawn in orange. An empty edge list gives one band. `RESource.cost_bands.capacity_bands` itself is unchanged and still used by the WB6 study.
 

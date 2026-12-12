@@ -140,8 +140,8 @@ def test_combined_summaries_cluster_and_profile_both_regions(tmp_path, scope, ex
     assert profiles["profile"]["fleet"]["mean"] == pytest.approx(0.65)
 
 
-def test_cost_bands_mode_matches_capacity_bands():
-    """Dash "Cost bands" uses RESource.cost_bands: 300/50/300 MW at 10/20/30 give bands [1, 1, 2]."""
+def test_cost_bands_without_edges_give_one_band():
+    """No LCOE edges means one band holding every eligible cell; no equal-capacity split."""
     cells = pd.DataFrame(
         {
             "lon": [0.0, 1.0, 2.0],
@@ -152,26 +152,26 @@ def test_cost_bands_mode_matches_capacity_bands():
         index=["a", "b", "c"],
     )
     res = cluster_explorer.cluster_cells(cells, by="bands", k=5, min_mw=100)
-    assert res["cells"]["rank"].tolist() == [1, 1, 2]
-    assert res["clusters"]["capacity_MW"].tolist() == [350.0, 300.0]
-    assert res["info"]["min_mw"] == 100.0
+    assert res["cells"]["rank"].tolist() == [1, 1, 1]
+    assert res["clusters"]["capacity_MW"].tolist() == [650.0]
+    assert res["info"]["band_rule"] == "LCOE edges"
 
 
-def test_cost_bands_mode_leaves_small_groups_unbanded():
-    """A region below the minimum gets no band and is counted, not dropped."""
+def test_cost_bands_keep_small_bands_and_flag_them():
+    """A band below the minimum is kept and flagged below_min, never merged or dropped."""
     cells = pd.DataFrame(
         {
-            "lon": [0.0, 1.0, 5.0],
+            "lon": [0.0, 1.0, 2.0],
             "lat": [0.0, 0.0, 0.0],
-            "lcoe": [10.0, 20.0, 15.0],
-            "capacity": [150.0, 150.0, 40.0],
-            "region": ["A", "A", "B"],
+            "lcoe": [10.0, 20.0, 30.0],
+            "capacity": [40.0, 150.0, 150.0],
         },
         index=["a", "b", "c"],
     )
-    res = cluster_explorer.cluster_cells(cells, by="bands", k=5, min_mw=100, scope="region")
-    assert res["cells"]["cluster"].tolist() == ["A_1", "A_2", ""]
-    assert res["info"]["n_excluded_below_min"] == 1
+    res = cluster_explorer.cluster_cells(cells, by="bands", edges=[12], min_mw=100)
+    assert res["cells"]["rank"].tolist() == [1, 2, 2]
+    assert res["info"]["n_excluded_below_min"] == 0
+    assert [b["below_min"] for b in res["info"]["band_table"]] == [True, False]
 
 
 def test_exports_record_settings_filters_and_store_runs(tmp_path):

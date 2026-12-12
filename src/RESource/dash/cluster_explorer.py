@@ -19,10 +19,9 @@ Scope and limits
 ----------------
 * This is an exploratory regrouping. It does not replace the clusters that the
   RESource pipeline writes to ``clusters/<tech>`` (``RESource/cluster.py``).
-* ``by="bands"`` is not k-means: it cuts the supply curve into cost bands of
-  near-equal capacity, each at least ``min_mw`` and at most ``k`` bands per group,
-  with whole ERA5 cells (same lon/lat) kept together
-  (``RESource.cost_bands.capacity_bands``, the rule of the WB6 technical note).
+* ``by="bands"`` is not k-means: it cuts the supply curve at user-set LCOE edges.
+  Each whole ERA5 cell (same lon/lat) goes to the band its capacity-weighted LCOE
+  falls in. Bands under ``min_mw`` are kept and flagged, not merged.
 * The other modes use k-means (Lloyd's algorithm, k-means++ start, fixed seed), written
   out in numpy so each step can be read and changed. No scikit-learn.
 * Distances are planar. Longitude is scaled by cos(mean latitude). Good for a
@@ -47,11 +46,9 @@ import numpy as np
 import pandas as pd
 
 try:  # inside the dash every module sits in one flat folder
-    from cost_bands import capacity_bands
     from store_reader import _blocks, open_store, read_fixed_frame, time_index
     from store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 except ImportError:  # native use as part of the RESource package
-    from ..cost_bands import capacity_bands
     from .store_reader import _blocks, open_store, read_fixed_frame, time_index
     from .store_summary import _capacity_adjustments, _run_meta, profiles_from_frame
 
@@ -154,16 +151,12 @@ def cluster_cells(
     ``scope="region"`` clusters inside each region separately, ``k`` per region
     (fewer where a region has fewer eligible cells).
 
-    ``by="bands"`` makes cost bands instead of k-means clusters: at most ``k`` bands
-    per group, each holding at least ``min_mw`` MW, with cells sharing lon/lat kept
-    whole (``RESource.cost_bands.capacity_bands``). A group with less than ``min_mw``
-    in total gets no band; its cells are counted in ``n_excluded_below_min``.
-
-    ``by="bands"`` with ``edges`` (LCOE values, e.g. ``[85, 95]``) uses the user's
-    edges instead: each ERA5 cell (capacity-weighted LCOE of its pieces) goes to the
-    interval [edge_i, edge_i+1) it falls in; ``k`` and the merging are not used, empty
-    bands are dropped, and bands under ``min_mw`` are kept but listed in
-    ``info["band_table"]`` with ``below_min`` set, so the user sees them.
+    ``by="bands"`` makes cost bands from ``edges`` (LCOE values, e.g. ``[85, 95]``)
+    instead of k-means clusters: each ERA5 cell (capacity-weighted LCOE of its pieces)
+    goes to the interval [edge_i, edge_i+1) it falls in. No edges (``None`` or ``[]``)
+    gives one band per group. ``k`` is not used, empty bands are dropped, and bands
+    under ``min_mw`` are kept but listed in ``info["band_table"]`` with ``below_min``
+    set, so the user sees them. There is no equal-capacity band rule.
 
     Clusters are numbered by capacity-weighted LCOE, cheapest first.
     """
@@ -199,8 +192,8 @@ def cluster_cells(
     w_used = None
     groups = [("", use)] if scope == "store" else list(use.groupby("region", sort=True))
     for name, part in groups:
-        if by == "bands" and edges is not None:
-            e = np.sort(np.asarray([float(x) for x in edges], dtype=float))
+        if by == "bands":
+            e = np.sort(np.asarray([float(x) for x in (edges or [])], dtype=float))
             u = pd.factorize(
                 pd.Series(list(zip(part["lon"], part["lat"], strict=True)), index=part.index)
             )[0]
@@ -210,17 +203,6 @@ def cluster_cells(
             )
             band_u = np.searchsorted(e, lc_u, side="right") + 1
             raw.loc[part.index] = [f"{name}|{int(band_u[j]):03d}" for j in u]
-            continue
-        if by == "bands":
-            units = pd.Series(list(zip(part["lon"], part["lat"], strict=True)), index=part.index)
-            band = capacity_bands(
-                part["lcoe"],
-                part["capacity"],
-                min_capacity=float(min_mw),
-                max_bands=int(k),
-                units=units,
-            )
-            raw.loc[part.index] = [None if pd.isna(b) else f"{name}|{int(b):03d}" for b in band]
             continue
         X, w_used = features(part["lon"], part["lat"], part["lcoe"], by, cost_weight)
         labels = kmeans(X, k, seed=seed)
@@ -305,7 +287,7 @@ def cluster_cells(
     if by == "bands":
         # one row per band number (summed over regions when grouped by region): what each band holds
         bn = raw.str.split("|").str[1].astype(int)
-        e = sorted(float(x) for x in edges) if edges is not None else None
+        e = sorted(float(x) for x in (edges or []))
         tab = []
         for b_, part in use.groupby(bn.to_numpy()):
             # LCOE range over whole ERA5 cells (capacity-weighted over their pieces), the values the bands sort on
@@ -327,14 +309,13 @@ def cluster_cells(
                 "lcoe_max": float(cell_lc.max()),
                 "lcoe": _wmean(part["lcoe"].to_numpy(), part["capacity"].to_numpy()),
             }
-            if e is not None:
-                rec["from"] = e[b_ - 2] if b_ >= 2 else None
-                rec["to"] = e[b_ - 1] if b_ - 1 < len(e) else None
+            rec["from"] = e[b_ - 2] if b_ >= 2 else None
+            rec["to"] = e[b_ - 1] if b_ - 1 < len(e) else None
             rec["below_min"] = bool(rec["capacity_MW"] < float(min_mw))
             tab.append(rec)
         info["band_table"] = tab
         info["edges"] = e
-        info["band_rule"] = "user edges" if e is not None else "equal capacity"
+        info["band_rule"] = "LCOE edges"
     cols = [
         "cluster",
         "rank",
@@ -844,10 +825,10 @@ METHOD_NOTE = {
     "source_table": "timeseries/<tech> (one column per cell) in each store.",
 }
 METHOD_NOTE_BANDS = (
-    "cost bands (RESource.cost_bands.capacity_bands): cells sorted by LCOE, the supply curve cut "
-    "into at most k bands of near-equal capacity per group, each at least min_mw MW; pieces of "
-    "one ERA5 cell (same lon/lat) stay whole; a band under the minimum joins the neighbour closer "
-    "in cost. Exploratory; the pipeline's own clusters/<tech> tables are not changed."
+    "cost bands from user-set LCOE edges: each ERA5 cell (capacity-weighted LCOE of its pieces, "
+    "same lon/lat kept whole) goes to the interval [edge_i, edge_i+1) it falls in; bands under "
+    "min_mw MW are kept and flagged, not merged. Exploratory; the pipeline's own clusters/<tech> "
+    "tables are not changed."
 )
 
 
@@ -905,7 +886,7 @@ def export_metadata(path, tech, info, context=None):
         else "no LCOE limit",
         "min_band_MW": info.get("min_mw") if bands else None,
         "min_band_rule": (
-            "a group (whole area or region) with less than min_band_MW in total gets no band"
+            "bands with less than min_band_MW are kept and flagged below_min in band_table"
             if bands
             else None
         ),
