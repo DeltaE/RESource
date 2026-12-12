@@ -310,6 +310,15 @@ details.more.note{font-size:0.7812rem}
 body[data-tab="layers"] main{max-width:none;padding:12px 16px 40px}
 #v-layers .lystage{border:0}
 #v-layers .lystage canvas{height:100%}
+/* 1.1.0: zoomable SVG map (Cluster) */
+.zoomable{position:relative;overflow:hidden}
+.zoomable>svg{cursor:grab;touch-action:none;user-select:none}
+.zoomable>svg.panning{cursor:grabbing}
+.zoomable>svg path,.zoomable>svg line,.zoomable>svg polyline{vector-effect:non-scaling-stroke}
+.zm-ctl{position:absolute;left:calc(50% + 6.2rem);top:12px;z-index:900;display:flex;flex-direction:row;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 88%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.zm-ctl button{width:30px;height:30px;border:0;background:none;color:var(--ink);font:600 1rem/1 var(--f-ui);cursor:pointer}
+.zm-ctl button+button{border-left:1px solid var(--line)}
+.zm-ctl button:hover{background:color-mix(in srgb,var(--glow) 18%,transparent);color:var(--glow)}
 /* 1.1.0: immersive view */
 .imm-btn{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:900;display:inline-flex;align-items:center;gap:7px;padding:6px 14px 6px 10px;border-radius:999px;cursor:pointer;
   font:600 .8rem/1 var(--f-ui);color:#fff;border:1px solid color-mix(in srgb,#fff 35%,var(--glow));background:linear-gradient(90deg,var(--glow),var(--accent-2));
@@ -1154,6 +1163,36 @@ RD.outerRings = function (sum) {
   if (sum?.regions?.length) return [];
   const o = sum?.boundary?.outline;
   return o?.length ? o : (sum?.boundary?.rings || []).flat();
+};
+/* zoom and pan for an SVG map (Cluster): wheel zooms about the pointer, drag pans, double-click or the reset
+   button returns to the full extent. Strokes keep their width. The view is kept in st.zv across redraws. */
+RD.svgZoom = function (host, st) {
+  const svg = host?.querySelector('svg'); if (!svg || !svg.viewBox?.baseVal) return;
+  const b = svg.viewBox.baseVal, full = [b.x, b.y, b.width, b.height];
+  let v = st.zv && st.zv.full.join() === full.join() ? st.zv.v.slice() : full.slice();
+  const apply = () => { svg.setAttribute('viewBox', v.map((x) => +x.toFixed(2)).join(' ')); st.zv = { full, v: v.slice() }; };
+  const clampV = () => { const minW = full[2] / 25; if (v[2] > full[2]) v = full.slice(); if (v[2] < minW) { const k = minW / v[2]; v = [v[0] + v[2] * (1 - k) / 2, v[1] + v[3] * (1 - k) / 2, minW, v[3] * k]; } };
+  const toSvg = (cx, cy) => { const m = svg.getScreenCTM(); if (!m) return null; const q = svg.createSVGPoint(); q.x = cx; q.y = cy; return q.matrixTransform(m.inverse()); };
+  const zoomAt = (cx, cy, f) => { const q = toSvg(cx, cy); if (!q) return; v = [q.x - (q.x - v[0]) * f, q.y - (q.y - v[1]) * f, v[2] * f, v[3] * f]; clampV(); apply(); };
+  host.classList.add('zoomable'); apply();
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, e.deltaY > 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button) return; const m = svg.getScreenCTM(); if (!m) return;
+    const x0 = e.clientX, y0 = e.clientY, s0 = v.slice(); let moved = false;
+    svg.setPointerCapture(e.pointerId); svg.classList.add('panning');
+    const mv = (ev) => { const dx = (ev.clientX - x0) / m.a, dy = (ev.clientY - y0) / m.d; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) > 3) moved = true; v = [s0[0] - dx, s0[1] - dy, s0[2], s0[3]]; apply(); };
+    const up = () => { svg.removeEventListener('pointermove', mv); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); svg.classList.remove('panning'); if (moved) svg.addEventListener('click', (c) => c.stopPropagation(), { capture: true, once: true }); };
+    svg.addEventListener('pointermove', mv); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  });
+  svg.addEventListener('dblclick', () => { v = full.slice(); apply(); });
+  (host.closest('.stage') || host).querySelector(':scope>.zm-ctl')?.remove();
+  const ctl = el('<div class="zm-ctl"><button type="button" data-z="in" title="Zoom in" aria-label="Zoom in">+</button><button type="button" data-z="out" title="Zoom out" aria-label="Zoom out">−</button><button type="button" data-z="reset" title="Full extent (or double-click the map)" aria-label="Reset zoom">⤢</button></div>');
+  ctl.onclick = (e) => {
+    const z = e.target.closest('[data-z]')?.dataset.z; if (!z) return;
+    if (z === 'reset') { v = full.slice(); apply(); return; }
+    const R = svg.getBoundingClientRect(); zoomAt(R.left + R.width / 2, R.top + R.height / 2, z === 'in' ? 1 / 1.4 : 1.4);
+  };
+  (host.closest('.stage') || host).appendChild(ctl);
 };
 RD.regionSvg = function (sum, path, PX, PY) {
   let o = '';
@@ -3288,7 +3327,8 @@ RD.stack = function (host, o) {
           $('#cl-leg-toggle').onclick = () => { me.legendMin = !me.legendMin; legend(); };
           RD.grid.bind(leg, redraw);
         };
-        const redraw = () => { const svg = me.mapSvg(r); if (svg) $('.cc-body', mc).innerHTML = svg; legend(); stack(); };
+        const redraw = () => { const svg = me.mapSvg(r); if (svg) { $('.cc-body', mc).innerHTML = svg; RD.svgZoom($('.cc-body', mc), me); } legend(); stack(); };
+        RD.svgZoom($('.cc-body', mc), me);
         const stack = () => {
           const sh = me.show, P = [{ id: 'clusters', name: I.by === 'bands' ? 'Cost bands' : 'Your clusters', color: '#D55E00', on: sh.clusters }];
           if (RD.grid.hasPlants(s)) P.push({ id: 'plants', name: 'Existing plants', color: '#7a5cc7', on: sh.plants });
