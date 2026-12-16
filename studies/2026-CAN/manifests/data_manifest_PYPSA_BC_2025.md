@@ -1,6 +1,6 @@
 # Data manifest: inputs to PYPSA_BC_2025 (run of 2026-12-15)
 
-Run: `results/Canada/BC/PYPSA_BC_2025_2025_20261215/`. Provenance note: `../provenance/PYPSA_BC_2025_20261215.md`.
+Run: `results/Canada/BC/PYPSA_BC_2025_V4_2025_20261215/` (repointed 2026-12-15; V1, for which this manifest was first compiled, was deleted). Provenance note: `../provenance/PYPSA_BC_2025_V4_20261215.md`. Each run now also writes an automated file-level manifest (`data_manifest_<run>.md/.json`) with current SHA-256 values; this document keeps the licence review and open items, which the automated one does not do.
 Config: `config/CAN/base.yaml` via `config/CAN/scenarios/pypsa_bc_2025.yaml`. Compiled 2026-12-15 from the resolved
 run config, the run log, the local files and their timestamps.
 

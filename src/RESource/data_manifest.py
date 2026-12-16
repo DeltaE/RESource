@@ -182,7 +182,7 @@ def build_data_manifest(
     region_code: str,
     weather_year: int | str,
     repo_root: Path = Path("."),
-    hash_cache: Path | None = Path("data/.sha256_cache.json"),
+    hash_cache: Path | None = Path("data/downloaded_data/.sha256_cache.json"),  # git-ignored
 ) -> dict:
     """Return the manifest dict for a resolved run config."""
     repo = Path(repo_root).resolve()

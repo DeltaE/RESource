@@ -185,6 +185,7 @@ technology:
       NREL_ATB_type: Class7 # ATB UtilityPV Class 7 was selected as the closest proxy for BC's southern interior solar resource (annual GHI ≈ 4.8–5.2 kWh/m²/day); capacity factors are derived independently from ERA5 reanalysis and are not taken from ATB class-embedded assumptions
       atlite_panel: CSi
       tracking: dual
+      min_cluster_capacity_MW: 1 # clusters at or below this (MW) are dropped at export as cap remnants; set 2026-12-15 by the analyst after V4 showed 0 and 0.12 MW wind clusters (next smallest 10.9 MW)
       operational_life: 25 # ATB UtilityPV operational life was selected as the closest proxy for BC's solar resource, which is predominantly a mix of older and newer panel models; this is a conservative assumption that may underestimate the potential of newer, longer-lived panels, but it provides a reasonable baseline for comparison
       cell_static_CF_tolerance: 0.16
       cell_capacity_tolerance: 1
@@ -197,6 +198,7 @@ technology:
       CF_low: 0.2
       CF_high: 1
       NREL_ATB_technology: LandbasedWind
+      min_cluster_capacity_MW: 1 # clusters at or below this (MW) are dropped at export as cap remnants; set 2026-12-15 by the analyst after V4 showed 0 and 0.12 MW wind clusters (next smallest 10.9 MW)
       operational_life: 20 # ATB LandbasedWind operational life was selected as the closest proxy for BC's wind resource, which is predominantly onshore and has a mix of older and newer turbine models; this is a conservative assumption that may underestimate the potential of newer, longer-lived turbines, but it provides a reasonable baseline for comparison
       turbines:
         NREL_ATB_type: Wind Turbine Technology 3

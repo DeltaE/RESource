@@ -1,3 +1,5 @@
+import shlex
+import sys
 import warnings
 from collections import namedtuple
 from datetime import datetime
@@ -24,10 +26,12 @@ from RESource.hdf5_handler import DataHandler
 from RESource.land_analytics import land_analytics_version, run_land_analytics
 from RESource.model_costs import (
     add_model_cost_columns,
+    drop_small_clusters,
     transmission_costs_per_km,
     write_model_cost_metadata,
     write_results_pack_readme,
 )
+from RESource.pack_figures import write_pack_figures
 from RESource.power_nodes import GridNodeLocator
 from RESource.provenance import software_provenance, turbine_provenance
 from RESource.score import CellScorer
@@ -964,6 +968,21 @@ class RESources_builder(AttributesParser):
                 f"All sites (clusters) | {self.resource_type} | {self.get_region_name()}"
             )
 
+        # Drop remnant clusters (<= min_cluster_capacity_MW) before costing and export.
+        min_mw = self.get_resource_disaggregation_config().get("min_cluster_capacity_MW", 0)
+        dropped_clusters: list[dict] = []
+        if isinstance(resource_clusters, pd.DataFrame) and isinstance(
+            cluster_timeseries, pd.DataFrame
+        ):
+            resource_clusters, cluster_timeseries, dropped_clusters = drop_small_clusters(
+                resource_clusters, cluster_timeseries, min_mw
+            )
+            if dropped_clusters:
+                utils.print_warning(
+                    f"{__name__} | Dropped {len(dropped_clusters)} cluster(s) <= {min_mw} MW: "
+                    f"{dropped_clusters}"
+                )
+
         # Annualised cost columns for capacity-expansion models (PyPSA etc.)
         tx_cfg = self.config.get("infrastructure", {}).get("transmission", {})
         try:
@@ -991,6 +1010,7 @@ class RESources_builder(AttributesParser):
             "_cost_metadata.json",
             self.config,
             self.resource_type,
+            dropped_clusters,
         )
         sites_summary = self.create_summary_info(
             self.resource_type, self.region_name, resource_clusters, cluster_timeseries
@@ -1003,6 +1023,15 @@ class RESources_builder(AttributesParser):
             self.region_short_code,
             self.weather_year,
         )
+        try:  # key figures for the pack; never fail the run on a plotting problem
+            crs_m = self.config.get("region_mapping", {}).get(self.region_short_code, {}).get(
+                "CRS_meters"
+            ) or self.config.get("default_CRS", {}).get("meters", "EPSG:3857")
+            write_pack_figures(
+                self.results_save_to, self.region_name, self.weather_year, self.datahandler, crs_m
+            )
+        except Exception as exc:  # noqa: BLE001
+            utils.print_warning(f"{__name__} | Pack figures not written: {exc}")
         write_results_pack_readme(
             self.results_save_to,
             self.config_file_path,
@@ -1010,6 +1039,7 @@ class RESources_builder(AttributesParser):
             self.region_short_code,
             self.RUN_ID,
             software_provenance(),
+            command="uv run resource " + shlex.join(sys.argv[1:]),
         )
 
     # ── Static utility methods ────────────────────────────────────────────────

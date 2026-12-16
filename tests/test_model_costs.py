@@ -118,3 +118,27 @@ def test_transmission_costs_mile_to_km():
     assert transmission_costs_per_km({"grid_connection_cost_per_Km": 2.6})[0] == 2.6  # default km
     with pytest.raises(ValueError):
         transmission_costs_per_km({"cost_length_unit": "furlong"})
+
+
+def test_drop_small_clusters():
+    from RESource.model_costs import drop_small_clusters
+
+    c = pd.DataFrame({"cluster_id": ["a", "b", "c"], "potential_capacity": [0.0, 0.12, 50.0]})
+    ts = pd.DataFrame({"a": [0.1], "b": [0.2], "c": [0.3]})
+    keep, ts2, dropped = drop_small_clusters(c, ts, 1)
+    assert list(keep.cluster_id) == ["c"] and list(ts2.columns) == ["c"]
+    assert [d["cluster_id"] for d in dropped] == ["a", "b"]
+    keep0, _, _ = drop_small_clusters(c, ts, 0)  # default drops only empty clusters
+    assert list(keep0.cluster_id) == ["b", "c"]
+
+
+def test_drop_small_clusters_id_in_index():
+    from RESource.model_costs import drop_small_clusters
+
+    c = pd.DataFrame(
+        {"potential_capacity": [0.0, 50.0]}, index=pd.Index(["a", "c"], name="cluster_id")
+    )
+    ts = pd.DataFrame({"a": [0.1], "c": [0.3]})
+    keep, ts2, dropped = drop_small_clusters(c, ts, 1)
+    assert list(keep.index) == ["c"] and list(ts2.columns) == ["c"]
+    assert dropped == [{"cluster_id": "a", "potential_capacity": 0.0}]

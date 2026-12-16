@@ -80,6 +80,37 @@ def transmission_costs_per_km(tx_cfg: dict) -> tuple[float, float]:
     )
 
 
+def drop_small_clusters(
+    clusters: pd.DataFrame, timeseries: pd.DataFrame, min_capacity_mw: float = 0.0
+) -> tuple[pd.DataFrame, pd.DataFrame, list[dict]]:
+    """Remove clusters with ``potential_capacity`` <= ``min_capacity_mw`` (MW) before export.
+
+    Such clusters are remnants (e.g. after the regional capacity cap); with a grid line
+    spread over almost no capacity they get an extreme or undefined cost per MW, which a
+    capacity-expansion model cannot use. They are dropped from both the cluster table and the
+    time series (columns named by ``cluster_id``), and returned for the record.
+    """
+    if "potential_capacity" not in clusters.columns:
+        return clusters, timeseries, []
+    small = clusters["potential_capacity"].astype(float) <= float(min_capacity_mw)
+    if not small.any():
+        return clusters, timeseries, []
+    # cluster_id is a column in the clustering output and the index in the exported CSV
+    if "cluster_id" in clusters.columns:
+        ids = clusters.loc[small, "cluster_id"]
+    else:
+        ids = clusters.index[small].to_series()
+    caps = clusters.loc[small, "potential_capacity"].astype(float)
+    dropped = [
+        {"cluster_id": str(i), "potential_capacity": float(c)}
+        for i, c in zip(ids, caps, strict=True)
+    ]
+    gone = {str(i) for i in ids}
+    timeseries = timeseries[[c for c in timeseries.columns if str(c) not in gone]]
+    keep = clusters.loc[~small]
+    return keep, timeseries, dropped
+
+
 def capital_recovery_factor(rate: float, years: float | np.ndarray) -> np.ndarray:
     """Return CRF = r(1+r)^n / ((1+r)^n - 1); 1/n when r == 0."""
     years = np.asarray(years, dtype=float)
@@ -153,6 +184,9 @@ LIMITATIONS = [
     "them without conversion.",
     "ATB core_metric_variable is the cost (projection) year selected per technology; wind and solar "
     "may use different years (see technology_cost_record).",
+    "Clusters at or below min_cluster_capacity_MW (remnants after the capacity cap) are dropped "
+    "at export (see dropped_clusters); otherwise they would get an extreme grid_capex per MW. "
+    "The cluster lcoe does not show this because it is computed per cell.",
     "No interest during construction, financing fees, land or network-upgrade costs beyond the "
     "connection line are included.",
     "cost_currency / cost_dollar_year are null unless economic_parameters records them; do not "
@@ -218,10 +252,20 @@ def model_cost_metadata(config: dict, resource_type: str) -> dict:
     }
 
 
-def write_model_cost_metadata(path: Path, config: dict, resource_type: str) -> Path:
+def write_model_cost_metadata(
+    path: Path, config: dict, resource_type: str, dropped_clusters: list[dict] | None = None
+) -> Path:
     """Write :func:`model_cost_metadata` as JSON to ``path`` and return it."""
     path = Path(path)
-    path.write_text(json.dumps(model_cost_metadata(config, resource_type), indent=2, default=str))
+    meta = model_cost_metadata(config, resource_type)
+    spec = (config.get("technology", {}) or {}).get("resource_specs", {}).get(
+        resource_type, {}
+    ) or {}
+    meta["dropped_clusters"] = {
+        "min_cluster_capacity_MW": spec.get("min_cluster_capacity_MW", 0),
+        "clusters": dropped_clusters or [],
+    }
+    path.write_text(json.dumps(meta, indent=2, default=str))
     return path
 
 
@@ -232,6 +276,7 @@ def write_results_pack_readme(
     region_code: str,
     run_id: str,
     software: dict | None = None,
+    command: str | None = None,
 ) -> Path:
     """Write ``README.md`` in the run folder: how the pack was produced and what it holds.
 
@@ -254,7 +299,7 @@ def write_results_pack_readme(
         "From a clean checkout at the commit below, with `uv sync --locked --all-extras`:",
         "",
         "```bash",
-        f"uv run resource {config_file_path} --year {weather_year} -r {region_code}",
+        command or f"uv run resource {config_file_path} --year {weather_year} -r {region_code}",
         "```",
         "",
         f"- Git commit: `{software.get('git_commit')}` (dirty: {software.get('git_dirty')})",
@@ -271,6 +316,8 @@ def write_results_pack_readme(
         "- `data_manifest_<run>.md/.json`: every input dataset (URL, licence, local file, SHA-256) "
         "and the facts a downstream model needs (time basis, capacity, grid cost unit conversion "
         "and source, currency, limitations).",
+        "- `figures/`: cluster map (screening LCOE), supply curves, annualised cost per cluster, "
+        "capacity-factor profiles. Made by `RESource.pack_figures` at export.",
         "- `clusters/..._cost_metadata.json`: units, cost sources (ATB record, grid cost source), "
         "discount rate, currency/dollar year and **limitations**. Read it before converting currency.",
         "",
