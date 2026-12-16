@@ -136,6 +136,10 @@ weather:
     #   - '2024-01-01 06:00:00'
   GWA:
     root: data/downloaded_data/GWA
+    # ERA5 years whose mean 100 m wind defines one fixed GWA factor per cell (GWA / ERA5 mean), used for
+    # every weather year so year-to-year variability is kept. The annual cutouts must exist. Remove to scale
+    # each year to the GWA mean on its own. Period chosen by the analyst (2026-12-15).
+    era5_reference_years: [2000, 2024]
     datafields:
     - windspeed_gwa
     - CF_IEC2
@@ -266,8 +270,29 @@ infrastructure:
       substations: network
       transmission_lines: network
   transmission:
-    grid_connection_cost_per_Km: 2.6
-    tx_line_rebuild_cost: 0.56
+    # Source named by the analyst (2026-12-15): MISO Transmission Cost Estimation Guide and Exploratory Cost
+    # Estimate Workbook for MTEP26 (drafts, PSC item 04, 2026-03-11). Checked 2026-12-15 against the workbook
+    # (sheet "Exploratory cost data"; SHA-256 9b4a5668...60c3): 2026 USD, million USD per MILE, by US state.
+    #   Table 4.1-1 new AC single circuit: 230 kV 2.15-2.78, 345 kV 3.48-4.35 M$/mile.
+    #   Table 4.1-3 reconductor per circuit: 138-230 kV 0.50, 345 kV 0.79 M$/mile; rebuild single 1.66-2.03.
+    # 2.6 and 0.56 match no row exactly; read per mile, 2.6 sits in the 230 kV new single-circuit range.
+    # Confirmed by the analyst (2026-12-15): both values are per MILE. cost_length_unit: mile makes the code
+    # divide them by 1.609344 (model_costs.transmission_costs_per_km). Runs before 2026-12-15 V4 used them
+    # per km (grid cost ~1.6x too high). tx_line_rebuild_cost is applied once per connection in score.py.
+    # MISO costs are US Midwest, not BC. Analyst is revising these values.
+    cost_source:
+      name: MISO Transmission Cost Estimation Guide and Workbook for MTEP26 (drafts)
+      guide_url: https://cdn.misoenergy.org/20260311%20PSC%20Item%2004%20MISO%20Transmission%20Cost%20Estimation%20Guide%20for%20MTEP26_Draft744888.pdf
+      workbook_url: https://cdn.misoenergy.org/20260311%20PSC%20Item%2004%20MISO%20Transmission%20Cost%20Estimation%20Workbook%20for%20MTEP26_Draft745047.xlsx
+      feedback_page: https://www.misoenergy.org/engage/stakeholder-feedback/2026/psc-transmission-cost-estimation-guide-for-mtep26-20260311/
+      currency: USD
+      dollar_year: 2026
+      source_unit: million USD per mile
+      workbook_table: Tables 4.1-1 (new single circuit) and 4.1-3 (rebuild/reconductor); exact row [SOURCE NEEDED]
+      status: provisional; per mile (confirmed by analyst 2026-12-15); exact workbook row not identified
+    cost_length_unit: mile # unit of the two values below; converted to km in code
+    grid_connection_cost_per_Km: 2.6 # million USD(2026) per mile (key name kept for compatibility)
+    tx_line_rebuild_cost: 0.56 # million USD(2026) per mile in source; applied once per connection after conversion
     proximity_filter_km: 150
     buses: data/processed_data/buses_BC.csv
     lines: data/processed_data/lines_BC.csv

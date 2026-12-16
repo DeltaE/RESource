@@ -40,7 +40,7 @@ Key Functions:
     - String formatting and output styling
 
 Author: Md Eliasinul Islam
-Affiliation: Delta E+ lab, Simon Fraser University  
+Affiliation: Delta E+ lab, Simon Fraser University
 Version: 1.0
 Development Year: 2024-2025
 """
@@ -97,15 +97,15 @@ _OPEN_STEP: tuple[str, float] | None = None
 _TIMING_LOCK = threading.Lock()
 _TIMING_PREFIX = ""
 
+
 def get_root() -> Path:
     ROOT = next(
-    (
-        path.resolve()
-        for path in (Path.cwd(), *Path.cwd().parents)
-        if (path / "pyproject.toml").is_file()
-        and (path / "src" / "RESource").is_dir()
-    ),
-    Path.cwd().resolve(),
+        (
+            path.resolve()
+            for path in (Path.cwd(), *Path.cwd().parents)
+            if (path / "pyproject.toml").is_file() and (path / "src" / "RESource").is_dir()
+        ),
+        Path.cwd().resolve(),
     )
     return ROOT
 
@@ -847,7 +847,7 @@ def get_runtime_info() -> dict:
         hardware = {}
 
     return {
-        "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "created_at": datetime.datetime.now(datetime.UTC).isoformat(),
         "RESource_version": RESource.__version__,
         "git_commit": git_commit,
         "git_dirty": git_dirty,

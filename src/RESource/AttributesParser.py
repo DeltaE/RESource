@@ -309,8 +309,8 @@ class AttributesParser:
         """
         # Access 'technology.resource_specs' and then the specific resource type (e.g., 'solar' or 'wind')
 
-        return self.config.get("technology", {}).get("resource_specs", {}).get(
-            self.resource_type, {}
+        return (
+            self.config.get("technology", {}).get("resource_specs", {}).get(self.resource_type, {})
         )
 
     def get_resource_filters_config(self) -> dict[str, dict]:

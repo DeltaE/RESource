@@ -109,6 +109,21 @@ RESource.lands| 'conserved_lands_CAN' not initiated
 - Results CSV: `results/Bangladesh/BD-03/baseline/resource_options_solar_Dhaka_timeseries.csv`
 - Visualization plots: `vis/Bangladesh/BD-03/baseline/solar/`
 
+The cluster CSV (`clusters/resource_options_<type>_<region>_<year>.csv`) also carries cost columns for
+capacity-expansion models such as PyPSA:
+
+| Column | Unit | Meaning |
+|---|---|---|
+| `capex` | million currency/MW | Technology overnight cost (NREL ATB OCC) |
+| `grid_capex` | million currency/MW | Grid connection cost, using the same rule as the LCOE, at cluster capacity |
+| `capex_total` | million currency/MW | `capex + grid_capex` |
+| `discount_rate`, `crf` | –, 1/yr | From `economic_parameters.discount_rate` and `operational_life` |
+| `capital_cost_annualised` | million currency/MW/yr | `capex_total × crf + fom`: use this for a one-year model |
+
+A `_cost_metadata.json` file next to the CSV records the units and cost sources. It also records the
+currency and dollar year, which stay `null` unless `economic_parameters.cost_currency` and
+`economic_parameters.cost_dollar_year` are set in the config. Do not convert currency before these are known.
+
 ---
 
 ## Configuration Recommendations for New Regions

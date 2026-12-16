@@ -8,6 +8,27 @@ from RESource.AttributesParser import AttributesParser
 PRINT_LEVEL_BASE: int = 2
 
 
+def smooth_scaling_grid_cost(
+    distance_to_grid_km: float,
+    grid_connection_cost_per_km: float,
+    tx_line_rebuild_cost: float,
+    potential_capacity_MW: float,
+    reference_capacity_MW: float = 100,
+    scaling_exponent: float = 0.8,
+) -> float:
+    """Grid connection cost (million currency) with power-law capacity scaling.
+
+    ``(distance * cost_per_km + rebuild_cost) * max(1, (P / P_ref) ** exponent)``.
+    Shared by the LCOE score and the model-cost export so both use one rule.
+    """
+    base_grid_cost = (distance_to_grid_km * grid_connection_cost_per_km) + tx_line_rebuild_cost
+    if potential_capacity_MW <= reference_capacity_MW:
+        capacity_scaling = 1.0
+    else:
+        capacity_scaling = (potential_capacity_MW / reference_capacity_MW) ** scaling_exponent
+    return base_grid_cost * capacity_scaling
+
+
 @dataclass
 class CellScorer(AttributesParser):
     """
@@ -199,19 +220,14 @@ class CellScorer(AttributesParser):
         # Technology CAPEX scales linearly
         tech_capex = capex_tech * potential_capacity_MW
 
-        # Base grid connection cost
-        base_grid_cost = (distance_to_grid_km * grid_connection_cost_per_km) + tx_line_rebuild_cost
-
-        # Method 2: Smooth scaling using power law or logarithmic function
-        # Power law scaling: cost per MW decreases as capacity increases
-
-        if potential_capacity_MW <= reference_capacity_MW:
-            capacity_scaling = 1.0
-        else:
-            capacity_scaling = (potential_capacity_MW / reference_capacity_MW) ** scaling_exponent
-
-        # Apply scaling to grid costs
-        grid_connection_cost = base_grid_cost * capacity_scaling
+        grid_connection_cost = smooth_scaling_grid_cost(
+            distance_to_grid_km,
+            grid_connection_cost_per_km,
+            tx_line_rebuild_cost,
+            potential_capacity_MW,
+            reference_capacity_MW,
+            scaling_exponent,
+        )
 
         total_cost = tech_capex + grid_connection_cost
         return total_cost

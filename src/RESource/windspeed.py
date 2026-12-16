@@ -1,9 +1,11 @@
-import inspect
+import copy
+from pathlib import Path
 
 import atlite
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import xarray as xr
 
 import RESource.utility as utils
 
@@ -60,102 +62,133 @@ def impute_ERA5_windspeed_to_Cells(
     return region_grid_cells
 
 
-def scale_wind(row: pd.Series, wnd, method=2):
-    """Scale ERA5 wind speeds using site-specific correction factors.
-
-    Applies wind speed scaling corrections to account for local topography,
-    surface roughness, and other site-specific factors not captured in
-    coarse-resolution ERA5 data.
+def scale_wind(row: pd.Series, wnd, method=2, reference_mean: float | None = None):
+    """Scale ERA5 wind speeds at one grid cell to the Global Wind Atlas (GWA) mean.
 
     Args:
-        row: Row containing wind asset data with scaling parameters
-        wnd: Wind speed data array from ERA5
-        method: Scaling method identifier (default: 2)
+        row (pd.Series): Asset or cell with grid coordinates (``x``, ``y``) and a GWA mean
+            wind speed (``GWA_wind_speed`` for method 1, ``windspeed_gwa`` for method 2).
+        wnd (xarray.DataArray): ERA5 hourly wind speed (e.g. ``cutout.data.wnd100m``).
+        method (int, optional): 1 = project points (``GWA_wind_speed``), 2 = ERA5 grid
+            cells (``windspeed_gwa``, default).
+        reference_mean (float, optional): ERA5 mean wind speed at this cell over a
+            multi-year reference period. If given, the factor is
+            ``GWA / reference_mean`` and is the same for every weather year, so a windy
+            year stays windy. If omitted, the factor is ``GWA / mean of this series``:
+            every year then has exactly the GWA mean and year-to-year variability is lost.
 
     Returns:
-        Scaled wind speed data adjusted for local conditions
-
-    Args:
-        row (pd.Series): A row from the `wind_assets.csv` DataFrame containing wind asset
-            information, including coordinates (`x`, `y`) and scaling factors
-            (`GWA_wind_speed` or `windspeed_gwa`).
-        wnd (xarray.DataArray): The ERA5 wind speed data array (e.g., `cutout.data.wnd100m`).
-        method (int, optional): The scaling method to use. Defaults to 2.
-            - Method 1: Scales using `row['GWA_wind_speed']` (preferred for specific project points).
-            - Method 2: Scales using `row['windspeed_gwa']` (preferred for ERA5 grid cells, default).
-    Returns:
-        np.ndarray: The scaled wind speed values at the specified location.
-    Notes:
-        - The function selects wind speed data at the location specified by `row['x']`
-          and `row['y']` using the `wnd.sel()` method.
-        - The scaling factor is applied by dividing the wind speed at the location by
-          its mean and multiplying by the corresponding scaling factor from the row.
-
+        np.ndarray: The scaled hourly wind speed at the cell.
     """
     wind_at_location = wnd.sel(x=row["x"], y=row["y"]).values
 
     if method not in (1, 2):
         raise ValueError(f"Unknown wind scaling method {method!r}; use 1 or 2.")
-    if method == 1:
-        scaled = (
-            wind_at_location * row["GWA_wind_speed"] / np.mean(wind_at_location)
-        )  # method1 , preferably for specific project points
-    if method == 2:
-        scaled = (
-            wind_at_location * row["windspeed_gwa"] / np.mean(wind_at_location)
-        )  # method2, preferably for ERA5 grid cells
-
-    return scaled
+    gwa = row["GWA_wind_speed"] if method == 1 else row["windspeed_gwa"]
+    denominator = np.mean(wind_at_location) if reference_mean is None else reference_mean
+    return wind_at_location * gwa / denominator
 
 
-def rescale_cutout_windspeed(cutout: atlite.Cutout, wind_assets: pd.DataFrame):
+def era5_reference_mean(cutout_paths: list[Path]) -> xr.DataArray:
+    """Mean ERA5 100 m wind speed per grid cell over several annual cutouts.
 
-    # The wind data is the main target here
-    wnd = cutout.data.wnd100m
+    Each year gets equal weight. All cutouts must share one grid.
 
-    # Select the nearest squares on the ERA5 grid for each wind turbine farm
+    Args:
+        cutout_paths: Annual cutout files (netCDF) of the reference period.
+
+    Returns:
+        xr.DataArray: Mean wind speed (m/s) with dimensions ``(y, x)``.
+    """
+    if not cutout_paths:
+        raise ValueError("era5_reference_mean needs at least one cutout")
+    means = []
+    for path in cutout_paths:
+        path = Path(path)
+        if not path.is_file():
+            raise FileNotFoundError(f"reference cutout missing: {path}")
+        with xr.open_dataset(path) as ds:
+            means.append(ds["wnd100m"].mean("time").load())
+    grid = means[0]
+    for path, m in zip(cutout_paths[1:], means[1:], strict=True):
+        if not (np.array_equal(m.x, grid.x) and np.array_equal(m.y, grid.y)):
+            raise ValueError(f"cutout grid differs from {cutout_paths[0]}: {path}")
+    return xr.concat(means, dim="year").mean("year")
+
+
+def cell_passes(cells: pd.DataFrame) -> pd.Series:
+    """Pass number per cell so that no pass holds two cells on the same ERA5 pixel.
+
+    Cells of different regions can share one ERA5 pixel. A cutout pixel holds a single
+    wind series, so such cells must be rescaled and converted in separate passes to keep
+    their own GWA factor. Pass 0 holds the first cell of every pixel, pass 1 the second,
+    and so on, in the order of ``cells``.
+    """
+    return cells.groupby([cells["x"], cells["y"]], sort=False).cumcount().rename("pass")
+
+
+def rescale_cutout_windspeed(
+    cutout: atlite.Cutout,
+    wind_assets: pd.DataFrame,
+    reference_mean: xr.DataArray | None = None,
+) -> atlite.Cutout:
+    """Return a copy of ``cutout`` whose 100 m wind speed is scaled to GWA at the given cells.
+
+    Each pixel holding a cell is multiplied by one factor, ``windspeed_gwa / ERA5 mean``.
+    The ERA5 mean is ``reference_mean`` at that pixel when given (fixed across years),
+    else the pixel's mean in this cutout (every year forced to the GWA mean). Pixels
+    without a cell keep ERA5. A cell without a GWA value (NaN) keeps ERA5 at its pixel
+    (factor 1) and is reported, so the NaN cannot reach neighbouring cells through
+    atlite's area aggregation. The input cutout and ``wind_assets`` are not changed.
+
+    Args:
+        cutout: Annual ERA5 cutout.
+        wind_assets: Cells with ``x``, ``y`` and ``windspeed_gwa``; at most one per pixel
+            (split with :func:`cell_passes` first).
+        reference_mean: Optional multi-year ERA5 mean from :func:`era5_reference_mean`.
+
+    Raises:
+        ValueError: If two cells fall on the same pixel, or ``reference_mean`` is not on
+            the cutout grid.
+    """
+    wnd = cutout.data["wnd100m"]
     nearest = cutout.data.sel(
-        {"x": wind_assets.x.values, "y": wind_assets.y.values}, "nearest"
-    ).coords
-    x_near = nearest.get("x").values
-    y_near = nearest.get("y").values
-
-    # Put these matched squares into the dataframe to line them up nice
-    wind_assets["x"] = x_near
-    wind_assets["y"] = y_near
-
-    # Get scaled wind values and x-y coords
-    utils.print_info(
-        f"{__name__}| @Line {inspect.currentframe().f_lineno + 1} | ⚠️ Initiating Memory intensive process and may take a while to process..."
+        {"x": wind_assets["x"].values, "y": wind_assets["y"].values}, "nearest"
     )
-    # `wnd` is dask-backed (cutout data is lazy by design). scale_wind() and
-    # get_XY() below call .sel(...).values once per grid cell, which — left
-    # lazy — re-triggers a fresh disk read of the underlying netCDF chunks
-    # on every single call, even for cells that share the same ERA5 pixel.
-    # Loading once here turns those into in-memory NumPy lookups.
-    wnd = wnd.load()
-    scaled_wind = wind_assets.apply(lambda x: scale_wind(x, wnd), axis=1)
-    xy = wind_assets.apply(lambda x: get_XY(x, wnd), axis=1)
+    xs = pd.Index(wnd.x.values).get_indexer(nearest.x.values)
+    ys = pd.Index(wnd.y.values).get_indexer(nearest.y.values)
+    pixels = pd.Series(list(zip(ys, xs, strict=True)), index=wind_assets.index)
+    if pixels.duplicated().any():
+        dup = list(wind_assets.index[pixels.duplicated(keep=False)])[:6]
+        raise ValueError(f"cells share an ERA5 pixel; split them with cell_passes(): {dup}")
 
-    # Combine scaled_wind and xy an reformat a bit
-    scaled_wind_xy = (
-        pd.DataFrame(data={"Wind": scaled_wind, "XY": xy}).dropna().reset_index()
-    )  # .drop(columns='index')
+    if reference_mean is not None:
+        if not (
+            np.array_equal(reference_mean.x, wnd.x) and np.array_equal(reference_mean.y, wnd.y)
+        ):
+            raise ValueError("reference_mean is not on the cutout grid")
+        denom = reference_mean.values[ys, xs]
+    else:
+        denom = wnd.mean("time").values[ys, xs]
 
-    # This will be used to hold the data array values to be assigned back to the cutout's dataset
-    to_data_array = wnd
-
-    # Writing the data in scaledWindXY into toDataArray
-    for i in range(scaled_wind_xy.index.size):
-        # to_data_array[time, y, x], scaledWind.Wind contains the scaled hourly wind at location y, x
-        to_data_array[:, scaled_wind_xy.loc[i].XY[1], scaled_wind_xy.loc[i].XY[0]] = (
-            scaled_wind_xy.loc[i].Wind
+    gwa = wind_assets["windspeed_gwa"].to_numpy(dtype=float)
+    factor = gwa / denom
+    missing = ~np.isfinite(factor)
+    if missing.any():
+        utils.print_update(
+            level=PRINT_LEVEL_BASE + 1,
+            message=f"{__name__}| {int(missing.sum())} cell(s) without a usable GWA factor keep ERA5 "
+            f"wind (factor 1): {list(wind_assets.index[missing])}",
         )
+        factor = np.where(missing, 1.0, factor)
 
-    # Overwriting the wind data in the cutout with the scaled data
-    wnd.data = to_data_array
+    grid = np.ones((wnd.sizes["y"], wnd.sizes["x"]))
+    grid[ys, xs] = factor
+    factor_da = xr.DataArray(grid, dims=("y", "x"), coords={"y": wnd.y, "x": wnd.x})
 
-    return cutout
+    scaled = copy.copy(cutout)
+    scaled.data = cutout.data.assign(wnd100m=(wnd * factor_da).astype(wnd.dtype))
+    return scaled
 
 
 def get_speed(row, xaxis, yaxis, data):

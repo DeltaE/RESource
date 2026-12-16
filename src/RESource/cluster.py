@@ -379,7 +379,9 @@ def find_optimal_K(
     n_samples = len(data_for_clustering)
     if n_samples <= 1:
         plt.plot([1], [0.0], marker="o", linestyle="-", label=f"lcoe_{resource_type}")
-        plt.title(f"Elbow plot of K-means Clustering with 'LCOE_{resource_type}' for Region-{region}")
+        plt.title(
+            f"Elbow plot of K-means Clustering with 'LCOE_{resource_type}' for Region-{region}"
+        )
         plt.xlabel("Number of Clusters (k)")
         plt.ylabel("Within-Cluster Sum of Squares (WCSS)")
         plt.grid(True)
@@ -641,8 +643,8 @@ def pre_process_cluster_mapping(
         region_optimal_k_df["Optimal_k"], errors="coerce"
     )
 
-    invalid_k_mask = (
-        region_optimal_k_df["Optimal_k"].isna() | (region_optimal_k_df["Optimal_k"] <= 0)
+    invalid_k_mask = region_optimal_k_df["Optimal_k"].isna() | (
+        region_optimal_k_df["Optimal_k"] <= 0
     )
     if invalid_k_mask.any():
         invalid_regions = region_optimal_k_df.loc[invalid_k_mask, sub_national_unit_tag].tolist()

@@ -374,6 +374,32 @@ class Timeseries(AttributesParser):
 
         return self.wind_atlas, self.wind_geojson
 
+    def get_era5_reference_mean(self) -> xr.DataArray | None:
+        """ERA5 multi-year mean 100 m wind speed for a fixed GWA factor, or None.
+
+        Set ``weather.GWA.era5_reference_years: [first, last]`` to scale every weather
+        year by the same per-cell factor ``GWA / ERA5 mean over those years``. The annual
+        cutouts must already exist; none are downloaded here. Without the key each year is
+        scaled to the GWA mean on its own, which removes year-to-year variability.
+        """
+        years = self.get_gwa_config().get("era5_reference_years")
+        if not years:
+            utils.print_update(
+                level=PRINT_LEVEL_BASE + 1,
+                message=f"{__name__}| weather.GWA.era5_reference_years not set: each weather year is "
+                "scaled to the GWA mean on its own (no year-to-year variability).",
+            )
+            return None
+        first, last = int(years[0]), int(years[-1])
+        if first > last:
+            raise ValueError(f"era5_reference_years must be [first, last]; got {years}")
+        paths = [self.ERA5Cutout.get_cutout_path(weather_year=y) for y in range(first, last + 1)]
+        utils.print_update(
+            level=PRINT_LEVEL_BASE + 1,
+            message=f"{__name__}| ERA5 reference mean wind {first}-{last} ({len(paths)} cutouts)",
+        )
+        return windspeed.era5_reference_mean(paths)
+
     def __process_WIND_timeseries__(
         self,
         cells: gpd.GeoDataFrame,
@@ -405,14 +431,14 @@ class Timeseries(AttributesParser):
         self.region_grid_cells['GWA_wind_speed'] = windspeed.get_wind_coords(assets=self.region_grid_cells,
                                                                                wind_atlas=self.wind_atlas,
                                                                                wind_geojson=self.wind_geojson)
-        
+
         """
         utils.print_update(
             level=PRINT_LEVEL_BASE + 1,
             message=f"{__name__}| Rescaling ERA5 windspeed with GWA windspeed",
         )
 
-        self.cutout = windspeed.rescale_cutout_windspeed(self.cutout, cells)
+        reference_mean = self.get_era5_reference_mean()
         # Step 1.2: Get the region Grid Cells from Store. Ideally these cells should have same resolution as the Cutout (the indices are prepared from x,y coords and Region names)
 
         self.wind_turbine_config = self.get_turbines_config()
@@ -481,7 +507,20 @@ class Timeseries(AttributesParser):
             level=PRINT_LEVEL_BASE + 1,
             message=f"{__name__}| ⏳Processing timeseries from ERA5 cutout, may take a while...",
         )
-        self.wind_profile: xr.DataArray = self.cutout.wind(**wind_args).rename(self.resource_type)
+        # Cells of different regions can share an ERA5 pixel; each pass holds at most one
+        # cell per pixel so every cell keeps its own GWA factor (windspeed.cell_passes).
+        passes = windspeed.cell_passes(cells)
+        profiles = []
+        for pass_no in sorted(passes.unique()):
+            sel = cells[passes == pass_no]
+            scaled = windspeed.rescale_cutout_windspeed(self.cutout, sel, reference_mean)
+            profiles.append(
+                scaled.wind(**{**wind_args, "shapes": sel.geometry, "index": sel.index})
+            )
+        dim = next(d for d in profiles[0].dims if d != "time")
+        self.wind_profile: xr.DataArray = (
+            xr.concat(profiles, dim=dim).sel({dim: list(cells.index)}).rename(self.resource_type)
+        )
 
         return self.wind_profile
 

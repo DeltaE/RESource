@@ -17,10 +17,17 @@ from RESource.cell import GridCells
 from RESource.CellCapacityProcessor import CellCapacityProcessor
 from RESource.cf_filter import apply_cf_range_filter, cf_filter_settings
 from RESource.coders import CODERSData
+from RESource.data_manifest import write_data_manifest
 from RESource.era5_cutout import ERA5Cutout
 from RESource.gwa import GWACells
 from RESource.hdf5_handler import DataHandler
 from RESource.land_analytics import land_analytics_version, run_land_analytics
+from RESource.model_costs import (
+    add_model_cost_columns,
+    transmission_costs_per_km,
+    write_model_cost_metadata,
+    write_results_pack_readme,
+)
 from RESource.power_nodes import GridNodeLocator
 from RESource.provenance import software_provenance, turbine_provenance
 from RESource.score import CellScorer
@@ -697,8 +704,9 @@ class RESources_builder(AttributesParser):
             self.resource_type,
         )
 
+        # Config key is lower-case `operational_life` (see CellCapacityProcessor).
         self.cell_cluster_gdf["Operational_life"] = self.resource_disaggregation_config.get(
-            "Operational_life", 20
+            "operational_life", 20
         )
         self.cell_cluster_gdf.loc[:, "resource_type"] = self.resource_type.lower()
 
@@ -956,6 +964,18 @@ class RESources_builder(AttributesParser):
                 f"All sites (clusters) | {self.resource_type} | {self.get_region_name()}"
             )
 
+        # Annualised cost columns for capacity-expansion models (PyPSA etc.)
+        tx_cfg = self.config.get("infrastructure", {}).get("transmission", {})
+        try:
+            resource_clusters = add_model_cost_columns(
+                resource_clusters,
+                discount_rate=self.discount_rate,
+                grid_connection_cost_per_km=transmission_costs_per_km(tx_cfg)[0],
+                tx_line_rebuild_cost=transmission_costs_per_km(tx_cfg)[1],
+            )
+        except (KeyError, AttributeError) as exc:
+            utils.print_warning(f"{__name__} | Model cost columns not added: {exc}")
+
         # Export runs regardless of select_top_sites
         self.export_results(
             resource_type=self.resource_type,
@@ -965,10 +985,32 @@ class RESources_builder(AttributesParser):
             cluster_timeseries=cluster_timeseries,
             save_to=self.clusters_save_to,
         )
+        write_model_cost_metadata(
+            utils.ensure_path(self.clusters_save_to)
+            / f"resource_options_{self.resource_type}_{self.region_name}_{self.weather_year}"
+            "_cost_metadata.json",
+            self.config,
+            self.resource_type,
+        )
         sites_summary = self.create_summary_info(
             self.resource_type, self.region_name, resource_clusters, cluster_timeseries
         )
         self.dump_export_metadata(sites_summary, self.results_save_to)
+        write_data_manifest(
+            self.results_save_to,
+            self.RUN_ID,
+            self.config,
+            self.region_short_code,
+            self.weather_year,
+        )
+        write_results_pack_readme(
+            self.results_save_to,
+            self.config_file_path,
+            self.weather_year,
+            self.region_short_code,
+            self.RUN_ID,
+            software_provenance(),
+        )
 
     # ── Static utility methods ────────────────────────────────────────────────
 

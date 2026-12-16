@@ -4,7 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
+import rasterio
 import requests
 import rioxarray as rxr
 import xarray as xr
@@ -14,6 +16,28 @@ import RESource.utility as utils
 from RESource.AttributesParser import AttributesParser
 from RESource.boundaries import GADMBoundaries
 from RESource.hdf5_handler import DataHandler
+
+
+def sample_rasters_at_points(raster_paths: dict[str, Path], points: gpd.GeoSeries) -> pd.DataFrame:
+    """Value of each raster's first band at each point (pixel containing it), NaN for nodata.
+
+    Args:
+        raster_paths: Column name -> raster file.
+        points: Point geometries with a CRS; reprojected to each raster's CRS.
+
+    Returns:
+        pd.DataFrame indexed like ``points`` with one column per raster. Points outside a
+        raster or on its nodata get NaN.
+    """
+    out = pd.DataFrame(index=points.index)
+    for key, path in raster_paths.items():
+        with rasterio.open(path) as src:
+            pts = points.to_crs(src.crs) if points.crs and src.crs else points
+            coords = list(zip(pts.x, pts.y, strict=True))
+            values = [v[0] for v in src.sample(coords, indexes=1, masked=True)]
+        out[key] = np.array([np.nan if np.ma.is_masked(v) else float(v) for v in values])
+    return out
+
 
 print_level_base = 3
 
@@ -446,10 +470,10 @@ class GWACells(AttributesParser):
         self.merged_df = pd.concat(gwa_dfs, axis=1)
         gwa_dfs.clear()
 
-        """ 
+        """
         self.merged_data = xr.merge(self.gwa_data_list) if self.gwa_data_list is None else xr.DataArray()
         self.merged_data.rename('gwa_data')
-      
+
         self.merged_df = self.merged_data.to_dataframe().dropna(how='any')
         """
         self.merged_df.reset_index(inplace=True)
@@ -879,5 +903,45 @@ class GWACells(AttributesParser):
 
         # Store the aggregated data
         self.datahandler.to_store(self.mapped_gwa_cells_aggr_df, "cells")
+        self.fill_gwa_for_cells_without_points()
 
         return self.mapped_gwa_cells_aggr_df
+
+    def fill_gwa_for_cells_without_points(self) -> pd.DataFrame:
+        """Give cells that contain no GWA pixel centre the GWA value at their representative point.
+
+        ``map_GWA_cells_to_ERA5`` averages the GWA pixel centres inside each cell. A cell cut
+        to a thin sliver by a regional boundary can contain none, which left its GWA columns
+        NaN. Such cells take each raster's value at their representative point (a point
+        guaranteed inside the cell), from the same region-clipped rasters. Only the GWA
+        columns of those cells are written; other columns are untouched.
+
+        Returns:
+            The values written (empty if no cell needed them).
+        """
+        keys = list(self.gwa_rasters)
+        cells = self.datahandler.from_store("cells")
+        needs = cells.reindex(columns=keys).isna().any(axis=1)
+        if not needs.any():
+            return pd.DataFrame(columns=keys)
+        geom = cells.loc[needs, "geometry"]
+        if isinstance(geom.iloc[0], str):
+            geom = gpd.GeoSeries.from_wkt(geom.values, index=geom.index)
+        points = gpd.GeoSeries(geom, index=geom.index, crs=self.crs_d).representative_point()
+        sampled = sample_rasters_at_points(
+            {k: self.get_regional_raster_path(k) for k in keys}, points
+        )
+        filled = cells.loc[needs].reindex(columns=keys).fillna(sampled)
+        utils.print_update(
+            level=print_level_base + 1,
+            message=f"{__name__}| {int(needs.sum())} cell(s) contain no GWA pixel centre; "
+            f"GWA value taken at their representative point: {list(filled.index)}",
+        )
+        still = filled.index[filled.isna().any(axis=1)]
+        if len(still):
+            utils.print_update(
+                level=print_level_base + 1,
+                message=f"{__name__}| GWA nodata at the representative point of: {list(still)}",
+            )
+        self.datahandler.to_store(filled, "cells")
+        return filled

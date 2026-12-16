@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grid connection by least-cost routing</title>
+<meta name="claude:search" content="An explainer on routing renewable-site grid connections over a transmission building-cost surface instead of straight lines. An interactive grid lets the reader paint land cover and watch the cheapest route and its cost change. Below it, maps and charts show the results for six Western Balkan countries with Black & Veatch terrain and slope multipliers, a friction sensitivity sweep, and how shared transmission corridors can be modelled.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eee);--mute:light-dark(#555,#a7a9ad);--acc:#ff4f00;--line:light-dark(#cfd1d5,#33363b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px 16px 64px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:500;margin:.2em 0 .3em}
+h2{font-size:28px;line-height:1.1;font-weight:500;margin:56px 0 12px}
+p{max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;aspect-ratio:1.5;background:var(--card);border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:crosshair}
+.read{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.read div{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px}
+.read b{display:block;font-size:26px;font-weight:500}.read span{font-size:13px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:flex;gap:10px;align-items:center;font-size:15px}input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+figure{margin:16px 0;background:#fff;border-radius:6px;padding:8px}figure img{width:100%;display:block}
+figcaption{color:#444;font-size:14px;padding:8px 4px 2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.bars div{display:grid;grid-template-columns:4em minmax(0,1fr) 4.5em;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.bars i{display:block;height:18px;background:var(--acc);border-radius:2px}.bars em{font-style:normal;text-align:right}
+.note{border-left:3px solid var(--acc);padding:4px 14px;margin:16px 0}
+ol li,ul li{margin:6px 0;max-width:70ch}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:right}td:first-child,th:first-child{text-align:left}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}nav a{color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;background:var(--bg);z-index:2}}
+pre,.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body><main>
+<nav class="scroll"><a href="#idea">Idea</a><a href="#layer">Cost layer</a><a href="#results">WB6 results</a><a href="#sweep">Sensitivity</a><a href="#share">Shared transmission</a><a href="#limits">Limits</a></nav>
+
+<section class="hero" id="idea">
+<div>
+<h1>A spur line follows the cheapest ground, not the straightest one</h1>
+<p>RESource priced each site's grid connection on a straight line. Here every 500 m pixel gets a <b>transmission building cost</b> (M$/km), and the cheapest path to the grid is found with Dijkstra's shortest-path search. Paint the map to see the route and its cost change.</p>
+<div class="tools" role="group" aria-label="Paint land cover">
+<button data-b="1" aria-pressed="true"><span class="sw" style="background:#f4f1e6"></span>Open land ×1</button>
+<button data-b="2.25"><span class="sw" style="background:#7aa36b"></span>Forest ×2.25</button>
+<button data-b="1.59"><span class="sw" style="background:#c9a27e"></span>Town ×1.59</button>
+<button data-b="5"><span class="sw" style="background:#5d8fc9"></span>Water ×5</button>
+<button id="site">Move site</button><button id="reset">Reset</button>
+</div>
+<label>Friction strength k <input id="k" type="range" min="0" max="3" step="0.5" value="1"><output id="kv">1</output></label>
+<p class="mute">Cost per pixel = 2.6 M$/km × (1 + k × (multiplier − 1)). k = 0 ignores land cover; k = 1 is the base. Multipliers: Black &amp; Veatch 2014 (water is not in B&amp;V).</p>
+</div>
+<div>
+<canvas id="cv" aria-label="Interactive routing grid"></canvas>
+<div class="read"><div><b id="rs">–</b><span>Straight line, M$</span></div><div><b id="rr">–</b><span>Routed, M$</span></div><div><b id="rd">–</b><span>Detour (length ratio)</span></div></div>
+<p class="mute">Black dot: site. Orange: least-cost route. Dashed: straight line to the nearest grid pixel. Blue band: existing line (target).</p>
+</div>
+</section>
+
+<h2 id="layer">1. The transmission building-cost layer</h2>
+<p>CORINE Land Cover 2018 (100 m) is resampled to 500 m in EPSG:3035. Each pixel gets the <b>Black &amp; Veatch (2014) WECC terrain multiplier</b> for its land cover: farmland and scrub 1.00, barren 1.05, wetland 1.20, suburban 1.27, urban 1.59, forest 2.25. B&amp;V has no value for water, sea, glaciers or airports, so those keep analyst values (5, 20, 10, 10).</p>
+<p><b>Slope</b> comes from the Copernicus DEM GLO-90. It is measured at 100 m and mapped to the B&amp;V classes: under 2 % → 1.00, 2–8 % (rolling hill) → 1.40, over 8 % (mountain) → 1.75. Each pixel takes the larger of its land-cover and slope multipliers, times the store's 2.6 M$/km.</p>
+<figure><img src="slope_WB6.jpg" alt="Six country maps of the B&amp;V slope multiplier"><figcaption>Slope multiplier per 500 m pixel. Most of WB6 is mountain class at 100 m slope: median 1.74 in AL, ME and MK; 1.60 in RS, where the Pannonian plain is flat.</figcaption></figure>
+<div class="note">Slope measured at 100 m is steeper than slope over a whole route, and B&amp;V does not state the scale of its classes. Tested: at 250 m and 500 m the mountain share drops by 10–28 points, but the median premium changes by at most 18 % and the cell ranking not at all (Spearman ρ = 1.00).</div>
+
+<h2 id="results">2. What routing changes in WB6</h2>
+<p>Routing every ERA5 cell over the layer gives these changes in the median spur-line cost (routed cost ÷ straight-line cost at open-land price):</p>
+<div class="bars" id="bars"></div>
+<div class="two">
+<figure><img src="routes_MK.jpg" alt="Map of North Macedonia with routes coloured by detour factor"><figcaption>North Macedonia: routes bend around Ohrid and Prespa lakes and settlements. Colour = detour factor.</figcaption></figure>
+<figure><img src="lcoe_straight_vs_routed.jpg" alt="Scatter of straight-line vs routed screening LCOE for wind and solar"><figcaption>Screening LCOE per cell, straight line against routed. Remote cells move most; for most cells the shift is a few USD/MWh.</figcaption></figure>
+</div>
+<table><thead><tr><th>Country</th><th>Median detour</th><th>p90 detour</th><th>Connection point moves &gt;1 km</th><th>Wind ΔLCOE median / p90</th></tr></thead><tbody id="tb"></tbody></table>
+<p class="mute">ΔLCOE in USD/MWh, routed − straight, screening LCOE for a 100 MW typical build, discount rate 7%, weather year 2025; B&amp;V multipliers with slope. The recomputed straight-line LCOE matches the store to within 1e-12.</p>
+
+<h2 id="sweep">3. How much do the friction values matter?</h2>
+<p>Every multiplier's excess over open land was scaled by k = 0, 0.5, 1, 2, 3, then each land-cover group was doubled or halved on its own.</p>
+<div class="two">
+<figure><img src="friction_sweep_global.jpg" alt="Lines of LCOE change against friction scale k per country"><figcaption>Premium against land-cover friction scale k (slope is not scaled). At k = 0 only slope and geometry remain: up to +8 USD/MWh median.</figcaption></figure>
+<figure><img src="friction_sweep_groups.jpg" alt="Tornado of LCOE change by land-cover group"><figcaption>Change when one land-cover group is doubled or halved. Forest is still the group that matters.</figcaption></figure>
+</div>
+<div class="note"><b>Finding.</b> Rankings are robust: Spearman ρ ≥ 0.99 for wind and ≥ 0.97 for solar in every scenario, and at least 88 % of the cheapest fifth of solar cells stay in the cheapest fifth. Slope roughly triples the median premium (+1–5 → +3–11 USD/MWh), so the <b>slope scale</b> is now the value to firm up first, then forest.</div>
+
+<h2 id="share">4. Can sites share transmission?</h2>
+<p>A shared corridor pays off when several sites are <b>close to each other but far from the grid</b>. They connect to one collector substation, and one trunk runs to the grid. The model question is a network design: which sites join, where the hub sits, and how the trunk cost is split.</p>
+<svg viewBox="0 0 760 230" width="100%" role="img" aria-label="Diagram: separate spurs versus a hub with a shared trunk">
+<g font-size="14" fill="currentColor">
+<text x="20" y="22">Separate spurs</text><text x="410" y="22">Collector hub + shared trunk</text>
+<line x1="20" y1="200" x2="340" y2="200" stroke="#0072B2" stroke-width="6"/><line x1="410" y1="200" x2="740" y2="200" stroke="#0072B2" stroke-width="6"/>
+<g stroke="#ff4f00" stroke-width="3"><line x1="80" y1="60" x2="110" y2="200"/><line x1="170" y1="50" x2="180" y2="200"/><line x1="260" y1="70" x2="240" y2="200"/>
+<line x1="470" y1="60" x2="570" y2="110"/><line x1="570" y1="45" x2="570" y2="110"/><line x1="660" y1="70" x2="570" y2="110"/></g>
+<line x1="570" y1="110" x2="570" y2="200" stroke="#ff4f00" stroke-width="9"/>
+<g fill="currentColor"><circle cx="80" cy="60" r="7"/><circle cx="170" cy="50" r="7"/><circle cx="260" cy="70" r="7"/><circle cx="470" cy="60" r="7"/><circle cx="570" cy="45" r="7"/><circle cx="660" cy="70" r="7"/></g>
+<rect x="560" y="100" width="20" height="20" fill="#ff4f00"/><text x="590" y="116">hub</text>
+<text x="20" y="222" fill="#0072B2">existing grid</text><text x="590" y="160">trunk sized for ΣMW</text></g></svg>
+<p><b>What was tested.</b> One Dijkstra tree routes every site. Wherever routes meet, the shared pixels become a trunk, and each edge's cost is split by MW (<code>shared_network</code> in the module). Result (computed before the B&amp;V and slope update): <b>0–7% saving</b> (AL 2.7, BA 0, ME 1.7, MK 0, RS 2.3, XK 7.1%). ERA5 sites are about 25 km apart while the grid is a median 5 km away, so each site's cheapest path leaves on its own. A first run that reported 30–72% was an artefact. Municipality pieces of one ERA5 cell had been counted as separate sites; they are now merged.</p>
+<p><b>How to model it properly:</b></p>
+<ol>
+<li><b>Candidate sites at finer resolution</b> (e.g. GWA 250 m wind sites or 100 MW blocks inside a cluster), so that sites really are close together.</li>
+<li><b>Hub location:</b> for each cluster (the store's cost bands), choose the hub that minimises Σ feeders + trunk on the same cost layer (a facility-location problem).</li>
+<li><b>Trunk sizing:</b> the trunk's cost per km rises with the MW it carries (voltage steps, e.g. 110 → 220 → 400 kV). This is the economy of scale that makes sharing pay, and it needs sourced cost-per-km-by-voltage data.</li>
+<li><b>Network design:</b> a Steiner tree or a minimum-cost flow over the cost graph connects all chosen sites at least total cost, with build decisions as a MILP when hubs and voltages are choices.</li>
+<li><b>Cost allocation:</b> split the shared trunk by MW (as now), by Shapley value, or by the stand-alone cost each site avoids. The choice changes each site's LCOE and so the supply curve.</li>
+</ol>
+
+<h2 id="limits">5. Limits and open assumptions</h2>
+<ul>
+<li>Terrain multipliers are B&amp;V 2014 (WECC, US). Mapping CORINE classes to B&amp;V types, and the water, sea, glacier and airport values, are analyst choices.</li>
+<li>Slope is measured at 100 m; the scale of the B&amp;V slope classes is not stated. At 250 m or 500 m the median premium changes by at most 18 %.</li>
+<li>Routes stay inside each country and do not check substation headroom. Targets are OSM lines ≥ 110 kV plus all substations.</li>
+<li>500 m pixels: routed lengths are floored at the straight-line distance.</li>
+<li>Per-cell statistics count municipality pieces of an ERA5 cell as separate rows, as the store does.</li>
+</ul>
+<p class="mute">See also the BC explainer: notebooks/studies_Canada/explainers/grid_routing/. Code: RESource.grid_routing; notebook notebooks/studies_WB6/WB6_grid_routing.ipynb; stores VRElow_2025_20261210.</p>
+</main>
+<script>{
+const T=[["AL",1.03,1.15,23,6.5,23.0,1.75],["BA",1.08,1.64,33,11.0,31.7,1.84],["ME",1.05,1.80,26,6.6,34.2,1.85],["MK",1.03,1.16,32,9.2,38.7,1.70],["RS",1.06,1.54,36,3.0,28.6,1.65],["XK",1.05,1.68,31,8.4,32.1,1.66]];
+document.getElementById('tb').innerHTML=T.map(r=>`<tr><td>${r[0]}</td><td>${r[1].toFixed(2)}</td><td>${r[2].toFixed(2)}</td><td>${r[3]}%</td><td>+${r[4]} / +${r[5]}</td></tr>`).join('');
+document.getElementById('bars').innerHTML=T.map(r=>`<div><span>${r[0]}</span><i style="width:${(r[6]-1)/1.0*100}%"></i><em>+${Math.round((r[6]-1)*100)}%</em></div>`).join('');
+const cv=document.getElementById('cv'),cx=cv.getContext('2d'),W=36,H=24,G=2.6,PX=0.5;
+const col={1:'#f4f1e6',2.25:'#7aa36b',1.59:'#c9a27e',5:'#5d8fc9'};
+let m,site,brush=1,moving=false,k=1;
+function init(){m=new Array(W*H).fill(1);
+ for(let y=6;y<20;y++)for(let x=14;x<22;x++)if((x-18)**2/16+(y-13)**2/40<1)m[y*W+x]=5;
+ for(let y=2;y<9;y++)for(let x=4;x<12;x++)m[y*W+x]=2.25;
+ for(let y=15;y<20;y++)for(let x=6;x<10;x++)m[y*W+x]=1.59;
+ site=[6,12];draw();}
+const grid=i=>i%W===W-2;
+function cost(i){return G*(1+k*(m[i]-1));}
+function route(){const n=W*H,d=new Float64Array(n).fill(Infinity),p=new Int32Array(n).fill(-1),done=new Uint8Array(n),q=[];
+ for(let i=0;i<n;i++)if(grid(i)){d[i]=0;q.push(i);}
+ while(q.length){let bi=0;for(let j=1;j<q.length;j++)if(d[q[j]]<d[q[bi]])bi=j;const u=q.splice(bi,1)[0];if(done[u])continue;done[u]=1;
+  const ux=u%W,uy=(u-ux)/W;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=ux+dx,y=uy+dy;if(x<0||y<0||x>=W||y>=H)continue;const v=y*W+x;
+  const c=Math.hypot(dx,dy)*PX*0.5*(cost(u)+cost(v));if(d[u]+c<d[v]){d[v]=d[u]+c;p[v]=u;q.push(v);}}}
+ return[d,p];}
+function draw(){const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+ const s=Math.min(w/W,h/H);
+ for(let i=0;i<W*H;i++){cx.fillStyle=col[m[i]];cx.fillRect((i%W)*s,Math.floor(i/W)*s,s+.5,s+.5);}
+ cx.fillStyle='#0072B2';cx.fillRect((W-2)*s,0,s,H*s);
+ const[d,p]=route();let i=site[1]*W+site[0],path=[i];while(p[i]>=0){i=p[i];path.push(i);}
+ cx.setLineDash([5,5]);cx.strokeStyle='#333';cx.lineWidth=1.5;cx.beginPath();cx.moveTo((site[0]+.5)*s,(site[1]+.5)*s);cx.lineTo((W-1.5)*s,(site[1]+.5)*s);cx.stroke();cx.setLineDash([]);
+ cx.strokeStyle='#ff4f00';cx.lineWidth=Math.max(3,s*.35);cx.lineJoin='round';cx.beginPath();path.forEach((j,n)=>{const X=(j%W+.5)*s,Y=(Math.floor(j/W)+.5)*s;n?cx.lineTo(X,Y):cx.moveTo(X,Y);});cx.stroke();
+ cx.fillStyle='#111';cx.beginPath();cx.arc((site[0]+.5)*s,(site[1]+.5)*s,s*.6,0,7);cx.fill();
+ let st=0;for(let x=site[0];x<W-2;x++)st+=PX*G*(1+k*(m[site[1]*W+x]-1));
+ let L=0;for(let n=1;n<path.length;n++){const a=path[n-1],b=path[n];L+=Math.hypot(a%W-b%W,Math.floor(a/W)-Math.floor(b/W))*PX;}
+ const sl=(W-2-site[0])*PX;
+ document.getElementById('rs').textContent=st.toFixed(1);document.getElementById('rr').textContent=d[site[1]*W+site[0]].toFixed(1);document.getElementById('rd').textContent=(L/sl).toFixed(2);}
+function cell(e){const r=cv.getBoundingClientRect(),s=Math.min(r.width/W,r.height/H);return[Math.floor((e.clientX-r.left)/s),Math.floor((e.clientY-r.top)/s)];}
+let down=false;
+function paint(e){const[x,y]=cell(e);if(x<0||y<0||x>=W-2||y>=H)return;if(moving){site=[x,y];moving=false;document.getElementById('site').setAttribute('aria-pressed','false');draw();return;}m[y*W+x]=brush;draw();}
+cv.addEventListener('pointerdown',e=>{down=true;paint(e);});cv.addEventListener('pointermove',e=>{if(down&&!moving)paint(e);});addEventListener('pointerup',()=>down=false);
+document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>{brush=+b.dataset.b;moving=false;document.querySelectorAll('.tools button').forEach(o=>o.setAttribute('aria-pressed',o===b)) ;}));
+document.getElementById('site').addEventListener('click',e=>{moving=true;document.querySelectorAll('.tools button').forEach(o=>o.setAttribute('aria-pressed',o===e.currentTarget));});
+document.getElementById('reset').addEventListener('click',init);
+document.getElementById('k').addEventListener('input',e=>{k=+e.target.value;document.getElementById('kv').textContent=k;draw();});
+const ro=new ResizeObserver(draw);ro.observe(cv);init();
+}</script></body></html>

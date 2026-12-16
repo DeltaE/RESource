@@ -17,6 +17,7 @@ from RESource.hdf5_handler import DataHandler
 
 # from RESource.AttributesParser import AttributesParser
 from RESource.lands import LandContainer
+from RESource.model_costs import transmission_costs_per_km
 
 PRINT_LEVEL_BASE = 2
 
@@ -394,14 +395,15 @@ class CellCapacityProcessor(AttributesParser):
         )
 
         self.transmission_config = self.config.get("infrastructure", {}).get("transmission", {})
-        grid_connection_cost_per_km = float(
-            self.transmission_config.get("grid_connection_cost_per_Km", 0)
+        # Config values may be per mile (cost_length_unit: mile, e.g. MISO MTEP workbook);
+        # convert to per km here so the LCOE and the export use km throughout.
+        grid_connection_cost_per_km, tx_line_rebuild_cost = transmission_costs_per_km(
+            self.transmission_config
         )
         utils.print_info(
             f"{__name__}| `grid_connection_cost_per_km` = {grid_connection_cost_per_km} million $/km."
         )
 
-        tx_line_rebuild_cost = float(self.transmission_config.get("tx_line_rebuild_cost", 0))
         utils.print_info(f"{__name__}| `tx_line_rebuild_cost` = {tx_line_rebuild_cost} million $.")
 
         resource_cfg = self.resource_disaggregation_config or {}
