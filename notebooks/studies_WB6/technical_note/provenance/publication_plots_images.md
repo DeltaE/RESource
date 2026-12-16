@@ -1,6 +1,6 @@
 # WB6 publication plots
 
-Input run: VRElow_2025_20261210. Weather year (ERA5): 2025; every figure states it. Scenario configuration: `config/WB6/scenarios/baseline.yaml`.
+Input run: VRElow_2025_20261215. Weather year (ERA5): 2025; every figure states it. Scenario configuration: `config/WB6/scenarios/baseline.yaml`.
 Notebook: `notebooks/studies_WB6/publication_plots.ipynb`.
 
 ## Fig1_resource_potential_solar_wind.png

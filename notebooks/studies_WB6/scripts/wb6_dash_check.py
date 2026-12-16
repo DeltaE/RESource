@@ -97,7 +97,7 @@ def main(note_dir: Path, checks_csv: Path) -> int:
             check(
                 code,
                 f"{tech} profile start",
-                0 if prof["fleet"]["start"].startswith(f"{meta['year']}-01-01 09:00") else 1,
+                0 if prof["fleet"]["start"].startswith(f"{meta['year']}-01-01 00:00") else 1,
                 0,
                 0,
             )

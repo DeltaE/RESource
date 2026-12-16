@@ -41,7 +41,7 @@ from RESource.cost_bands import capacity_bands
 from RESource.study import study_outputs_dir
 
 ROOT = Path(__file__).resolve().parents[3]
-RUN_ID, DATESTAMP = "VRElow", "20261210"
+RUN_ID, DATESTAMP = "VRElow", "20261215"
 COUNTRIES = {
     "AL": "Albania",
     "BA": "Bosnia and Herzegovina",

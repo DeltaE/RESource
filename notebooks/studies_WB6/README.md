@@ -52,7 +52,7 @@ manuscript Sections 1 (note), 4.5 and 4.6.
 
 ## Inputs
 
-Regional runs `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/` from
+Regional runs `results/WesternBalkanRegions/<code>/VRElow_2025_20261215/` from
 `config/WB6/scenarios/baseline.yaml` (`uv run resource config/WB6/scenarios/baseline.yaml --year 2025`).
 Existing wind farms on Figure 1: [`data/validation_data/existing_VREs_WB6.csv`](../../data/validation_data/existing_VREs_WB6.csv) (name,
 capacity, status and coordinate source per row where known). Every path, run tag and
@@ -62,13 +62,13 @@ commit is listed in the manuscript's `provenance/…_Input_Manifest.json`.
 
 ```bash
 uv sync --locked --all-extras
-uv run resource config/WB6/scenarios/baseline.yaml --year 2025          # six regional stores (~6 min)
+uv run resource config/WB6/scenarios/baseline.yaml --year 2025          # six regional stores (~6 min with cached ERA5)
 uv run python notebooks/studies_WB6/scripts/wb6_capacity_note.py --year 2025 --write-store
 uv run python notebooks/studies_WB6/scripts/wb6_min_mw_sensitivity.py --year 2025
 uv run python notebooks/studies_WB6/scripts/wb6_profile_plot.py --year 2025
 uv run python notebooks/studies_WB6/scripts/wb6_dash_check.py notebooks/studies_WB6/outputs/capacity_note/<run> notebooks/studies_WB6/manuscripts/<v>/stats/<Name>_Checks.csv
 uv run python notebooks/studies_WB6/scripts/wb6_site_check.py notebooks/studies_WB6/outputs/capacity_note/<run> notebooks/studies_WB6/manuscripts/<v>/stats/<Name>_Site_check.csv
-# figures 1-4: run notebooks/studies_WB6/publication_plots.ipynb (WEATHER_YEAR = 2025, DATESTAMP = '20261210')
+# figures 1-4: run notebooks/studies_WB6/publication_plots.ipynb (WEATHER_YEAR = 2025, DATESTAMP = '20261215')
 # citations: numbered Vancouver links + reference list, rendered from the .bib (re-run after editing citations)
 uv run python -m RESource.citations notebooks/studies_WB6/manuscripts/<v>/WB6_capacity_and_profiles_2025.md notebooks/studies_WB6/manuscripts/<v>/WB6_capacity_and_profiles_2025_References.bib
 cd notebooks/studies_WB6/manuscripts/<v>

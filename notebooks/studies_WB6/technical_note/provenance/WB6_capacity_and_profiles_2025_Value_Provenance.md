@@ -21,8 +21,8 @@ profile correlation and the 50/100/200 MW comparison) come from
 `stats/WB6_capacity_and_profiles_2025_Min_MW_sensitivity.csv` (`scripts/wb6_min_mw_sensitivity.py`;
 columns `lcoe_country_wavg`, `CF_country_wavg`, `cheapest_band_MW`, `cheapest_two_bands_share`,
 `smallest_band_MW`, `mean_r_member_vs_band`). The piece counts of [Section 4.6](#sec-cellpieces)
-(wind 426, solar 787) are the numbers of member IDs in `provenance/method_and_steps.json`
-(`steps.<code>.members`); the matching ERA5 cell counts (218 and 382) are the sums of `n_cells`
+(wind 394, solar 787) are the numbers of member IDs in `provenance/method_and_steps.json`
+(`steps.<code>.members`); the matching ERA5 cell counts (244 and 382) are the sums of `n_cells`
 in `clusters/WB6_2025_capacity_clusters.csv`. The existing wind farms of [Figure 1](#fig-clusters)
 are the 24 wind rows of [`data/validation_data/existing_VREs_WB6.csv`](../../../../data/validation_data/existing_VREs_WB6.csv) (columns `name`,
 `capacity_MW`, `status`, `coord_source`, `source`); 15 rows have no recorded source.
@@ -37,7 +37,7 @@ checked without a browser.
 1. **Build and open.** `uv sync --locked --extra dash && uv run resource-dash --out RESource_dash.html`,
    then open the file in a browser.
 2. **Load the six stores** with the file picker:
-   `results/WesternBalkanRegions/<code>/VRElow_2025_20261210/resources_WesternBalkanRegions_<code>_VRElow_2025_20261210.h5`
+   `results/WesternBalkanRegions/<code>/VRElow_2025_20261215/resources_WesternBalkanRegions_<code>_VRElow_2025_20261215.h5`
    for `AL BA XK ME MK RS`. The stores must have been post-processed with
    `wb6_capacity_note.py --write-store` ([Section 7.1](#sec-inputs)); the run metadata then shows
    `clusters_source` and `clusters_method`.
