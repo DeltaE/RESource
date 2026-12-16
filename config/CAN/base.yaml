@@ -37,7 +37,7 @@ region_mapping:
     name: Alberta
     land_area_km2: 642,317
     percentage_national_land_area: 7.1%
-    timezone_convert: Etc/GMT-7
+    timezone_convert: Etc/GMT+7 # UTC-7, Mountain Standard Time
     sub_region_mapping: {}
     GWA_country_code: CAN
     CRS_meters: EPSG:3577
@@ -46,7 +46,7 @@ region_mapping:
     name: Manitoba
     land_area_km2: 553,556
     percentage_national_land_area: 6.1%
-    timezone_convert: Etc/GMT-6
+    timezone_convert: Etc/GMT+6 # UTC-6, Central Standard Time
     sub_region_mapping: {}
     GWA_country_code: CAN
     CRS_meters: EPSG:3978
@@ -54,7 +54,7 @@ region_mapping:
     name: New Brunswick
     land_area_km2: 71,450
     percentage_national_land_area: 0.8%
-    timezone_convert: Etc/GMT-4
+    timezone_convert: Etc/GMT+4 # UTC-4, Atlantic Standard Time
     sub_region_mapping: {}
     GWA_country_code: CAN
     CRS_meters: EPSG:2950
@@ -62,7 +62,8 @@ region_mapping:
     name: Newfoundland and Labrador
     land_area_km2: 373,872
     percentage_national_land_area: 4.1%
-    timezone_convert: Etc/GMT-3.5
+    timezone_convert: Etc/GMT-3.5 # INVALID, unresolved: NL is UTC-3:30 (NST); Etc/GMT zones are whole hours only,
+      # so no Etc zone fits. A run for NL stops (ZoneInfoNotFoundError) until a convention is chosen.
     sub_region_mapping: {}
     GWA_country_code: CAN
     CRS_meters: EPSG:3347
@@ -70,7 +71,7 @@ region_mapping:
     name: Nova Scotia
     land_area_km2: 53,338
     percentage_national_land_area: 0.6%
-    timezone_convert: Etc/GMT-4
+    timezone_convert: Etc/GMT+4 # UTC-4, Atlantic Standard Time
     sub_region_mapping: {}
     GWA_country_code: CAN
     CRS_meters: EPSG:2950
@@ -78,7 +79,7 @@ region_mapping:
     name: Ontario
     land_area_km2: 917,741
     land_area_mi2: 354,348
-    timezone_convert: Etc/GMT-5
+    timezone_convert: Etc/GMT+5 # UTC-5, Eastern Standard Time
     percentage_national_land_area: 10.1%
     sub_region_mapping: {}
     GWA_country_code: CAN
@@ -87,7 +88,7 @@ region_mapping:
     name: Prince Edward Island
     land_area_km2: 5,660
     land_area_mi2: 2,185
-    timezone_convert: Etc/GMT-4
+    timezone_convert: Etc/GMT+4 # UTC-4, Atlantic Standard Time
     percentage_national_land_area: 0.1%
     sub_region_mapping: {}
     GWA_country_code: CAN
@@ -96,7 +97,7 @@ region_mapping:
     name: Québec
     land_area_km2: 1,365,128
     land_area_mi2: 527,088
-    timezone_convert: Etc/GMT-5
+    timezone_convert: Etc/GMT+5 # UTC-5, Eastern Standard Time
     percentage_national_land_area: 15.0%
     sub_region_mapping: {}
     GWA_country_code: CAN
@@ -105,7 +106,7 @@ region_mapping:
     name: Saskatchewan
     land_area_km2: 591,670
     land_area_mi2: 228,449
-    timezone_convert: Etc/GMT-6
+    timezone_convert: Etc/GMT+6 # UTC-6, Central Standard Time, no DST
     percentage_national_land_area: 6.5%
     sub_region_mapping: {}
     GWA_country_code: CAN
