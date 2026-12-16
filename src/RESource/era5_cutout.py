@@ -188,6 +188,41 @@ def prepare_cutout_with_retry(
             sleep(delay)
 
 
+def check_cutout_time_axis(times, start: str, end: str, path: str | Path = "") -> None:
+    """Raise if a cutout's hourly time axis does not span the expected UTC window.
+
+    ``atlite.Cutout`` loads an existing file as-is and ignores the requested
+    ``time`` slice, so a cached cutout built for another window (e.g. another
+    time zone) would otherwise be reused silently.
+
+    Parameters
+    ----------
+    times
+        The cutout's time coordinate (naive UTC timestamps).
+    start, end
+        Expected first and last hour, naive UTC, as from
+        ``AttributesParser.get_snapshot``.
+    path
+        Cutout file path, for the error message only.
+
+    Raises
+    ------
+    ValueError
+        If the first or last time stamp differs from ``start`` or ``end``.
+    """
+    index = pd.DatetimeIndex(times)
+    expected_start, expected_end = pd.Timestamp(start), pd.Timestamp(end)
+    if len(index) == 0:
+        raise ValueError(f"Cutout {path} has an empty time axis.")
+    if index[0] != expected_start or index[-1] != expected_end:
+        raise ValueError(
+            f"Cutout {path} spans {index[0]} to {index[-1]} (UTC), but the configured "
+            f"region time zone requires {expected_start} to {expected_end}. The file "
+            "was built for a different time window; move it aside and rerun to "
+            "rebuild it."
+        )
+
+
 class ERA5Cutout(AttributesParser):
     """
     ERA5 climate data cutout processor for renewable energy resource assessment.
@@ -452,8 +487,9 @@ class ERA5Cutout(AttributesParser):
         min_x, max_x, min_y, max_y = MBR.values()
 
         module = resolve_era5_module(self.cutout_config)
-        # An existing file at this path is loaded as-is; module only applies to
-        # new cutouts.
+        snapshot = self.get_snapshot(year=weather_year)
+        # An existing file at this path is loaded as-is (module and time slice
+        # apply only to new cutouts), so its time axis is checked below.
         cutout = atlite.Cutout(
             path=self.get_cutout_path(weather_year=weather_year),
             module=module,
@@ -461,8 +497,9 @@ class ERA5Cutout(AttributesParser):
             y=slice(min_y - dy, max_y + dy),  # Latitude
             dx=dx,
             dy=dy,
-            time=slice(*self.get_snapshot(year=weather_year)),
+            time=slice(*snapshot),
         )
+        check_cutout_time_axis(cutout.coords["time"].values, *snapshot, path=cutout.path)
 
         self.cds_memory_cleanup = utils.release_process_memory()
         utils.print_update(
