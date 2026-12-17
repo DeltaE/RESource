@@ -75,7 +75,7 @@ belongs in `src/RESource`, not in notebook cells.
   research traceability.
 - `Publication_resources_EGY360/`: notebooks supporting publication figures and
   sensitivity analysis.
-- `NREL_ATB_notebooks/`: technology-cost data preparation.
+- `NREL_ATB_notebooks/`: archived to `notebooks/archive/` (2026-12-16) with the removed `lcoe_calculator` module; kept for provenance, not runnable.
 - `enhancements/`: experimental features not part of the stable workflow.
 - notebooks directly in this directory: exploratory visualization and data
   inspection retained because they are not exact duplicates of the workflows.

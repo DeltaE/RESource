@@ -43,7 +43,6 @@ constraints, climate time series, capacity estimation, scoring, and clustering.
 - `RESource.visuals`: static and interactive result visualizations.
 - `RESource.utility`: configuration, download, file, and geospatial helpers.
 - `RESource.analytics`: sensitivity and multiyear analytical workflows.
-- `RESource.lcoe_calculator`: technology-cost extraction and LCOE processing.
 
 ## Command-line API
 

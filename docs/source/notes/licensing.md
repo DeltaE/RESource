@@ -19,10 +19,11 @@ and [official license text](https://www.apache.org/licenses/LICENSE-2.0).
    confirmation from the relevant copyright owner(s) before relicensing those
    contributions under Apache-2.0, or retain/replace separable code under its
    existing terms following legal review.
-2. Files under `src/RESource/lcoe_calculator/` identify code from ATB-calc. The
-   upstream project uses the BSD 3-Clause License and requires preservation of its
-   copyright, conditions, and disclaimer. A root-level third-party notice/license
-   inventory is needed in source and binary distributions.
+2. Code from ATB-calc (BSD 3-Clause) was in `src/RESource/lcoe_calculator/`.
+   It was not used by the RESource workflow and was removed on 2026-12-16, so no
+   ATB-calc source ships with the package now. Its two demo notebooks are kept for
+   provenance in `notebooks/archive/NREL_ATB_notebooks/`. The ATB cost CSVs under
+   `data/processed_data/` are NREL data, not code, and need attribution.
 3. Regional data and documentation identify additional data licenses and attribution
    requirements. Code licensing does not override those dataset terms. Generated or
    bundled data must be reviewed separately.
