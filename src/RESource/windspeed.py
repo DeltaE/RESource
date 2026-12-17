@@ -33,33 +33,41 @@ def impute_ERA5_windspeed_to_Cells(
         message=f"{__name__}| Calculating yearly mean windspeed and imputing to provincial Grid Cells named as 'windspeed_ERA5'",
     )
 
-    # Calculate yearly mean windspeed
-    wnd_ymean_df = (
-        cutout.data.wnd100m.groupby("time.year")
-        .mean("time")
-        .to_dataframe(name="windspeed_ERA5")
-        .reset_index()
-    )
+    return assign_era5_mean_windspeed(cutout.data["wnd100m"], region_grid_cells)
 
-    # Create a GeoDataFrame for spatial join
-    wnd_ymean_gdf = gpd.GeoDataFrame(
-        wnd_ymean_df, geometry=gpd.points_from_xy(wnd_ymean_df["x"], wnd_ymean_df["y"])
-    )
-    wnd_ymean_gdf.crs = region_grid_cells.crs
 
-    # Perform spatial join and drop unnecessary columns
-    region_grid_cells = gpd.sjoin(
-        region_grid_cells.rename(columns={"x": "x_dup", "y": "y_dup"}),
-        wnd_ymean_gdf,
-        predicate="intersects",
-    ).drop(columns=["x_dup", "y_dup", "lon", "lat", "index_right", "year"])
+def assign_era5_mean_windspeed(
+    wnd100m: xr.DataArray, cells: pd.DataFrame, tolerance: float = 1e-6
+) -> pd.DataFrame:
+    """Return ``cells`` with ``windspeed_ERA5``: the time-mean of ``wnd100m`` at each cell's pixel.
 
-    # Handle potential duplicate indices
-    # Resetting index to ensure unique index after join
-    # region_grid_cells = region_grid_cells.reset_index(drop=True)
-    region_grid_cells = region_grid_cells.drop_duplicates(subset=["geometry"])
+    Cells are matched to ERA5 pixels by their ``x``/``y`` centre coordinates, which are the
+    cutout grid coordinates. An earlier version used a spatial join of pixel centres with
+    cell polygons; centres on shared polygon edges matched several cells and
+    ``drop_duplicates`` kept an arbitrary pixel, so about a third of BC cells got a
+    neighbour's (or a wrong) value and others were dropped. Cells whose centre is not a
+    cutout pixel get NaN. All input rows and columns are kept.
 
-    return region_grid_cells
+    Args:
+        wnd100m: Hourly 100 m wind speed (m/s) with ``time``, ``y`` and ``x`` dimensions.
+        cells: Grid cells with ``x`` (longitude) and ``y`` (latitude) columns.
+        tolerance: Largest coordinate difference (degrees) accepted as the same pixel.
+
+    Returns:
+        A copy of ``cells`` with ``windspeed_ERA5`` (m/s) replaced or added.
+    """
+    mean = wnd100m.mean("time")
+    xs = mean["x"].to_numpy()
+    ys = mean["y"].to_numpy()
+    cx = cells["x"].to_numpy(dtype=float)
+    cy = cells["y"].to_numpy(dtype=float)
+    ix = np.abs(cx[:, None] - xs[None, :]).argmin(axis=1)
+    iy = np.abs(cy[:, None] - ys[None, :]).argmin(axis=1)
+    on_grid = (np.abs(xs[ix] - cx) <= tolerance) & (np.abs(ys[iy] - cy) <= tolerance)
+    values = mean.transpose("y", "x").to_numpy()[iy, ix].astype(float)
+    out = cells.copy()
+    out["windspeed_ERA5"] = np.where(on_grid, values, np.nan)
+    return out
 
 
 def scale_wind(row: pd.Series, wnd, method=2, reference_mean: float | None = None):
