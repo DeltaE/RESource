@@ -704,7 +704,7 @@ body[data-tab="story"] footer{display:none}
   <nav class="tabbar">
     <button data-tab="home">Stores</button><button data-tab="story">Story</button><button data-tab="land">Land analytics</button>
     <button data-tab="map">Map</button><button data-tab="supply">Supply</button><button data-tab="cluster">Cluster</button><button data-tab="profiles">Profiles</button>
-    <button data-tab="data">Data</button><button data-tab="about">About</button>
+    <button data-tab="quality">Quality</button><button data-tab="data">Data</button><button data-tab="about">About</button>
   </nav>
   <div class="hdr-right">
     <select id="storeSel" title="Active store"></select>
@@ -718,7 +718,7 @@ body[data-tab="story"] footer{display:none}
 <main>
   <section class="view" id="v-home"></section><section class="view" id="v-studies"></section><section class="view" id="v-story"></section><section class="view" id="v-land"></section>
   <section class="view" id="v-map"></section><section class="view" id="v-supply"></section><section class="view" id="v-cluster"></section><section class="view" id="v-profiles"></section>
-  <section class="view" id="v-compare"></section><section class="view" id="v-data"></section><section class="view" id="v-about"></section>
+  <section class="view" id="v-compare"></section><section class="view" id="v-quality"></section><section class="view" id="v-data"></section><section class="view" id="v-about"></section>
 </main>
 <div id="report-view" hidden><div class="report-tools"><button class="btn xs" id="report-print" disabled>Print / save PDF</button><button class="btn xs" id="report-close">Close</button><span id="report-status" role="status"></span></div><div id="report-pages"></div></div>
 <footer>RESource Dash 1.1.0 · reads RESource <code>.h5</code> stores in the browser with Pyodide · files never leave this computer · Delta E+ Research Group, SFU</footer>
@@ -731,7 +731,7 @@ body[data-tab="story"] footer{display:none}
 <script type="text/plain" id="worker-src">/* Pyodide engine. Runs in a Web Worker so the page stays responsive and so stores can
    be mounted with WORKERFS: h5py then reads only the bytes it needs, and a 1 GB store
    is never copied into memory. Python sources arrive in the init message. */
-let py = null, S = null, C = null, K = null, mounted = false;
+let py = null, S = null, C = null, K = null, Q = null, mounted = false;
 const say = (text) => self.postMessage({ type: 'status', text });
 
 async function init(cfg) {
@@ -746,6 +746,7 @@ async function init(cfg) {
   S = py.pyimport('store_summary');
   C = py.pyimport('config_reader');
   K = py.pyimport('cluster_explorer');
+  Q = py.pyimport('quality');
   py.FS.mkdirTree('/stores');
   return true;
 }
@@ -763,6 +764,7 @@ const cmds = {
   cellProfile: ({ name, tech, cell }) => S.cell_profile('/stores/' + name, tech, cell),
   compareCluster: ({ name, tech, clusterId }) => S.cluster_compare('/stores/' + name, tech, clusterId),
   preview: ({ name, key }) => S.table_preview('/stores/' + name, key),
+  quality: ({ name, tech }) => Q.quality_report_json('/stores/' + name, tech),
   csv: ({ name, key }) => S.table_csv('/stores/' + name, key),
   recluster: ({ payload }) => K.cluster_cells_json(payload),
   clusterProfiles: ({ names, tech, payload, context }) => K.cluster_profiles_csv(JSON.stringify(names.map((n) => '/stores/' + n)), tech, payload, context),
@@ -2377,6 +2379,37 @@ RD.ch = (function () {
     if (o === null || typeof o !== 'object') return `<b>${esc(o)}</b>`;
     return Object.entries(o).map(([k, val]) => (val !== null && typeof val === 'object') ? `<details ${depth < 1 ? 'open' : ''}><summary>${esc(k)}</summary>${tree(val, depth + 1)}</details>` : `<div class="leaf">${esc(k)}: <b>${esc(val)}</b></div>`).join('');
   }
+  RD.views.quality = {
+    srcIdx: 0, cache: new Map(),
+    src() { const a = RD.active(); return a.combined ? a.sources[Math.min(this.srcIdx, a.sources.length - 1)] : a; },
+    async render() {
+      const a = RD.active(), st = this.src(), t = RD.state.tech, v = $('#v-quality'), seq = this.seq = (this.seq || 0) + 1;
+      v.innerHTML = `<div class="eyebrow">Result quality</div><h1>Can these results be trusted?</h1>
+        <div class="controls" id="qa-c">${a.combined ? `<label>Region <select class="in" id="qa-src">${a.sources.map((x, i) => `<option value="${i}" ${x === st ? 'selected' : ''}>${esc(x.region)}</option>`).join('')}</select></label>` : ''}</div>
+        <div id="qa-b"><div class="absent">Running checks on ${esc(st.name)}</div></div>`;
+      $('#qa-c').appendChild(RD.techSeg(() => this.render()));
+      if ($('#qa-src')) $('#qa-src').onchange = (e) => { this.srcIdx = +e.target.value; this.render(); };
+      const k = st.mount + '|' + t;
+      let r = this.cache.get(k);
+      if (!r) { try { r = await RD.engine.json('quality', { name: st.mount, tech: t }); this.cache.set(k, r); } catch (e) { $('#qa-b').innerHTML = `<div class="banner crit">${esc(e.message)}</div>`; return; } }
+      if (seq !== this.seq) return;
+      const chip = { fail: 'bad', warn: 'warn', ok: 'ok', info: '' }, c = r.counts;
+      const rowsTable = (ch) => ch.rows.length ? `<details><summary class="small">${ch.rows.length} listed cells</summary><div class="scroll" style="max-height:260px"><table class="t"><thead><tr>${ch.cols.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${ch.rows.map((row) => `<tr>${row.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>` : '';
+      const checks = r.checks.map((ch) => `<div class="card" style="margin-bottom:8px"><div class="cc-head"><h3><span class="chip ${chip[ch.status]}">${ch.status}</span> ${esc(ch.title)}</h3></div>${ch.detail ? `<div class="note">${esc(ch.detail)}</div>` : ''}${rowsTable(ch)}</div>`).join('');
+      const hists = r.distributions.filter((d) => d.hist).map((d) => {
+        const e = d.hist.edges, cats = d.hist.counts.map((_, i) => RD.fmt.sig((e[i] + e[i + 1]) / 2));
+        const s = d.stats;
+        return CH.card({ title: `${d.label} (${d.unit}) · eligible cells`, svg: CH.bars({ cats, series: [{ name: d.label, cls: 's-' + t, vals: d.hist.counts }], yLabel: 'Cells', unit: 'cells', labels: false }),
+          chips: [`n ${d.n}`, `p5 ${s.p5}`, `median ${s.p50}`, `p95 ${s.p95}`, `max ${s.max}`],
+          info: 'Clipped to the 0.5–99.5 percentile range so one extreme cell does not flatten the shape. The outlier check lists the extremes.',
+          csv: () => [['bin_centre', 'cells'], ...cats.map((x, i) => [x, d.hist.counts[i]])] });
+      });
+      $('#qa-b').innerHTML = `<div class="controls"><span class="chip bad">${c.fail} fail</span><span class="chip warn">${c.warn} warn</span><span class="chip ok">${c.ok} ok</span><span class="chip">${c.info} info</span><span class="small muted">${r.n_cells} cells · checks from quality.py; outliers |robust z| &gt; ${r.outlier_z} (review convention)</span></div>
+        <div class="grid" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)"><div>${checks || '<div class="absent">No check applies to this store.</div>'}</div><div class="grid" id="qa-h"></div></div>`;
+      hists.forEach((h) => $('#qa-h').appendChild(h));
+    },
+  };
+
   RD.views.data = {
     key: null,
     async show(key) {
@@ -2456,6 +2489,7 @@ RD.ch = (function () {
       { sel: '.tabbar button[data-tab="supply"]', text: 'Supply ranks capacity from cheapest to most expensive.' },
       { sel: '.tabbar button[data-tab="cluster"]', text: 'Cluster regroups the cells into your own clusters and exports their profiles.' },
       { sel: '.tabbar button[data-tab="profiles"]', text: 'Profiles shows when the resource produces, by hour and by season.' },
+      { sel: '.tabbar button[data-tab="quality"]', text: 'Quality runs checks on the stored results: impossible values, outliers, relations, built plants in excluded cells.' },
       { sel: '.tabbar button[data-tab="data"]', text: 'Data lists every table and layer in the store, with CSV export.' },
       { sel: '.engine', text: 'This light shows the Python engine that reads stores inside your browser.' },
       { sel: '#themeBtn', text: 'Switch between light and dark.' },

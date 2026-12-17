@@ -218,6 +218,17 @@ class RoutingConfig:
         (8.0, BV_TERRAIN["rolling_hill"]),
         (float("inf"), BV_TERRAIN["mountain"]),
     )
+    # Hard barriers (reVX-style): vector files (protected areas, exclusion zones) whose
+    # pixels become impassable. Paths only; the files are the analyst's evidence.
+    barrier_paths: tuple[str, ...] = ()
+    # Friction overlays: (vector file, multiplier). Inside the shapes the pixel friction
+    # is multiplied, e.g. 0.8 along an existing right-of-way or 3.0 in a sensitive zone.
+    # Multipliers are ANALYST ASSUMPTIONS and are written to the run metadata.
+    friction_overlays: tuple[tuple[str, float], ...] = ()
+    # Node headroom (see RESource.grid_capacity): targets whose known headroom is below
+    # this MW are dropped. None = no capacity check (the earlier behaviour).
+    required_headroom_mw: float | None = None
+    keep_unknown_headroom: bool = True
 
 
 # ── store I/O ────────────────────────────────────────────────────────────────
@@ -311,6 +322,41 @@ def build_friction(corine_path: Path, cfg: RoutingConfig) -> Surface:
         slope_mult = slope_multiplier(Path(cfg.dem_path), transform, crs, friction.shape, cfg)
         friction = np.where(valid, np.fmax(friction, slope_mult), np.nan)
     return Surface(friction=friction, transform=transform, crs=crs)
+
+
+def _rasterize_vector(path: str, surface: Surface) -> np.ndarray:
+    g = gpd.read_file(path)
+    if g.crs is None:
+        raise ValueError(f"{path}: no CRS recorded; refusing to guess one")
+    g = g.to_crs(surface.crs)
+    return features.rasterize(
+        ((geom, 1) for geom in g.geometry if geom is not None),
+        out_shape=surface.shape,
+        transform=surface.transform,
+        fill=0,
+        all_touched=True,
+        dtype="uint8",
+    ).astype(bool)
+
+
+def apply_vector_layers(surface: Surface, cfg: RoutingConfig) -> tuple[Surface, dict]:
+    """Apply ``cfg.friction_overlays`` then ``cfg.barrier_paths`` to a friction surface.
+
+    Overlays multiply friction inside their shapes (applied in order). Barriers set it to
+    nan (impassable), the same convention as nodata. Returns the new surface and pixel
+    counts for the run metadata.
+    """
+    fr = surface.friction.copy()
+    report: dict = {"overlays": [], "barriers": []}
+    for path, mult in cfg.friction_overlays:
+        m = _rasterize_vector(path, surface) & np.isfinite(fr)
+        fr[m] *= float(mult)
+        report["overlays"].append({"path": path, "multiplier": float(mult), "pixels": int(m.sum())})
+    for path in cfg.barrier_paths:
+        m = _rasterize_vector(path, surface) & np.isfinite(fr)
+        fr[m] = np.nan
+        report["barriers"].append({"path": path, "pixels": int(m.sum())})
+    return Surface(friction=fr, transform=surface.transform, crs=surface.crs), report
 
 
 # ── slope term (DEM) ─────────────────────────────────────────────────────────
@@ -752,18 +798,40 @@ def run(
     cfg: RoutingConfig | None = None,
     write_store: bool = False,
     extra_lines: gpd.GeoDataFrame | None = None,
+    headroom: pd.DataFrame | None = None,
+    headroom_key: str = "name",
 ) -> dict[str, Path]:
     """Route every cell in ``store`` and write the table, routes and metadata.
 
     ``extra_lines`` (columns power, voltage) are added to the store's grid features,
-    e.g. OSM transmission lines for a store that holds only substations.
+    e.g. OSM transmission lines for a store that holds only substations. ``headroom``
+    (from :func:`RESource.grid_capacity.load_headroom`) is matched to targets on
+    ``headroom_key``; with ``cfg.required_headroom_mw`` set, full nodes are dropped.
     """
+    from RESource.grid_capacity import attach_headroom, filter_by_headroom
+
     cfg = cfg or RoutingConfig()
     cells, lines = read_store(store)
     if extra_lines is not None:
         lines = pd.concat([lines, extra_lines.to_crs(lines.crs)], ignore_index=True)
     targets = select_targets(lines, cfg)
+    headroom_report = None
+    if headroom is not None:
+        targets = attach_headroom(targets, headroom, headroom_key)
+        n0 = len(targets)
+        if cfg.required_headroom_mw is not None:
+            targets = filter_by_headroom(
+                targets, cfg.required_headroom_mw, cfg.keep_unknown_headroom
+            ).copy()
+            targets["target_id"] = np.arange(len(targets))
+        headroom_report = {
+            "n_targets_before": n0,
+            "n_targets_after": int(len(targets)),
+            "n_unknown_headroom": int(targets["headroom_mw"].isna().sum()),
+            "required_headroom_mw": cfg.required_headroom_mw,
+        }
     surface = build_friction(corine, cfg)
+    surface, layer_report = apply_vector_layers(surface, cfg)
     table, routes = route_cells(cells, targets, surface, cfg)
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -786,12 +854,17 @@ def run(
         "targets_by_type": targets["power"].value_counts().to_dict(),
         "extra_lines": int(0 if extra_lines is None else len(extra_lines)),
         "n_unrouted": int(table["routed_length_km"].isna().sum()),
-        "assumptions": "CLC friction multipliers and unknown_friction are analyst assumptions.",
+        "vector_layers": layer_report,
+        "headroom": headroom_report,
+        "assumptions": "CLC friction multipliers, unknown_friction and overlay multipliers "
+        "are analyst assumptions.",
     }
     paths["meta"].write_text(json.dumps(meta, indent=2), encoding="utf-8")
     if write_store:
         with pd.HDFStore(store, "a") as s:
-            s.put("routing/cells", table, format="table")
+            # fixed format, like every other store table: the dash's h5py reader
+            # (RESource.dash.store_reader) cannot rebuild PyTables "table" frames
+            s.put("routing/cells", table, format="fixed")
     return paths
 
 
@@ -804,13 +877,30 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--min-voltage-kv", type=float, default=110.0)
     ap.add_argument("--discount-rate", type=float, default=0.07)
     ap.add_argument("--write-store", action="store_true")
+    ap.add_argument("--dem", help="DEM (GeoTIFF/VRT) for the slope term")
+    ap.add_argument("--barrier", action="append", default=[], help="vector file; repeatable")
+    ap.add_argument("--overlay", action="append", default=[], help="PATH=MULTIPLIER; repeatable")
+    ap.add_argument("--headroom-csv", type=Path, help="node headroom table (node, headroom_mw)")
+    ap.add_argument("--required-headroom-mw", type=float)
     a = ap.parse_args(argv)
+    overlays = tuple((p.rsplit("=", 1)[0], float(p.rsplit("=", 1)[1])) for p in a.overlay)
     cfg = RoutingConfig(
         resolution_m=a.resolution_m,
         min_line_voltage_v=a.min_voltage_kv * 1000,
         discount_rate=a.discount_rate,
+        dem_path=a.dem,
+        barrier_paths=tuple(a.barrier),
+        friction_overlays=overlays,
+        required_headroom_mw=a.required_headroom_mw,
     )
-    for k, p in run(a.store, a.corine, a.out, cfg, a.write_store).items():
+    headroom = None
+    if a.headroom_csv:
+        from RESource.grid_capacity import load_headroom
+
+        headroom = load_headroom(
+            {"path": str(a.headroom_csv), "columns": {"node": "node", "headroom_mw": "headroom_mw"}}
+        )
+    for k, p in run(a.store, a.corine, a.out, cfg, a.write_store, headroom=headroom).items():
         print(f"{k}: {p}")
 
 

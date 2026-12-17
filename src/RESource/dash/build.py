@@ -2,8 +2,8 @@
 
 The HTML has no server-side data baked in — it's a static file plus whatever
 ``.h5`` store(s) the user picks in their own browser. What's generated here is
-the inlined copy of five Python modules' source (``store_reader.py``,
-``store_summary.py``, ``config_reader.py``, ``cluster_explorer.py`` and the
+the inlined copy of six Python modules' source (``store_reader.py``,
+``store_summary.py``, ``config_reader.py``, ``cluster_explorer.py``, ``quality.py`` and the
 package's ``cost_bands.py``) that the page's Web Worker writes
 to a virtual filesystem and imports into a real Pyodide interpreter at
 runtime — so the in-browser HDF5 reader and summarizer never drift from the
@@ -22,7 +22,13 @@ from RESource import utility as utils
 
 DEFAULT_OUTPUT = utils.get_root() / "RESource_dash.html"
 
-_PY_MODULES = ("store_reader.py", "store_summary.py", "config_reader.py", "cluster_explorer.py")
+_PY_MODULES = (
+    "store_reader.py",
+    "store_summary.py",
+    "config_reader.py",
+    "cluster_explorer.py",
+    "quality.py",
+)
 
 
 def _template_env() -> Environment:
