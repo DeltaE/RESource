@@ -1,0 +1,21 @@
+# Zotero reference sync (src/RESource/zotero_sync.py), same mechanism as PyPSA_BC.
+# Author: Md Eliasinul Islam
+#
+# WHERE THE SYNC GOES: the personal Zotero library of the key owner (My Library),
+# collection  PhD_Thesis > CH_01_RESource. The script never writes to any other
+# collection and never deletes or edits existing items. The exported references.bib /
+# references.json next to each manuscript are copies of that collection.
+# Zotero is the source of truth; do not edit the .bib.
+#
+# Run:  uv run python -m RESource.zotero_sync --paper bc_iul_policy_brief [--apply]
+zotero:
+  credentials: credentials/zotero_api.yaml   # git-ignored; one line "<username>:<api key>"
+  library: user
+  collection: PhD_Thesis/CH_01_RESource
+  papers:
+    bc_iul_policy_brief:
+      manuscript: studies/2026-CAN/policy_brief_iul/manuscript.md
+      # Data and software sources whose DOIs are not in the manuscript text.
+      extra_dois: []
+      # Items already in the library without a DOI, filed by item key.
+      existing_items: {}
