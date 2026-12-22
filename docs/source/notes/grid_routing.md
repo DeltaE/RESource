@@ -210,15 +210,10 @@ adds 8 USD/MWh at the median.
 Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.
 
-Figures: `notebooks/studies_Canada/outputs/grid_routing/BC/figures/slope_BC.png`,
-`notebooks/studies_WB6/outputs/grid_routing/figures/slope_WB6.png`.
-
-Notebooks: `notebooks/studies_WB6/WB6_grid_routing.ipynb`,
-`notebooks/studies_Canada/BC_grid_routing.ipynb`. Earlier outputs:
-`notebooks/*/outputs/grid_routing/_analyst_friction/` (analyst values) and
-`_bv_noslope/` (B&V, no slope). Explainers:
-`notebooks/studies_WB6/explainers/grid_routing/`,
-`notebooks/studies_Canada/explainers/grid_routing/`. The explainers show the slope results.
+A sample notebook is `notebooks/post_processing/WB6_grid_routing.ipynb`. The full notebooks,
+figures and earlier outputs (analyst friction values; B&V without slope) are in the study
+repositories [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) (`notebooks/studies_WB6/`) and
+[VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada) (`notebooks/studies_Canada/`).
 
 ## 6. Verification
 
@@ -262,7 +257,7 @@ Notebooks: `notebooks/studies_WB6/WB6_grid_routing.ipynb`,
 10. **The shared network is a prototype.** It has no hub location, no trunk sizing by MW, and
     is not rerun with the B&V values.
 11. **Routes have not been validated against real connections.** The BC Call for Power 2024
-    points of interconnection are still unverified (placeholder P3 in `studies/2026-CAN`).
+    points of interconnection are still unverified (placeholder P3 in `studies/2026-CAN` of the Canada study repository).
 12. **B&V costs are WECC (US) 2014 values.** They are applied to the store's 2.6 M$/km without
     inflation or currency adjustment. The multipliers are ratios, so this matters only for the
     derived tap cost.

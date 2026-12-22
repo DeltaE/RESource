@@ -214,6 +214,23 @@ See [`docs/examples/CAN_BC_solar_report.html`](docs/examples/CAN_BC_solar_report
 
 ------
 
+## 🗺️ Studies using RESource
+
+This repository holds the tool: source code, tests, documentation, sample configurations and
+a few sample notebooks. Each study keeps its data, post-processing, manuscripts and reports in
+its own repository, with RESource as a submodule in `models/RESource`.
+
+| Study | Repository | Scope |
+|---|---|---|
+| Canada and British Columbia | [VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada) | BC wind and solar clusters for PyPSA, wind variability and climate, investigative licences and the grid, other provinces. Includes the [published BC paper](https://doi.org/10.1016/j.energ.2026.100077) |
+| Western Balkans (WB6) | [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) | Solar and wind capacity, cost bands and hourly profiles for six countries |
+| Bangladesh | [VRE_studies_BGD](https://github.com/eliasinul/VRE_studies_BGD) | Weather-driven solar and wind potential of the eight divisions, and energy planning under uncertainty |
+
+The study repositories are private while the work is under way, so their links open only for
+people with access.
+
+------
+
 ## 📋 Key Features
 
 - **🌍 Multi-Regional**: Canada, Western Balkans, and custom regions

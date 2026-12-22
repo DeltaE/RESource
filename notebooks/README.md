@@ -14,7 +14,7 @@ notebook cell.
 
 ## BC weather-resource variability and droughts
 
-`studies_Canada/BC_weather_drought.ipynb` analyzes the 2005–2024 BC annual
+`post_processing/BC_weather_drought.ipynb` analyzes the 2005–2024 BC annual
 cutouts, including joint low wind and solar resource days, event durations,
 seasonality, threshold sensitivity and an interactive animation. It needs the
 GADM BC boundary in `data/processed_data/regions/` and all 20 annual files under
@@ -27,7 +27,7 @@ portable HTML report (the output must not already exist):
 
 ```bash
 uv run python -m RESource.analytics.weather_report \
-  notebooks/studies_Canada/BC_weather_drought.ipynb \
+  notebooks/post_processing/BC_weather_drought.ipynb \
   --output results/Studies/BC_ERA5_weather_years/weather_2005_2024_new.html
 ```
 
@@ -58,7 +58,6 @@ See the map's provenance section for source files, checksums and missing hours.
 
 The maintained end-to-end regional workflows are:
 
-- `workflows/resources_playground_BC.ipynb`
 - `workflows/resources_playground_CAN.ipynb`
 - `workflows/resources_playground_WB6.ipynb`
 
@@ -67,17 +66,22 @@ belongs in `src/RESource`, not in notebook cells.
 
 ## Organization
 
-- `workflows/`: primary end-to-end examples.
-- `case_studies/`: case-specific analyses and external-result validation.
-- `validation/`: data and output validation notebooks.
-- `case_playground/` and `WB6/`: exploratory regional analysis retained for
-  research traceability.
-- `Publication_resources_EGY360/`: notebooks supporting publication figures and
-  sensitivity analysis.
-- `NREL_ATB_notebooks/`: archived to `notebooks/archive/` (2026-12-16) with the removed `lcoe_calculator` module; kept for provenance, not runnable.
+This folder holds samples only. Study notebooks live in the study repositories:
+[VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada), [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) and [VRE_studies_BGD](https://github.com/eliasinul/VRE_studies_BGD).
+
+- `workflows/`: end-to-end runs for Canada and the Western Balkans.
+- `explore_store.ipynb`: open a results store and plot from it.
+- `post_processing/`: samples of work on finished runs:
+  - `WB6_grid_routing.ipynb`: grid connection by least-cost routing.
+  - `BC_weather_drought.ipynb`: variability and resource droughts from ERA5.
+- `Publication_resources_EGY360/`: figures and sensitivity analysis of the
+  [published BC paper](https://doi.org/10.1016/j.energ.2026.100077), also kept in the
+  Canada study repository.
 - `enhancements/`: experimental features not part of the stable workflow.
-- notebooks directly in this directory: exploratory visualization and data
-  inspection retained because they are not exact duplicates of the workflows.
+- `archive/NREL_ATB_notebooks/`: provenance of the removed `lcoe_calculator` module; not runnable.
+
+The samples keep their saved outputs. Rerunning them needs the inputs or stores they name:
+run the workflow for the region first, or work in the study repository, where they are complete.
 
 ## Maintenance policy
 
@@ -93,30 +97,11 @@ many analyses require large external datasets and service credentials.
 
 ## WB6 combined analytics
 
-In the `studies_WB6` notebooks, select the same scenario, weather year and
-datestamp for all regional stores. The cell and land notebooks read regional
-stores and do not create a combined store. The cell notebook uses stores under
-`results/<country>/<region>/<run_tag>/`; the land notebook also checks the
-legacy `data/store/` location if a results store is missing. The population notebook produces its
-map without a combined store. They write each run to
-`notebooks/studies_WB6/outputs/<cells|lands|population>/<timestamp>/` (git-ignored).
-The run's `figures/` folder holds images and `images.md` describes them.
-
-In the cell notebook, capacity haircuts are read from each regional store's
-metadata. For stores without that metadata, it uses the previous WB6 plotting
-values (solar 0.8, wind 0.6). It records the factors, source, and explanatory
-notes in those same regional stores. It also writes separate adjusted cell and
-cluster capacities under `capacity_haircuts/`, preserving the original tables.
-Regional factors must agree for a combined plot. Solar 0.8 retains 80% of
-capacity (a 20% reduction); wind 0.6 retains 60% (a 40% reduction). LCOE and
-capacity-factor profiles are not recalculated.
-
-The dashboard uses adjusted capacities when these tables validate against the
-originals and reports the reductions. Its Data tab previews and exports original
-tables as stored; the adjusted tables can be selected separately. If source
-tables later change, the dashboard warns and shows original capacities instead.
-Rebuild the dashboard after code changes. Existing stores are updated when the
-cell notebook's store-loading cell runs.
+The dashboard uses adjusted capacities when a store holds validated `capacity_haircuts/`
+tables, and reports the reductions. Its Data tab previews and exports the original tables as
+stored. If source tables later change, the dashboard warns and shows original capacities
+instead. The notebooks that write these tables, with the WB6 factors and assumptions, are in
+[VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6).
 
 ## Publishing notebook studies
 
