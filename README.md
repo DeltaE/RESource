@@ -3,7 +3,10 @@
 
 __One of the many solutions ?__
 
-<img src="src/RESource/assets/logo/logo_dash_animated.svg" alt="RESource logo" width="250"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/source/_static/brand/resource-morph.svg">
+  <img src="docs/source/_static/brand/resource-morph-light.svg" alt="RESource logo" width="250">
+</picture>
 
 __A Modular and Transparent Open-Source Framework for Sub-National Assessment of Solar and Land-based Wind Potential.__
 
