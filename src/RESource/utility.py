@@ -99,15 +99,17 @@ _TIMING_PREFIX = ""
 
 
 def get_root() -> Path:
-    ROOT = next(
-        (
-            path.resolve()
-            for path in (Path.cwd(), *Path.cwd().parents)
-            if (path / "pyproject.toml").is_file() and (path / "src" / "RESource").is_dir()
-        ),
-        Path.cwd().resolve(),
-    )
-    return ROOT
+    """Folder that ``config/``, ``data/`` and ``results/`` are resolved from.
+
+    The nearest folder, from the working directory upwards, with a ``pyproject.toml``
+    next to either ``src/RESource`` (a RESource checkout) or ``models/RESource`` (a study
+    repository that uses RESource as a submodule). Otherwise the working directory.
+    """
+    for path in (Path.cwd(), *Path.cwd().parents):
+        has_package = (path / "src/RESource").is_dir() or (path / "models/RESource").is_dir()
+        if (path / "pyproject.toml").is_file() and has_package:
+            return path.resolve()
+    return Path.cwd().resolve()
 
 
 def set_timing_context(prefix: str) -> None:
