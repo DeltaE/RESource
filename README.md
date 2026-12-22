@@ -178,7 +178,7 @@ to run RESource.
 > **Several projects sharing the same keys? We suggest [el_claviger](https://github.com/eliasinul/Claviger).**
 > It keeps API keys and solver licences (such as Gurobi, for models that use RESource outputs) in
 > one local folder, links them into each project and can make an encrypted backup.
-> el_claviger is optional, and its repository is private, so the link opens only for people with access.
+> el_claviger is optional, and its repository is public.
 
 With el_claviger cloned next to RESource and your keys saved in it, run:
 
