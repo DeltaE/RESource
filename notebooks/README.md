@@ -61,7 +61,6 @@ The maintained end-to-end regional workflows are:
 - `workflows/resources_playground_BC.ipynb`
 - `workflows/resources_playground_CAN.ipynb`
 - `workflows/resources_playground_WB6.ipynb`
-- `workflows/resources_playground_BGD.ipynb`
 
 These notebooks demonstrate orchestration and analysis. Reusable implementation
 belongs in `src/RESource`, not in notebook cells.
