@@ -42,6 +42,12 @@ def sample_rasters_at_points(raster_paths: dict[str, Path], points: gpd.GeoSerie
 print_level_base = 3
 
 
+def in_bounds(x: np.ndarray, y: np.ndarray, bounds) -> np.ndarray:
+    """Whether each point is inside ``bounds`` (min x, min y, max x, max y), edges included."""
+    min_x, min_y, max_x, max_y = bounds
+    return (x >= min_x) & (x <= max_x) & (y >= min_y) & (y <= max_y)
+
+
 @dataclass
 class GWACells(AttributesParser):
     """
@@ -874,12 +880,14 @@ class GWACells(AttributesParser):
             message=f"{__name__}| Calculating aggregated values for ERA5 Cell's...",
         )
 
+        pixels = self.gwa_cells_gdf
+        x, y = pixels.geometry.x.to_numpy(), pixels.geometry.y.to_numpy()
         column_name = aggregation_level
         for region in _era5_cells_[column_name].unique():
             _era5_cells_region = _era5_cells_[_era5_cells_[column_name] == region]
 
-            # Perform overlay operation
-            _data_ = self.gwa_cells_gdf.overlay(
+            # Large provinces have tens of millions of pixels: overlay only those near the region
+            _data_ = pixels[in_bounds(x, y, _era5_cells_region.total_bounds)].overlay(
                 _era5_cells_region, how="intersection", keep_geom_type=False
             )
 
