@@ -102,3 +102,52 @@ def test_scale_cutout_wind_changes_only_wind(tmp_path):
     np.testing.assert_allclose(scaled.data["roughness"].values, 0.1)
     np.testing.assert_allclose(cutout.data["wnd100m"].values, 8.0)  # original untouched
     assert not any(tmp_path.iterdir())  # nothing written
+
+
+def test_ensemble_change_factors_drops_empty_member():
+    from RESource.climate_projection import ensemble_change_factors
+
+    good = _daily(list(range(2000, 2002)) + [2010, 2011], lambda t: 2.0 if t.year < 2005 else 3.0)
+    da = xr.concat([good, good.where(False)], dim=pd.Index(["a", "b"], name="member_id"))
+    cf = ensemble_change_factors(da, (2000, 2001), (2010, 2011))
+    assert cf.member_id.values.tolist() == ["a"]
+    np.testing.assert_allclose(cf.values, 1.5)
+
+
+def test_select_corner_cases():
+    from RESource.climate_projection import select_corner_cases
+
+    t = pd.DataFrame(
+        {
+            "member": list("abcde"),
+            "d_annual_rel_pct": [-3.0, -1.0, 0.0, 1.0, 4.0],
+            "d_JJA_pp": [-1.0, -2.0, 0.0, 0.5, -0.5],
+        }
+    )
+    assert select_corner_cases(t) == {"low": "a", "mid": "c", "high": "e", "seasonal_low": "b"}
+    t.loc[1, "d_JJA_pp"] = 0.0  # seasonal minimum is now 'a', already 'low'
+    assert "seasonal_low" not in select_corner_cases(t)
+    with pytest.raises(ValueError, match="one row per member"):
+        select_corner_cases(pd.concat([t, t]))
+
+
+@pytest.mark.parametrize(
+    "contiguous, n_years, suffix", [(False, 4, ".nc"), (True, 6, "_allyears.nc")]
+)
+def test_fetch_region_ensemble_year_selection(tmp_path, monkeypatch, contiguous, n_years, suffix):
+    import RESource.climate_projection as cp
+
+    da = _daily([2000, 2005], lambda t: 1.0).expand_dims(member_id=["A.B"]).rename("sfcWind")
+    monkeypatch.setattr(cp, "open_na_cordex", lambda r: da.to_dataset())
+    path = cp.fetch_region_ensemble(
+        NACordexRequest(),
+        (-120.0, 50.0, -119.5, 50.5),
+        tmp_path,
+        "T",
+        baseline=(2000, 2001),
+        future=(2004, 2005),
+        contiguous=contiguous,
+    )
+    assert path.name.endswith(f"_2000-2005{suffix}")
+    years = np.unique(xr.open_dataset(path).time.dt.year.values)
+    assert len(years) == n_years

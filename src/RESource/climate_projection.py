@@ -34,11 +34,15 @@ Reading the Zarr stores over HTTPS needs the optional packages ``aiohttp`` and
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import xarray as xr
+
+logger = logging.getLogger(__name__)
 
 NA_CORDEX_BASE_URL = "https://ncar-na-cordex.s3-us-west-2.amazonaws.com"
 NA_CORDEX_DOI = "10.5065/D6SJ1JCH"
@@ -198,3 +202,108 @@ def scale_cutout_wind(cutout, factor: xr.DataArray, wind_var: str = "wnd100m"):
     if virtual.exists():  # atlite would load that file instead of `data`
         raise FileExistsError(virtual)
     return atlite.Cutout(path=virtual, data=data)
+
+
+# ----------------------------------------------------------------- region adapter
+def fetch_region_ensemble(
+    request: NACordexRequest,
+    bounds: tuple[float, float, float, float],
+    cache_dir: Path,
+    region_tag: str,
+    baseline: tuple[int, int] = (1976, 2005),
+    future: tuple[int, int] = (2041, 2070),
+    members: list[str] | None = None,
+    contiguous: bool = False,
+) -> Path:
+    """Download (once) a region's baseline + future daily series for every member.
+
+    The cache file name records variable, grid, bias, scenario, region and years, so
+    one cache directory can hold several regions. An existing file is reused as is.
+
+    Args:
+        request: Which NA-CORDEX store to read.
+        bounds: ``(lon_min, lat_min, lon_max, lat_max)`` in degrees, inside North America
+            (NA-CORDEX covers no other domain).
+        cache_dir: Directory for the NetCDF cache (keep it git-ignored).
+        region_tag: Short region name used in the file name, e.g. ``"BC"``.
+        baseline, future: Inclusive year windows. Historical runs end in 2005.
+        members: ``member_id`` values to keep; ``None`` keeps all.
+        contiguous: If ``True``, keep every year from ``baseline[0]`` to ``future[1]``
+            (for time-series plots); the file name then ends in ``_allyears``. If
+            ``False`` (default), keep only the two windows, which is all the delta
+            method needs; the name gives only the first and last year.
+
+    Returns:
+        Path of the cached NetCDF.
+    """
+    r = request
+    name = (
+        f"{r.variable}_{r.frequency}_{r.grid}_{r.bias}_{r.scenario}_{region_tag}_"
+        f"{'allmembers' if members is None else 'subset'}_{baseline[0]}-{future[1]}"
+        f"{'_allyears' if contiguous else ''}.nc"
+    )
+    path = Path(cache_dir) / name
+    if path.exists():
+        return path
+    da = subset_region(open_na_cordex(r)[r.variable], bounds, members=members)
+    if contiguous:
+        years = list(range(baseline[0], future[1] + 1))
+    else:
+        years = [*range(baseline[0], baseline[1] + 1), *range(future[0], future[1] + 1)]
+    da = da.sel(time=da.time.dt.year.isin(years))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    logger.info("downloading %s: %d members, %.0f MB", name, da.sizes["member_id"], da.nbytes / 1e6)
+    da.load().to_dataset().to_netcdf(path)
+    return path
+
+
+def ensemble_change_factors(
+    da: xr.DataArray,
+    baseline: tuple[int, int] = (1976, 2005),
+    future: tuple[int, int] = (2041, 2070),
+    min_baseline: float = DEFAULT_MIN_BASELINE_WIND,
+) -> xr.DataArray:
+    """Monthly change factors for every ``member_id``; members with no data are dropped.
+
+    A member whose factor is NaN everywhere (gaps in a window) is removed with a warning,
+    so downstream ranking never picks an empty member.
+    """
+    cf = change_factor(
+        monthly_climatology(da, *baseline), monthly_climatology(da, *future), min_baseline
+    )
+    if "member_id" in cf.dims:
+        bad = [str(m) for m in cf.member_id.values if bool(cf.sel(member_id=m).isnull().all())]
+        if bad:
+            logger.warning("dropping members without data: %s", bad)
+            cf = cf.drop_sel(member_id=bad)
+    return cf
+
+
+def select_corner_cases(
+    changes: pd.DataFrame,
+    annual: str = "d_annual_rel_pct",
+    seasonal: str | None = "d_JJA_pp",
+    member: str = "member",
+) -> dict[str, str]:
+    """Pick corner-case members from a per-member table of regional changes.
+
+    Cases: ``low`` (most negative ``annual``), ``mid`` (closest to the ensemble median of
+    ``annual``), ``high`` (most positive ``annual``) and, if ``seasonal`` is given,
+    ``seasonal_low`` (most negative ``seasonal``) when it is not already one of the three.
+    The metric columns are whatever the study computed (e.g. change in regional mean
+    capacity factor), so the ranking is in the study's own units.
+
+    Ties resolve to the first member in table order.
+    """
+    t = changes.set_index(member)
+    if t.index.duplicated().any():
+        raise ValueError("one row per member expected; filter by scenario first")
+    a = t[annual].dropna()
+    if a.empty:
+        raise ValueError(f"no values in {annual!r}")
+    cases = {"low": a.idxmin(), "mid": (a - a.median()).abs().idxmin(), "high": a.idxmax()}
+    if seasonal is not None:
+        s = t[seasonal].dropna().idxmin()
+        if s not in cases.values():
+            cases["seasonal_low"] = s
+    return {k: str(v) for k, v in cases.items()}

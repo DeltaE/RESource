@@ -52,6 +52,11 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_workflow_clustering.py` | Clustering runs only when requested, and the CLI and multi-year runs pass that choice through | — |
 | `test_atb_cost_year.py` | The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer | — |
 | `test_land_analytics.py`, `test_dash_land_analytics.py` | Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes. | — |
+| `test_grid_routing.py` | Least-cost grid routes go around barriers and high-friction land, slope and tap costs move the connection point, and voltages are read correctly | — |
+| `test_implied_capex.py` | The capital cost implied by a tariff inverts the screening LCOE | — |
+| `test_model_costs.py` | Annualised costs in the cluster export: capital recovery factor, per-mile to per-km conversion, small clusters dropped, no currency invented in the metadata | — |
+| `test_audit_reality.py` | Reality checks: plants in excluded cells are flagged, road distance and grid capacity are read with units and time zones, and files without a CRS are refused | — |
+| `test_audit_tenures.py` | The share of a cell under Crown land tenures counts overlapping tenures once | Two tenures covering 0–500 m and 250–750 m of a 1 km² cell give a share of **0.75**. |
 
 ### Weather (ERA5)
 
@@ -62,6 +67,9 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_cutout_multiyear.py` | Multi-year cutout manifest: hour counts handle leap years, and the manifest is written atomically | `expected_hours(2016)` = 8784 and `expected_hours(2017)` = 8760. |
 | `test_weather_drought.py` | Drought detection drops incomplete days, never bridges a gap of missing days, and uses a separate threshold for each month | Daily values [1, 1, NaN, 1, 1, 10, 10, 10] give two 2-day events, not one 5-day event. |
 | `test_weather_map.py` | Annual maps: circular mean for wind direction, NaN handling, fixed colour scales | — |
+| `test_cutout_time_axis.py` | A cached cutout whose hours don't match the region's UTC window is rejected | — |
+| `test_era5_windspeed_cells.py` | Each cell gets the mean wind speed of its own ERA5 pixel, and a cell off the grid gets NaN | — |
+| `test_climate_projection.py` | Climate-model change factors: monthly ratios, members without data dropped, corner cases chosen from the ensemble, only wind is scaled | Annual changes of −3, −1, 0, 1 and 4 % give low, mid and high members at −3, 0 and 4 %. |
 
 ### Data inputs and storage
 
@@ -83,6 +91,9 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_coders_fallback.py` | Grid nodes: when CODERS credentials or the API are unavailable, the code falls back to OSM. Distances are in km. | Half a degree due south near the equator is 55.29 km. |
 | `test_store_locations.py` | Stores are found under `results/` first, then in legacy locations | — |
 | `test_assets.py` | Packaged legends and mappings exist and can't be addressed with path traversal | `legend_file("../secret.csv")` raises `ValueError`. |
+| `test_gwa_fallback.py` | A cell sliver smaller than one GWA pixel takes the value at its representative point | — |
+| `test_custom_land_layers.py` | Land layers set in the config: tiles, archives, reclassification, flags and buffers | — |
+| `test_data_manifest.py` | The per-run data manifest lists the files used and what depends on them | — |
 
 ### Configuration contract
 
@@ -108,6 +119,10 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_notebooks.py` | Notebooks that git can see live in `notebooks/`, are valid JSON with at least one cell, and workflow notebooks don't use `sys.path` or `%cd` hacks |
 | `test_google_drive.py` | Mounted-Drive lookups refuse ambiguous names and paths outside the mount |
 | `test_hello_world.py` | Package metadata and entry points are installed |
+| `test_dash_quality.py` | The Quality tab flags impossible values and existing plants in unlikely cells |
+| `test_layer_stack.py` | The oblique layer-stack figure keeps rasters and vectors aligned and north correct |
+| `test_pack_figures.py` | Figures for an exported pack are written without a store |
+| `test_zotero_sync.py` | DOIs are extracted, normalised and matched to library items |
 
 ## Config snapshots: reviewing an intentional change
 
