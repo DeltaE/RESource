@@ -75,8 +75,7 @@ This folder holds samples only. Study notebooks live in the study repositories:
 - `Publication_resources_EGY360/`: figures and sensitivity analysis of the
   [published BC paper](https://doi.org/10.1016/j.energ.2026.100077), also kept in the
   Canada study repository.
-- `enhancements/`: experimental features not part of the stable workflow.
-- `archive/NREL_ATB_notebooks/`: provenance of the removed `lcoe_calculator` module; not runnable.
+- `NREL_ATB_notebooks/`: provenance of the removed `lcoe_calculator` module; not runnable.
 
 The samples keep their saved outputs. Rerunning them needs the inputs or stores they name:
 run the workflow for the region first, or work in the study repository, where they are complete.
