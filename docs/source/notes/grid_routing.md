@@ -141,7 +141,7 @@ line. `lcoe_actualCap_<tech>` (cell's own capacity) is reproduced by
 | Friction per class (A1 WB6, B1 BC) | B&V WECC terrain multipliers: farmland and scrub/flat 1.00, desert/barren 1.05, wetland 1.20, suburban 1.27, urban 1.59, forest 2.25 | Black & Veatch (2014), Table 2-5, WECC column | **Sourced.** Mapping of land-cover classes to B&V types is an analyst choice |
 | Friction, classes not in B&V | water 5, sea 20, glaciers / snow and ice 10, airports 10 | analyst | **Unsourced** |
 | Tap cost (B6) | 6.18 M$ central; swept 0–20 M$ | derived from B&V (2014), Table 4-6: 230 kV substation base 1.706 M$ + 3 ring-bus line positions × 1.493 M$ (2014 USD) | Three-position layout is an analyst design assumption |
-| DEM (A10 WB6, B7 BC) | Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea) | AWS Open Data `copernicus-dem-90m`, retrieved 15 December 2026; manifest `studies/_shared/manifests/dem/cop_dem_90.json` | Copernicus DEM licence (free); terms not yet copied into the manifest |
+| DEM (A10 WB6, B7 BC) | Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea) | AWS Open Data `copernicus-dem-90m`, retrieved 15 December 2026; manifest `studies/_shared/manifests/dem/cop_dem_90.json` in the WB6 and Canada study repositories | Copernicus DEM licence (free); terms not yet copied into the manifest |
 | Slope scale and combination rule | 100 m slope, mean multiplier per pixel, max with land cover | analyst choice | Tested at 100, 250, 500 m: median premium changes ≤ 18 %, ranking unchanged |
 | Analysis pixel | 500 m (WB6), 1 km (BC) | runtime and memory choice | Sensitivity not tested |
 | Analysis CRS | EPSG:3035 (WB6), EPSG:3005 (BC) | equal-area CRS of each land-cover raster | Standard |
@@ -182,7 +182,7 @@ in RS to 82 % in ME). Slope exceeds the land-cover multiplier in 26 % of BC pixe
 the detour factor *falls* with slope (BC median 1.14 → 1.09) while the cost per km rises.
 
 **Slope scale.** Slope was also measured at 250 m and 500 m (script
-`studies/_shared/scripts/grid_routing_slope_scale.py`; outputs in
+`studies/_shared/scripts/grid_routing_slope_scale.py` in the WB6 and Canada study repositories; outputs in
 `outputs/grid_routing/slope_scale/`):
 
 | Region | Mountain share 100 / 250 / 500 m | Wind ΔLCOE median, 100 / 250 / 500 m (USD/MWh) | Spearman ρ vs 100 m |
@@ -210,7 +210,7 @@ adds 8 USD/MWh at the median.
 Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.
 
-A sample notebook is `notebooks/post_processing/WB6_grid_routing.ipynb`. The full notebooks,
+The notebooks (`WB6_grid_routing.ipynb`, `BC_grid_routing.ipynb`),
 figures and earlier outputs (analyst friction values; B&V without slope) are in the study
 repositories [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) (`notebooks/studies_WB6/`) and
 [VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada) (`notebooks/studies_Canada/`).

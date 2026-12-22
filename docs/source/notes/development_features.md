@@ -103,7 +103,7 @@ uv run python -m RESource.audit.validation STORE.h5 --sources sources.yaml \
 *Data.* GRW v1.0 (2024Q2 snapshot), with the checksums and the BC extract recorded in
 `studies/_shared/manifests/grw/grw_v1.0.json`. The source spec is in
 `studies/2026-CAN/manifests/grw_validation_sources.yaml` and the outputs in
-`notebooks/studies_Canada/outputs/validation_grw/`, both in the Canada study repository
+`notebooks/studies_Canada/outputs/validation_grw/`, all in the Canada study repository
 ([VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada)). The BC extract holds 330 wind
 turbines and 25 solar polygons.
 

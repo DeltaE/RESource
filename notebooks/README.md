@@ -72,7 +72,6 @@ This folder holds samples only. Study notebooks live in the study repositories:
 - `workflows/`: end-to-end runs for Canada and the Western Balkans.
 - `explore_store.ipynb`: open a results store and plot from it.
 - `post_processing/`: samples of work on finished runs:
-  - `WB6_grid_routing.ipynb`: grid connection by least-cost routing.
   - `BC_weather_drought.ipynb`: variability and resource droughts from ERA5.
 - `Publication_resources_EGY360/`: figures and sensitivity analysis of the
   [published BC paper](https://doi.org/10.1016/j.energ.2026.100077), also kept in the
