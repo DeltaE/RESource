@@ -1,6 +1,7 @@
 # for CANADian power system data only.
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import geopandas as gpd
@@ -218,7 +219,7 @@ class CODERSData(AttributesParser):
         if api_key is None:
             utils.print_update(
                 level=PRINT_LEVEL_BASE,
-                message="No API key found. Please ensure you have a valid API key in the configuration file.",
+                message="No CODERS API key found; cached CODERS tables are used if they exist.",
                 alert=True,
             )
         else:
@@ -313,6 +314,32 @@ class CODERSData(AttributesParser):
             print(f">> Connection error while fetching tables list: {e}")
             return []
 
+    def _cached_table(self, table_name: str) -> Path:
+        """Path of the national table saved by an earlier API download."""
+        return (
+            Path(self.data_pull["root"])
+            / self.data_pull.get(table_name, f"{table_name}.pkl")
+            / f"{table_name}.pkl"
+        )
+
+    def is_available(self, table_name: str) -> bool:
+        """True if the table can be read: an API key is set or a cached copy exists."""
+        return bool(self.api_user) or self._cached_table(table_name).is_file()
+
+    def _read_cached_table(self, table_name: str) -> pd.DataFrame:
+        """Read the cached national table; used only when no API key is configured."""
+        path = self._cached_table(table_name)
+        if not path.is_file():
+            raise RuntimeError(f"CODERS: no API key and no cached '{table_name}' table at {path}")
+        saved = datetime.fromtimestamp(path.stat().st_mtime, UTC).date()
+        utils.print_update(
+            level=PRINT_LEVEL_BASE,
+            message=f"CODERS: no API key; using the cached copy of '{table_name}' "
+            f"saved on {saved}: {path}",
+            alert=True,
+        )
+        return pd.read_pickle(path)
+
     def fetch_data(self, table_name: str) -> pd.DataFrame:
         """
         Retrieve data from the CODERS API for a specified table.
@@ -389,7 +416,9 @@ class CODERSData(AttributesParser):
         """Create a GeoDataFrame from the given DataFrame."""
         df = df.copy()
         # Create a geometry column
-        df["geometry"] = df.apply(lambda row: Point(row["longitude"], row["latitude"]), axis=1)
+        df["geometry"] = df.apply(
+            lambda row: Point(float(row["longitude"]), float(row["latitude"])), axis=1
+        )
 
         # Convert the DataFrame to a GeoDataFrame
         gdf = gpd.GeoDataFrame(df, geometry="geometry", crs="EPSG:4326")
@@ -466,8 +495,10 @@ class CODERSData(AttributesParser):
         )
         file_path.mkdir(parents=True, exist_ok=True)  # Creates parent directories if not exists.
 
+        if not self.api_user:
+            data = self._read_cached_table(table_name)
         # Check if the data file exists locally and if force_update is not set
-        if file_path.is_file() and not force_update:
+        elif file_path.is_file() and not force_update:
             data = pd.read_pickle(file_path)  # Load from local CSV
             utils.print_update(
                 level=PRINT_LEVEL_BASE,

@@ -45,6 +45,7 @@ Version: 1.0
 Development Year: 2024-2025
 """
 
+import copy
 import hashlib
 import json
 import logging
@@ -84,6 +85,7 @@ KNOWN_CONFIG_TOP_LEVEL_KEYS = {
     "lands",  # GAEZ, CORINE, EU_DEM, and any raster-processing defaults
     "multi_country_flag",
     "region_mapping",
+    "region_overrides",  # partial config per region code, see resolve_region_config
     "technology",  # annual_technology_baseline (NREL ATB), resource_specs (per-resource cost/sizing model)
     "version",
     "weather",  # cutout, GWA
@@ -703,6 +705,51 @@ def check_LocalCopy_and_run_function(
             )
 
 
+def _is_list_edit(value) -> bool:
+    """True for a ``{$append: [...], $update: {name: {...}}}`` list override (either or both)."""
+    return (
+        isinstance(value, dict)
+        and bool(value)
+        and set(value) <= {"$append", "$update"}
+        and isinstance(value.get("$append", []), list)
+        and isinstance(value.get("$update", {}), dict)
+    )
+
+
+def _update_items(items: list, updates: dict, path: tuple[str, ...]) -> tuple[list, dict]:
+    """Merge ``updates`` into the items with those names; also return the unmatched updates."""
+    items, unmatched = list(items), {}
+    for name, change in updates.items():
+        where = ".".join((*path, "$update", str(name)))
+        if not isinstance(change, dict):
+            raise TypeError(f"{where} must be a mapping")
+        found = [i for i, x in enumerate(items) if isinstance(x, dict) and x.get("name") == name]
+        if len(found) > 1:
+            raise ValueError(f"{where}: {len(found)} items have this name")
+        if found:
+            items[found[0]] = _merge_config(items[found[0]], change, (*path, str(name)))
+        else:
+            unmatched[name] = change
+    return items, unmatched
+
+
+def _edit_list(base: list, edit: dict, path: tuple[str, ...]) -> list:
+    """Apply ``$update``, then ``$append``, to a list."""
+    items, unmatched = _update_items(base, edit.get("$update", {}), path)
+    if unmatched:
+        raise ValueError(f"{'.'.join(path)}: $update found no item named {list(unmatched)}")
+    return [*items, *edit.get("$append", [])]
+
+
+def _combine_list_edits(first: dict, second: dict, path: tuple[str, ...]) -> dict:
+    """One edit equal to applying ``first`` and then ``second`` to a list not yet known."""
+    appended, updates = _update_items(first.get("$append", []), second.get("$update", {}), path)
+    return {
+        "$update": _merge_config(first.get("$update", {}), updates, path),
+        "$append": [*appended, *second.get("$append", [])],
+    }
+
+
 def _merge_config(base: dict, override: dict, path: tuple[str, ...] = ()) -> dict:
     """Deep-merge mappings while replacing scalar and list values."""
     merged = dict(base)
@@ -712,11 +759,23 @@ def _merge_config(base: dict, override: dict, path: tuple[str, ...] = ()) -> dic
         current_path = path + (str(key),)
         if not path and key not in KNOWN_CONFIG_TOP_LEVEL_KEYS:
             raise ValueError(f"Unknown top-level configuration key: {key}")
+        if key in base and _is_list_edit(base[key]):
+            # Inside region_overrides a list edit waits until the region is known: a later
+            # file may add to it (another edit) or replace it (plain list).
+            if _is_list_edit(value):
+                merged[key] = _combine_list_edits(base[key], value, current_path)
+                continue
+            if isinstance(value, list):
+                merged[key] = value
+                continue
         if key in base and isinstance(base[key], list) and isinstance(value, dict):
-            if set(value) != {"$append"} or not isinstance(value["$append"], list):
+            if not _is_list_edit(value):
                 dotted = ".".join(current_path)
-                raise TypeError(f"List override at {dotted} must be a list or {{$append: [...]}}")
-            merged[key] = [*base[key], *value["$append"]]
+                raise TypeError(
+                    f"List override at {dotted} must be a list, {{$append: [...]}} or "
+                    "{$update: {name: {...}}}"
+                )
+            merged[key] = _edit_list(base[key], value, current_path)
             continue
         if key in base and isinstance(base[key], dict) and isinstance(value, dict):
             merged[key] = _merge_config(base[key], value, current_path)
@@ -787,12 +846,86 @@ def resolve_config(
             *_override_paths(document),
         ]
 
+    if not _chain:  # the complete file: check every region's rules now, not hours into a run
+        codes = [*(resolved.get("region_mapping") or {}), *(resolved.get("region_overrides") or {})]
+        for code in dict.fromkeys(codes):
+            resolve_region_config(resolved, code)
+
     provenance = {
         "requested_config": str(path),
         "sources": sources,
         "override_paths": list(dict.fromkeys(override_paths)),
     }
     return resolved, provenance
+
+
+def _plain_lists(value):
+    """Copy ``value``, turning a list edit that found no base list into a plain list."""
+    if _is_list_edit(value):
+        return _plain_lists(_edit_list([], value, ("list not set in the base config",)))
+    if isinstance(value, dict):
+        return {key: _plain_lists(child) for key, child in value.items()}
+    if isinstance(value, list):
+        return [_plain_lists(child) for child in value]
+    return value
+
+
+def _check_region_codes(codes, known: dict, where: str) -> None:
+    unknown = [code for code in codes if code not in known]
+    if unknown:
+        hint = (
+            " (quote codes such as 'ON' or 'NO')"
+            if any(c in (True, False) for c in unknown)
+            else ""
+        )
+        raise ValueError(f"{where}: unknown region code(s) {unknown}{hint}; known: {list(known)}")
+
+
+def resolve_region_config(config: dict, region_code: str) -> tuple[dict, dict]:
+    """Return the configuration of one region and a record of what was applied.
+
+    ``region_overrides.<code>`` is merged into the configuration with the same rules as
+    ``extends``. Custom land layers whose ``regions`` list leaves the region out are
+    removed. The result has no ``region_overrides`` key, so it can be saved and loaded
+    again without applying a rule twice.
+    """
+    regions = config.get("region_mapping") or {}
+    all_overrides = config.get("region_overrides") or {}
+    _check_region_codes(all_overrides, regions, "region_overrides")
+    override = all_overrides.get(region_code) or {}
+    if not isinstance(override, dict):
+        raise TypeError(f"region_overrides.{region_code} must be a mapping")
+    for key in ("region_overrides", "extends"):
+        if key in override:
+            raise ValueError(f"region_overrides.{region_code} cannot contain '{key}'")
+
+    base = {key: value for key, value in config.items() if key != "region_overrides"}
+    merged = _plain_lists(_merge_config(base, override))
+
+    dropped = []
+    layers = merged.get("custom_land_layers") or {}
+    for kind in ("rasters", "vectors"):
+        kept = []
+        for layer in layers.get(kind) or []:
+            only = layer.get("regions") if isinstance(layer, dict) else None
+            if only is not None:
+                where = f"custom_land_layers.{kind} {layer.get('name')!r}: regions"
+                if not isinstance(only, list):
+                    raise TypeError(f"{where} must be a list of region codes")
+                _check_region_codes(only, regions, where)
+                if region_code not in only:
+                    dropped.append(layer.get("name"))
+                    continue
+            kept.append(layer)
+        if layers.get(kind):
+            layers[kind] = kept
+    record = {
+        "region": region_code,
+        "overrides": copy.deepcopy(override),
+        "override_paths": _override_paths(override),
+        "layers_not_in_region": dropped,
+    }
+    return merged, record
 
 
 def load_config(file_path: str | Path) -> dict:

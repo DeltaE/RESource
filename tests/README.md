@@ -53,6 +53,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_atb_cost_year.py` | The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer | — |
 | `test_land_analytics.py`, `test_dash_land_analytics.py` | Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes. | — |
 | `test_grid_routing.py` | Least-cost grid routes go around barriers and high-friction land, slope and tap costs move the connection point, and voltages are read correctly | — |
+| `test_routing_step.py` | Routing set in the config: barriers, buffers and overlays act as declared, a region override applies only there, missing layers stop the run, and existing store tables are unchanged | A cell 10 km from the substation routes 10 km. A wall with one gap 5 rows up gives 10√2 = **14.14 km**. |
 | `test_implied_capex.py` | The capital cost implied by a tariff inverts the screening LCOE | — |
 | `test_model_costs.py` | Annualised costs in the cluster export: capital recovery factor, per-mile to per-km conversion, small clusters dropped, no currency invented in the metadata | — |
 | `test_audit_reality.py` | Reality checks: plants in excluded cells are flagged, road distance and grid capacity are read with units and time zones, and files without a CRS are refused | — |
@@ -62,7 +63,7 @@ ignores. They wait for a maintainer decision and are not collected
 
 | File | What it guarantees | Toy example |
 |---|---|---|
-| `test_era5_sources.py` | Exactly one ERA5 source per config (`era5` = CDS or `era5-edh` = Earth Data Hub). There is no silent fallback between them, and the key-loading order is fixed. | `module: [era5, era5-edh]` is rejected. |
+| `test_era5_sources.py` | ERA5 sources are tried in the listed order (`era5-edh` = Earth Data Hub, `era5` = CDS). A fallback always warns and never mixes two sources in one file. A single name allows no fallback, and the key-loading order is fixed. | `module: [era5-edh, era5]` with no key warns and uses CDS. |
 | `test_era5_retry.py` | Temporary CDS queue-limit errors are retried. Invalid requests are not. | — |
 | `test_cutout_multiyear.py` | Multi-year cutout manifest: hour counts handle leap years, and the manifest is written atomically | `expected_hours(2016)` = 8784 and `expected_hours(2017)` = 8760. |
 | `test_weather_drought.py` | Drought detection drops incomplete days, never bridges a gap of missing days, and uses a separate threshold for each month | Daily values [1, 1, NaN, 1, 1, 10, 10, 10] give two 2-day events, not one 5-day event. |
@@ -77,6 +78,7 @@ ignores. They wait for a maintainer decision and are not collected
 |---|---|---|
 | `test_hdf5_datahandler.py` | Results-store round trips, CRS kept, merge-on-update semantics, all geometry columns rebuilt, metadata | Store `cf=[0.2,0.3]` for rows a, b, then save `cf=[0.7,0.5]` for rows b, c. The result is a=0.2, b=0.7, c=0.5. A UTM 10N layer reads back as EPSG:32610. |
 | `test_provenance.py` | Each run records software versions, git state and the turbine model in the store `_meta`; outside git the git fields are empty | — |
+| `test_region_rules.py` | `region_overrides` and layer `regions` change only the named region, reach the parser, the step cache, the provenance and the CLI, and wrong codes are rejected | Base appends one rule and the scenario another: the region gets both. |
 | `test_step_cache.py` | A pipeline step is skipped only if its config keys are unchanged **and** its output is in the store | Changing the grid resolution from 0.25 to 0.1 forces `grid_cells` to rerun. Toggling a plot-only option doesn't. |
 | `test_grid_distance.py` | Cell-to-grid distances are geodesic, and the connection point lies on the nearest line | 1° of longitude is 111.3 km at the equator, 102.0 km at Dhaka, 73.1 km at 49°N and 55.8 km at 60°N. |
 | `test_lands_helpers.py` | Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points | A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241. |

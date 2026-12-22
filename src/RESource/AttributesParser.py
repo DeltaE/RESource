@@ -44,6 +44,9 @@ class AttributesParser:
 
         # Load the user configuration master file by using the method
         self.config, self.config_provenance = utils.resolve_config(self.config_file_path)
+        # From here on every component sees the configuration of this region only.
+        self.config, region_rules = utils.resolve_region_config(self.config, self.region_short_code)
+        self.config_provenance["region_rules"] = region_rules
 
         # Resolve weather_year: CLI-supplied field takes precedence over config key.
         if self.weather_year is None:
@@ -126,7 +129,7 @@ class AttributesParser:
         return self.crs_d, self.crs_m
 
     def load_config(self, config_file_path):
-        """Load a full or inherited YAML configuration."""
+        """Load a full or inherited YAML configuration (without this region's overrides)."""
         return utils.load_config(config_file_path)
 
     def get_results_save_to_path(self):

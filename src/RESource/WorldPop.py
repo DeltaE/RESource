@@ -44,7 +44,9 @@ class WorldPop:
         self.config_file_path = config_file_path
         self.region_short_code = region_short_code
 
-        self.attributes_parser: AttributesParser = AttributesParser(self.config_file_path, None)
+        self.attributes_parser: AttributesParser = AttributesParser(
+            self.config_file_path, self.region_short_code
+        )
         self.gadm = GADMBoundaries(self.config_file_path, self.region_short_code)
 
         self.config = self.attributes_parser.config

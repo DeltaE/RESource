@@ -3,6 +3,14 @@
 Release notes for RESource, newest first. Each entry is meant to be used as the notes
 of the GitHub release with the same tag.
 
+## Unreleased
+
+- **ERA5 sources in order.** `weather.cutout.module` takes a list. The base configs use `[era5-edh, era5]`: Earth Data Hub first, Copernicus as the fallback, with a warning. An unfinished file from the first source is kept under a new name and never mixed with the second.
+- **Rules per region.** `region_overrides.<code>` merges a partial config for one region, and `regions: [...]` limits a custom land layer to some regions. Both are recorded in the config provenance. Next to `$append`, `$update` changes one named item of an inherited list.
+- **Grid routing as a pipeline step.** `infrastructure.routing` or `--route` adds a `routing/cells` table after scoring, with barriers, friction overlays and a maximum length set in the config. Overlay multipliers below 1 now lower the routed cost; before, it was floored at open-land cost.
+- **CODERS without an API key** uses the saved tables when they exist, instead of falling back to OSM. Canadian runs without a key can therefore change their grid distances.
+- **Land-cover rasters prepared in another CRS** are no longer reused after a region's `CRS_meters` changes. A new file with the CRS in its name is built and the old one is kept.
+
 ## dash_v1.1.0 (2026-12-11)
 
 ### Dash

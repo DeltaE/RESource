@@ -34,6 +34,7 @@ from RESource.model_costs import (
 from RESource.pack_figures import write_pack_figures
 from RESource.power_nodes import GridNodeLocator
 from RESource.provenance import software_provenance, turbine_provenance
+from RESource.routing_step import routing_settings, run_routing
 from RESource.score import CellScorer
 
 # RESource local modules
@@ -381,8 +382,8 @@ class RESources_builder(AttributesParser):
             )
             try:
                 self.coders = CODERSData(**self.required_args)
-                if not self.coders.api_user:
-                    raise RuntimeError("CODERS credentials are unavailable")
+                if not self.coders.is_available("substations"):
+                    raise RuntimeError("no CODERS API key and no cached substations table")
                 self.grid_ss = self.coders.get_table_provincial("substations")
                 if self.grid_ss is None or len(self.grid_ss) == 0:
                     raise RuntimeError("CODERS returned no substations for the region")
@@ -627,6 +628,18 @@ class RESources_builder(AttributesParser):
         self.datahandler.to_store(self.scored_cells, "cells", force_update=True)
         return self.scored_cells
 
+    # ── Step 5b : Grid routing (optional) ─────────────────────────────────────
+
+    def route_to_grid(self, force: bool = False) -> dict[str, Path] | None:
+        """Route every scored cell to the grid as set in ``infrastructure.routing``.
+
+        Adds the ``routing/cells`` table to the store and writes the metadata next to it
+        (see :mod:`RESource.routing_step`). Returns the written files, or None when
+        routing is off and ``force`` is False.
+        """
+        settings = routing_settings(self.config, force)
+        return None if settings is None else run_routing(self, settings)
+
     # ── Step 6a : Clustering ──────────────────────────────────────────────────
 
     def get_clusters(
@@ -790,6 +803,7 @@ class RESources_builder(AttributesParser):
         make_clusters: bool | None = False,
         clean_store: bool | None = False,
         memory_resource_limitation: bool | None = True,
+        route: bool | None = None,
     ):
         """
         Run the full resource assessment pipeline for the configured region and resource type.
@@ -808,6 +822,9 @@ class RESources_builder(AttributesParser):
             Wipe the HDF5 store before running (fresh start).
         memory_resource_limitation : bool
             Limit memory usage in GWA mapping (passed to update_gwa_scaled_params).
+        route : bool, optional
+            Grid routing after scoring. None (default) follows
+            ``infrastructure.routing.enabled``; True forces it, False leaves it out.
         """
         utils.print_module_title(
             f"Initiating {self.resource_type} pipeline | {self.get_region_name()}"
@@ -893,6 +910,17 @@ class RESources_builder(AttributesParser):
         else:
             self.score_cells()
             cache.mark_done("scoring")
+
+        # ── Step 5b : Grid routing (optional) ─────────────────────────────────
+        if route is not False and routing_settings(self.config, force=bool(route)) is not None:
+            utils.print_banner("Step 5b : Route cells to the grid")
+            if cache.is_current("routing", "routing/cells"):
+                utils.print_update(
+                    level=2, message="Step 5b: routing config unchanged — loading from store."
+                )
+            else:
+                self.route_to_grid(force=True)
+                cache.mark_done("routing")
 
         # ── Step 6 : Clustering (optional explicit step) ──────────────────────
         cluster_store_key = f"clusters/{self.resource_type}"

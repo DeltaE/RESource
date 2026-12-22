@@ -33,6 +33,7 @@ configurable and extensible for different regions and data sources.
 
 """
 
+import hashlib
 import os
 import shutil
 import time
@@ -2052,6 +2053,20 @@ def ensure_uint8_raster(filepath):
     return filepath
 
 
+def _raster_in_crs(path: Path, crs) -> bool:
+    with rasterio.open(path) as src:
+        return src.crs == rasterio.crs.CRS.from_user_input(crs)
+
+
+def _crs_tag(crs) -> str:
+    """File-name form of a CRS: ``EPSG:3400`` -> ``EPSG3400``; a hash when it has no code."""
+    crs = rasterio.crs.CRS.from_user_input(crs)
+    authority = crs.to_authority()
+    return (
+        "".join(authority) if authority else hashlib.sha256(crs.to_wkt().encode()).hexdigest()[:8]
+    )
+
+
 @staticmethod
 def clip_to_boundary_and_resample_raster(
     in_raster_config: dict,
@@ -2090,6 +2105,13 @@ def clip_to_boundary_and_resample_raster(
     out_path = output_root / (
         f"{in_raster.stem}_clipped_{boundary_name}_{int(target_res_meters)}m{in_raster.suffix}"
     )
+
+    # A file prepared before the region's CRS changed is kept, but not used: build another
+    # one with the CRS in its name.
+    if any(p.exists() and not _raster_in_crs(p, CRS_meters) for p in (out_path, clipped_path)):
+        tag = _crs_tag(CRS_meters)
+        clipped_path = clipped_path.with_stem(f"{clipped_path.stem}_{tag}")
+        out_path = out_path.with_stem(f"{out_path.stem}_{tag}")
 
     # --- Early exits ---
     if out_path.exists():

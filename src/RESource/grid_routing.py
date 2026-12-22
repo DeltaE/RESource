@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -52,12 +53,16 @@ import rasterio
 import shapely
 from rasterio import features
 from rasterio.enums import Resampling
+from rasterio.vrt import WarpedVRT
+from rasterio.warp import calculate_default_transform
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 from shapely import wkt
 from shapely.geometry import LineString, Point
 
+# CRS of CORINE, the default land cover. A run works in the CRS of its land-cover raster
+# unless RoutingConfig.analysis_crs names another one (the pipeline passes CRS_meters).
 ANALYSIS_CRS = "EPSG:3035"
 
 # CORINE Land Cover 2018 raster grid codes (1-44, CLC nomenclature level 3) -> friction
@@ -206,6 +211,10 @@ BV_TAP_COST_230KV_MUSD = (1_706_174 + 3 * 1_492_903) / 1e6  # = 6.18 M$
 class RoutingConfig:
     """Parameters of one routing run; every value is written to the run's metadata."""
 
+    # Projected CRS (metres) of the analysis grid; None = the land-cover raster's own CRS.
+    analysis_crs: str | None = None
+    # Cells whose routed length is above this are flagged, never removed. None = no flag.
+    max_connection_km: float | None = None
     resolution_m: float = 500.0  # analysis pixel size (CORINE resampled by mode)
     min_line_voltage_v: float = 110_000.0  # lines below this are not connection targets
     include_substations: bool = True
@@ -324,13 +333,25 @@ class Surface:
 def build_friction(corine_path: Path, cfg: RoutingConfig) -> Surface:
     """Resample CORINE to ``cfg.resolution_m`` (mode) and map classes to friction."""
     with rasterio.open(corine_path) as src:
-        h = int(np.ceil(src.height * src.res[1] / cfg.resolution_m))
-        w = int(np.ceil(src.width * src.res[0] / cfg.resolution_m))
-        transform = src.transform * rasterio.Affine.scale(src.width / w, src.height / h)
-        # GDAL resamples while reading, so a large raster is never held at full size
-        clc = src.read(1, out_shape=(h, w), resampling=Resampling.mode).astype(np.int16)
+        target = rasterio.crs.CRS.from_user_input(cfg.analysis_crs or src.crs)
+        if not target.is_projected:
+            raise ValueError(f"{corine_path}: routing needs a projected CRS, got {target}")
+        if target == src.crs:
+            h = int(np.ceil(src.height * src.res[1] / cfg.resolution_m))
+            w = int(np.ceil(src.width * src.res[0] / cfg.resolution_m))
+            transform = src.transform * rasterio.Affine.scale(src.width / w, src.height / h)
+            # GDAL resamples while reading, so a large raster is never held at full size
+            clc = src.read(1, out_shape=(h, w), resampling=Resampling.mode).astype(np.int16)
+        else:
+            transform, w, h = calculate_default_transform(
+                src.crs, target, src.width, src.height, *src.bounds, resolution=cfg.resolution_m
+            )
+            with WarpedVRT(
+                src, crs=target, transform=transform, width=w, height=h, resampling=Resampling.mode
+            ) as vrt:
+                clc = vrt.read(1).astype(np.int16)
         nodata = src.nodata
-        crs = src.crs.to_string()
+        crs = target.to_string()
     lut = np.full(256, np.nan)
     for code in range(1, 256):
         lut[code] = cfg.clc_friction.get(code, cfg.unknown_friction)
@@ -344,13 +365,34 @@ def build_friction(corine_path: Path, cfg: RoutingConfig) -> Surface:
     return Surface(friction=friction, transform=transform, crs=crs)
 
 
+@dataclass
+class VectorRule:
+    """A barrier (``multiplier`` None) or a friction overlay given as loaded features."""
+
+    name: str
+    features: gpd.GeoDataFrame
+    multiplier: float | None = None
+    buffer_m: float = 0.0
+    where: str | None = None  # filter already applied to ``features``; kept for the metadata
+    reason: str | None = None
+
+
 def _rasterize_vector(path: str, surface: Surface) -> np.ndarray:
     g = gpd.read_file(path)
     if g.crs is None:
         raise ValueError(f"{path}: no CRS recorded; refusing to guess one")
-    g = g.to_crs(surface.crs)
+    return _rasterize_features(g, surface)
+
+
+def _rasterize_features(g: gpd.GeoDataFrame, surface: Surface, buffer_m: float = 0.0) -> np.ndarray:
+    geoms = g.geometry.to_crs(surface.crs)
+    if buffer_m:
+        geoms = geoms.buffer(buffer_m)
+    geoms = [geom for geom in geoms if geom is not None and not geom.is_empty]
+    if not geoms:
+        return np.zeros(surface.shape, dtype=bool)
     return features.rasterize(
-        ((geom, 1) for geom in g.geometry if geom is not None),
+        ((geom, 1) for geom in geoms),
         out_shape=surface.shape,
         transform=surface.transform,
         fill=0,
@@ -359,8 +401,12 @@ def _rasterize_vector(path: str, surface: Surface) -> np.ndarray:
     ).astype(bool)
 
 
-def apply_vector_layers(surface: Surface, cfg: RoutingConfig) -> tuple[Surface, dict]:
+def apply_vector_layers(
+    surface: Surface, cfg: RoutingConfig, rules: Sequence[VectorRule] = ()
+) -> tuple[Surface, dict]:
     """Apply ``cfg.friction_overlays`` then ``cfg.barrier_paths`` to a friction surface.
+
+    ``rules`` adds loaded layers to both groups; barriers always win over overlays.
 
     Overlays multiply friction inside their shapes (applied in order). Barriers set it to
     nan (impassable), the same convention as nodata. Returns the new surface and pixel
@@ -372,6 +418,15 @@ def apply_vector_layers(surface: Surface, cfg: RoutingConfig) -> tuple[Surface, 
         m = _rasterize_vector(path, surface) & np.isfinite(fr)
         fr[m] *= float(mult)
         report["overlays"].append({"path": path, "multiplier": float(mult), "pixels": int(m.sum())})
+    for rule in sorted(rules, key=lambda r: r.multiplier is None):  # overlays first
+        m = _rasterize_features(rule.features, surface, rule.buffer_m) & np.isfinite(fr)
+        if rule.multiplier is None:
+            fr[m] = np.nan
+        else:
+            fr[m] *= float(rule.multiplier)
+        entry = {k: v for k, v in vars(rule).items() if k != "features"}
+        kind = "barriers" if rule.multiplier is None else "overlays"
+        report[kind].append({**entry, "n_features": len(rule.features), "pixels": int(m.sum())})
     for path in cfg.barrier_paths:
         m = _rasterize_vector(path, surface) & np.isfinite(fr)
         fr[m] = np.nan
@@ -758,7 +813,7 @@ def route_cells(
         )
         / 1000
     )
-    # a different connection point, beyond raster tolerance (2 pixels); EPSG:3035 x/y
+    # a different connection point, beyond raster tolerance (2 pixels); analysis-CRS x/y
     out["node_changed"] = out["connection_shift_km"] > 2 * res / 1000
     # Raster discretisation (half a pixel diagonal) can make a route shorter than the
     # straight line; no route can be, so floor both lengths at the straight distance.
@@ -769,11 +824,13 @@ def route_cells(
     )
     out.loc[short, "routed_length_km"] = out.loc[short, "straight_km"]
     out["routed_cost_equiv_km"] = np.maximum(
-        out["routed_cost_equiv_km"], out["routed_length_km"] * ff.clip(lower=1.0)
+        out["routed_cost_equiv_km"], out["routed_length_km"] * ff
     )
     with np.errstate(divide="ignore", invalid="ignore"):
         out["detour_factor"] = out["routed_length_km"] / out["straight_km"]
         out["friction_factor"] = out["routed_cost_equiv_km"] / out["routed_length_km"]
+    if cfg.max_connection_km is not None:  # cells with no route at all count as beyond
+        out["beyond_max_connection"] = ~(out["routed_length_km"] <= cfg.max_connection_km)
 
     straight_tap = np.where(
         out["straight_target_id"].map(tmeta["power"]).isin(["line", "cable"]),
@@ -820,6 +877,9 @@ def run(
     extra_lines: gpd.GeoDataFrame | None = None,
     headroom: pd.DataFrame | None = None,
     headroom_key: str = "name",
+    rules: Sequence[VectorRule] = (),
+    techs: tuple[str, ...] = ("wind", "solar"),
+    extra_meta: dict | None = None,
 ) -> dict[str, Path]:
     """Route every cell in ``store`` and write the table, routes and metadata.
 
@@ -827,6 +887,8 @@ def run(
     e.g. OSM transmission lines for a store that holds only substations. ``headroom``
     (from :func:`RESource.grid_capacity.load_headroom`) is matched to targets on
     ``headroom_key``; with ``cfg.required_headroom_mw`` set, full nodes are dropped.
+    ``rules`` are barriers and overlays given as loaded features; ``extra_meta`` is added
+    to the metadata file.
     """
     from RESource.grid_capacity import attach_headroom, filter_by_headroom
 
@@ -851,8 +913,13 @@ def run(
             "required_headroom_mw": cfg.required_headroom_mw,
         }
     surface = build_friction(corine, cfg)
-    surface, layer_report = apply_vector_layers(surface, cfg)
-    table, routes = route_cells(cells, targets, surface, cfg)
+    surface, layer_report = apply_vector_layers(surface, cfg, rules)
+    if targets.empty:
+        raise ValueError(
+            f"{store}: no grid feature to connect to (lines >= {cfg.min_line_voltage_v / 1000:g} kV"
+            f"{' or substations' if cfg.include_substations else ''})"
+        )
+    table, routes = route_cells(cells, targets, surface, cfg, techs)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
@@ -874,12 +941,16 @@ def run(
         "targets_by_type": targets["power"].value_counts().to_dict(),
         "extra_lines": int(0 if extra_lines is None else len(extra_lines)),
         "n_unrouted": int(table["routed_length_km"].isna().sum()),
+        "n_beyond_max_connection": (
+            int(table["beyond_max_connection"].sum()) if "beyond_max_connection" in table else None
+        ),
         "vector_layers": layer_report,
         "headroom": headroom_report,
         "assumptions": "CLC friction multipliers, unknown_friction and overlay multipliers "
         "are analyst assumptions.",
+        **(extra_meta or {}),
     }
-    paths["meta"].write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    paths["meta"].write_text(json.dumps(meta, indent=2, default=str), encoding="utf-8")
     if write_store:
         with pd.HDFStore(store, "a") as s:
             # fixed format, like every other store table: the dash's h5py reader

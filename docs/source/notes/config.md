@@ -44,9 +44,36 @@ custom_land_layers:
       geojson: policy.geojson
 ```
 
+`$update` changes one item of a list by its `name` and keeps the rest; an unknown name is
+an error:
+
+```yaml
+custom_land_layers:
+  vectors:
+    $update:
+      regional_policy_layer: {role: flag}
+```
+
 Top-level keys not declared by the base, incompatible mapping/value types, missing
 base files, and inheritance cycles are rejected. Relative `extends` paths resolve
 from the declaring file.
+
+### Rules for one region
+
+`region_overrides.<region code>` holds a partial configuration that is merged for that
+region only, with the same rules. A custom land layer with `regions: [R1, R2]` is used only
+in those regions. Optional grid routing is set in `infrastructure.routing`, so a regional
+routing rule is an override of that section. All keys and an example are in
+[`config/README.md`](https://github.com/DeltaE/RESource/blob/main/config/README.md).
+
+```yaml
+region_overrides:
+  R1:
+    infrastructure:
+      routing:
+        barriers:
+        - {layer: r1_heritage_zone, reason: no new lines in the zone}
+```
 
 Inspect configuration resolution without running a workflow:
 

@@ -29,6 +29,10 @@ uv run resource config/CAN/scenarios/baseline.yaml --year 2024 -r BC
 : Run the optional clustering and capacity-budgeted top-site selection, and
   export cluster CSVs. Without this flag the workflow stops after cell scoring.
 
+`--route`
+: Route every cell to the grid after scoring, as set in `infrastructure.routing`. Also on
+  when that section has `enabled: true`. It runs once per region, after the last technology.
+
 ## Examples
 
 ```bash
@@ -87,9 +91,10 @@ The standard single-year `resource CONFIG --year YEAR` workflow uses the same
 memory-release task immediately before ERA5/CDS preparation.
 
 The ERA5 source is selected by `weather.cutout.module`: `era5-edh` (Earth Data
-Hub, the default in all base configs, no request queue) or `era5` (Copernicus CDS
-API). There is no automatic fallback between them; see `credentials/README.md` for
-the EDH account and key.
+Hub, no request queue) or `era5` (Copernicus CDS API). The base configs list both,
+`[era5-edh, era5]`: Earth Data Hub first, CDS as the fallback, with a warning when
+it is used. One name alone allows no fallback. See `credentials/README.md` for the
+EDH account and key.
 
 CDS preparation requests months and weather features sequentially within each
 process, and retries CDS queue-limit errors with a bounded delay. This does not

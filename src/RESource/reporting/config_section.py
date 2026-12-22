@@ -8,11 +8,17 @@ from RESource import utility as utils
 
 
 def _get_by_path(config: dict, dotted_path: str):
-    """Read a dotted config path, ignoring the synthetic '$append' leaf marker."""
+    """Read a dotted config path; ``$append`` gives the list, ``$update.<name>`` its item."""
     node = config
     for part in dotted_path.split("."):
         if part == "$append":
             return node
+        if part == "$update":
+            continue
+        if isinstance(node, list):
+            node = {
+                item["name"]: item for item in node if isinstance(item, dict) and "name" in item
+            }
         if not isinstance(node, dict) or part not in node:
             return None
         node = node[part]

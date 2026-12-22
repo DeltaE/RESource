@@ -52,6 +52,7 @@ STEP_CONFIG_KEYS: dict[str, list[str]] = {
         "technology",  # resource_specs sub-key
         "filters",  # vector_buffers sub-key
         "region_mapping",
+        "default_CRS",  # metric CRS of regions without CRS_meters
     ],
     "weather_data": [
         "weather",  # cutout
@@ -75,6 +76,19 @@ STEP_CONFIG_KEYS: dict[str, list[str]] = {
     "clustering": [
         "technology",  # resource_specs sub-key
         "region_mapping",
+    ],
+    "routing": [  # reads the finished cells table, so everything upstream counts
+        "infrastructure",
+        "region_mapping",
+        "admin_boundary",
+        "default_CRS",
+        "custom_land_layers",
+        "lands",
+        "filters",
+        "technology",
+        "economic_parameters",
+        "weather",
+        "weather_year",
     ],
 }
 
@@ -175,6 +189,11 @@ class StepCache:
         if isinstance(subset.get("lands"), dict):
             subset["lands"] = {
                 k: v for k, v in subset["lands"].items() if k != "plot_layer_impacts"
+            }
+        # Routing writes its own table; its settings must not rerun the steps before it.
+        if step != "routing" and isinstance(subset.get("infrastructure"), dict):
+            subset["infrastructure"] = {
+                k: v for k, v in subset["infrastructure"].items() if k != "routing"
             }
         # Include resource_type so a config change to turbines only invalidates
         # the affected resource, not both wind and solar.

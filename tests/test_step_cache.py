@@ -93,3 +93,21 @@ def test_mixed_type_keys_hash_deterministically(store, config) -> None:
     config["region_mapping"] = {2024: "a", "BC": "b"}
     cache = StepCache(store, config, "solar")
     assert cache._compute_hash("grid_cells") == cache._compute_hash("grid_cells")
+
+
+def test_default_crs_change_reruns_capacity(store, config) -> None:
+    """Land availability is computed in the metric CRS, which may come from default_CRS."""
+    StepCache(store, config, "solar").mark_done("cell_capacity")
+    config["default_CRS"] = 3035
+    assert not StepCache(store, config, "solar").is_current("cell_capacity")
+
+
+def test_routing_settings_rerun_only_the_routing_step(store, config) -> None:
+    config["infrastructure"] = {"transmission": {"proximity_filter_km": 100}}
+    steps = ("grid_nodes", "scoring", "routing")
+    cache = StepCache(store, config, "solar")
+    for step in steps:
+        cache.mark_done(step)
+    config["infrastructure"]["routing"] = {"enabled": True, "resolution_m": 500}
+    cache = StepCache(store, config, "solar")
+    assert [cache.is_current(step) for step in steps] == [True, True, False]

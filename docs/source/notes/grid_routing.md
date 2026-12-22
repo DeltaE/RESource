@@ -18,6 +18,17 @@ between slope and forest. Adding OSM transmission lines as targets halves the me
 a 6.18 M$ line tap). The values for water, and the
 split between route cost and connection cost are the main open items (Section 8).
 
+## Use as a pipeline step
+
+Routing also runs inside the workflow, after scoring, when `infrastructure.routing.enabled`
+is true or the CLI gets `--route`. Barriers and overlays are set in the configuration, per
+region through `region_overrides`; the keys are listed in `config/README.md`. The analysis
+grid uses the region's `CRS_meters`. The standalone command keeps the CRS of its land-cover
+raster (EPSG:3035 for CORINE).
+
+A cell whose centroid lies off the land cover or inside a barrier starts at the nearest
+passable pixel. That straight leg is part of the length and is reported as `snap_km`.
+
 ## 1. Purpose
 
 Straight-line distance underestimates spur-line cost where lines must bend around water,

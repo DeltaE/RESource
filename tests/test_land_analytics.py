@@ -12,6 +12,7 @@ from shapely.geometry import box
 
 from RESource.hdf5_handler import DataHandler
 from RESource.land_analytics import (
+    _legend,
     land_analytics_version,
     land_impact_images_exist,
     run_land_analytics,
@@ -102,3 +103,12 @@ def test_land_version_changes_with_configuration_and_region():
     assert version == land_analytics_version(config, "AL")
     assert version != land_analytics_version(config, "BA")
     assert version != land_analytics_version({"lands": {"GAEZ": {"raster": "second.tif"}}}, "AL")
+
+
+def test_packaged_legend_is_found_from_a_study_repository(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    name = "LandCover_CANgov_2020_legend.csv"
+    layer = {"name": "land_cover", "legends": f"src/RESource/assets/legends/{name}"}
+    assert _legend(layer, [18])[18][0] != "Class 18"
+    with pytest.raises(FileNotFoundError):
+        _legend({"name": "land_cover", "legends": "missing/unknown.csv"}, [18])

@@ -45,6 +45,7 @@ def validate_cutout(path: Path, year: int) -> dict[str, Any]:
             variables = sorted(dataset.data_vars)
             result.update(
                 {
+                    "source": str(dataset.attrs.get("module", "unknown")),
                     "timesteps": count,
                     "expected_timesteps": expected_hours(year),
                     "duplicate_timesteps": duplicates,

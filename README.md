@@ -167,9 +167,9 @@ RESource reads its keys from these places:
 
 | Service | Used for | Where RESource looks | When you need it |
 |---|---|---|---|
-| [Earth Data Hub](https://earthdatahub.destine.eu/) | ERA5 weather cutouts | `credentials/edh_api.yaml` or `EARTHDATAHUB_API_KEY` | Creating a cutout with the default source, `era5-edh` |
+| [Earth Data Hub](https://earthdatahub.destine.eu/) | ERA5 weather cutouts | `credentials/edh_api.yaml` or `EARTHDATAHUB_API_KEY` | Creating a cutout with the first source, `era5-edh`; without it the base configs fall back to Copernicus |
 | [Copernicus CDS](https://cds.climate.copernicus.eu/how-to-api) | ERA5 weather cutouts | `~/.cdsapirc` | Only with `weather.cutout.module: era5` |
-| CODERS | Canadian grid data | `credentials/coders_api.yaml` | Canadian runs; without a key, grid nodes come from OpenStreetMap |
+| CODERS | Canadian grid data | `credentials/coders_api.yaml` | Canadian runs; without a key, a saved copy of the tables is used, else grid nodes come from OpenStreetMap |
 
 **Setting up by hand:** follow the [credentials guide](credentials/README.md). This is all you need
 to run RESource.

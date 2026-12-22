@@ -126,8 +126,9 @@ weather:
   cutout:
     root: data/downloaded_data/cutout/
     # ERA5 source: era5-edh = Earth Data Hub (no CDS queue; key in credentials/edh_api.yaml)
-    #              era5     = Copernicus CDS API (~/.cdsapirc). No automatic fallback.
-    module: era5-edh
+    #              era5     = Copernicus CDS API (~/.cdsapirc).
+    # Tried in this order, with a warning on every fallback. One name alone allows no fallback.
+    module: [era5-edh, era5]
     dx: 0.25
     dy: 0.25
     # snapshots:

@@ -76,20 +76,34 @@ def edh_api_key_environment(api_key: str) -> Iterator[None]:
             os.environ[EDH_API_KEY_ENV] = previous
 
 
-def resolve_era5_module(cutout_config: dict) -> str:
-    """Return the single ERA5 download module selected by ``cutout.module``.
+def resolve_era5_modules(cutout_config: dict) -> list[str]:
+    """Return the ERA5 download modules of ``cutout.module``, in order of preference.
 
-    ``era5-edh`` reads Earth Data Hub; ``era5`` uses the Copernicus CDS API.
-    There is deliberately no automatic fallback between them.
+    ``era5-edh`` reads Earth Data Hub; ``era5`` uses the Copernicus CDS API. A single
+    name allows only that source. In a list, each later name is a fallback.
     """
     module = cutout_config.get("module")
-    if isinstance(module, list) and len(module) == 1:
-        module = module[0]
-    if module not in SUPPORTED_ERA5_MODULES:
+    modules = list(module) if isinstance(module, list) else [module]
+    valid = all(name in SUPPORTED_ERA5_MODULES for name in modules)
+    if not modules or not valid or len(set(modules)) != len(modules):
         raise ValueError(
-            f"cutout.module must be one of {list(SUPPORTED_ERA5_MODULES)}; got {module!r}"
+            f"cutout.module must be one of {list(SUPPORTED_ERA5_MODULES)}, or a list of "
+            f"them without repeats; got {module!r}"
         )
-    return module
+    return modules
+
+
+def cutout_is_prepared(cutout: atlite.Cutout) -> bool:
+    """Return whether every variable the cutout's modules provide is in the cutout.
+
+    ``atlite.Cutout.prepared`` compares two pandas objects including their dtype, so with
+    pandas 3 (str against object) it reports complete files as unprepared.
+    """
+    have, need = (
+        {(*key, str(name)) for key, name in series.items()}
+        for series in (cutout.prepared_features, cutout.available_features)
+    )
+    return have == need
 
 
 def prepare_era5_cutout(
@@ -106,7 +120,7 @@ def prepare_era5_cutout(
     Raises:
         RuntimeError: If ``era5-edh`` is selected but no EDH key is configured.
     """
-    if cutout.prepared:
+    if cutout.prepared or cutout_is_prepared(cutout):
         return
     module = str(cutout.module[0] if isinstance(cutout.module, list) else cutout.module)
     if module == EDH_MODULE:
@@ -130,6 +144,50 @@ def prepare_era5_cutout(
         ),
         max_delay_seconds=float(cds_retry.get("max_delay_seconds", DEFAULT_CDS_MAX_DELAY_SECONDS)),
     )
+
+
+def prepare_with_fallback(
+    open_cutout: Callable[[str], atlite.Cutout], modules: list[str], **prepare_options
+) -> atlite.Cutout:
+    """Prepare a cutout from the first of ``modules`` that works and return it.
+
+    Every fallback prints a warning. One file never mixes two sources: what a failed
+    source has written is renamed ``<name>.<module>_partial_<time>.nc`` and kept. An existing
+    file continues with its own source, and falls back only to the names after it.
+
+    Args:
+        open_cutout: Opens the cutout at its fixed path for a given module.
+        modules: Module names in order of preference.
+        prepare_options: Passed to ``prepare_era5_cutout``.
+    """
+    cutout = open_cutout(modules[0])
+    while True:
+        module = str(cutout.module[0] if isinstance(cutout.module, list) else cutout.module)
+        utils.print_update(
+            level=print_level_base + 1, message=f"{__name__}| ERA5 cutout source: {module}"
+        )
+        try:
+            prepare_era5_cutout(cutout, **prepare_options)
+            return cutout
+        except MemoryError:
+            raise  # another source would need the same memory
+        except Exception as exc:
+            later = modules[modules.index(module) + 1 :] if module in modules else []
+            if not later:
+                raise
+            utils.print_warning(
+                f"ERA5 source '{module}' failed ({type(exc).__name__}: {exc}). "
+                f"Falling back to '{later[0]}'."
+            )
+        path = Path(cutout.path)
+        if path.exists():
+            cutout.data.close()
+            kept = path.with_name(
+                f"{path.stem}.{module}_partial_{time.strftime('%Y%m%dT%H%M%S')}.nc"
+            )
+            path.rename(kept)
+            utils.print_warning(f"The unfinished '{module}' file is kept as {kept}.")
+        cutout = open_cutout(later[0])
 
 
 def is_transient_cds_error(exc: Exception) -> bool:
@@ -486,20 +544,23 @@ class ERA5Cutout(AttributesParser):
 
         min_x, max_x, min_y, max_y = MBR.values()
 
-        module = resolve_era5_module(self.cutout_config)
+        modules = resolve_era5_modules(self.cutout_config)
         snapshot = self.get_snapshot(year=weather_year)
-        # An existing file at this path is loaded as-is (module and time slice
-        # apply only to new cutouts), so its time axis is checked below.
-        cutout = atlite.Cutout(
-            path=self.get_cutout_path(weather_year=weather_year),
-            module=module,
-            x=slice(min_x - dx, max_x + dx),  # Longitude
-            y=slice(min_y - dy, max_y + dy),  # Latitude
-            dx=dx,
-            dy=dy,
-            time=slice(*snapshot),
-        )
-        check_cutout_time_axis(cutout.coords["time"].values, *snapshot, path=cutout.path)
+
+        def open_cutout(module: str) -> atlite.Cutout:
+            # An existing file at this path is loaded as-is (module and time slice
+            # apply only to new cutouts), so its time axis is checked.
+            cutout = atlite.Cutout(
+                path=self.get_cutout_path(weather_year=weather_year),
+                module=module,
+                x=slice(min_x - dx, max_x + dx),  # Longitude
+                y=slice(min_y - dy, max_y + dy),  # Latitude
+                dx=dx,
+                dy=dy,
+                time=slice(*snapshot),
+            )
+            check_cutout_time_axis(cutout.coords["time"].values, *snapshot, path=cutout.path)
+            return cutout
 
         self.cds_memory_cleanup = utils.release_process_memory()
         utils.print_update(
@@ -510,18 +571,15 @@ class ERA5Cutout(AttributesParser):
                 "unreachable objects)."
             ),
         )
-        self.cutout_source = str(cutout.module)
-        utils.print_update(
-            level=print_level_base + 1,
-            message=f"{__name__}| ERA5 cutout source: {self.cutout_source}",
-        )
-        prepare_era5_cutout(
-            cutout,
+        cutout = prepare_with_fallback(
+            open_cutout,
+            modules,
             edh_credentials_path=self.cutout_config.get(
                 "edh_credentials_path", DEFAULT_EDH_CREDENTIALS_PATH
             ),
             cds_retry=self.cutout_config.get("cds_retry", {}),
         )
+        self.cutout_source = str(cutout.module)
 
         self.audit_cutout(year=weather_year)
         self.validate_cutout_nc(cutout.path)

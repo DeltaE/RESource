@@ -1,3 +1,4 @@
+import os
 from types import SimpleNamespace
 
 import geopandas as gpd
@@ -79,6 +80,9 @@ def test_missing_coders_credentials_fall_back_to_osm(monkeypatch):
         def __init__(self, **_kwargs):
             self.api_user = None
 
+        def is_available(self, _table_name):
+            return False
+
         def get_table_provincial(self, _table_name):
             raise AssertionError("CODERS should not be queried without credentials")
 
@@ -108,6 +112,9 @@ def test_coders_api_failure_falls_back_to_osm(monkeypatch):
     class UnavailableCODERS:
         def __init__(self, **_kwargs):
             self.api_user = "test-key"
+
+        def is_available(self, _table_name):
+            return True
 
         def get_table_provincial(self, _table_name):
             raise RuntimeError("CODERS API returned 503")
@@ -199,3 +206,55 @@ def test_general_region_falls_back_to_osm_when_substations_are_missing(tmp_path)
     assert result["nearest_distance"].tolist() == pytest.approx([11.132])
     assert result["nearest_station_distance_km"].tolist() == pytest.approx([11.132])
     assert "lines" in datahandler.stored
+
+
+@pytest.fixture
+def coders_without_key(tmp_path):
+    """CODERSData as built by a run with no API key, with an empty download folder."""
+    coders = object.__new__(CODERSData)
+    coders.api_user = None
+    coders.url = "http://unused"
+    coders.query = ""
+    coders.region_short_code = "R1"
+    coders.region_code_validity = True
+    coders.coders_data_config = {}
+    coders.data_pull = {
+        "root": str(tmp_path),
+        "substations": "network",
+        "transmission_lines": "network",
+    }
+    coders.table_list = list(coders.data_pull)
+    coders.fetch_data = lambda _table: pytest.fail("the API must not be called without a key")
+    return coders
+
+
+def test_cached_table_is_used_without_a_key(coders_without_key, tmp_path, monkeypatch):
+    folder = tmp_path / "network"
+    folder.mkdir()
+    path = folder / "substations.pkl"
+    pd.DataFrame(
+        {
+            "node_code": ["a", "b"],
+            "province": ["R1", "R2"],
+            "longitude": ["10.0", "20.0"],  # the API delivers text
+            "latitude": ["50.0", "60.0"],
+        }
+    ).to_pickle(path)
+    os.utime(path, (1_700_000_000, 1_700_000_000))  # 14 Nov 2023
+    messages = []
+    monkeypatch.setattr(
+        "RESource.coders.utils.print_update", lambda **kw: messages.append(kw["message"])
+    )
+
+    assert coders_without_key.is_available("substations")
+    result = coders_without_key.get_table_provincial("substations")
+
+    assert result["node_code"].tolist() == ["a"]
+    assert (result.geometry.x.iloc[0], result.geometry.y.iloc[0]) == (10.0, 50.0)
+    assert any("cached" in m and "2023-11-14" in m for m in messages)
+
+
+def test_no_key_and_no_cache_is_an_error(coders_without_key):
+    assert not coders_without_key.is_available("substations")
+    with pytest.raises(RuntimeError, match="no API key and no cached"):
+        coders_without_key.get_table_canada("substations")

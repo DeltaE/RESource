@@ -3,7 +3,7 @@
 RESource — Renewable Energy Resource Analysis Pipeline
 
 Usage:
-    resource CONFIG --year YYYY [--regions R1 R2 ...]
+    resource CONFIG --year YYYY [--regions R1 R2 ...] [--route]
 
 Arguments:
     CONFIG           Path to YAML configuration file (required)
@@ -470,6 +470,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Run clustering and export capacity-budgeted top sites (disabled by default)",
     )
+    parser.add_argument(
+        "--route",
+        action="store_true",
+        help="Route cells to the grid after scoring, as set in infrastructure.routing "
+        "(also on when infrastructure.routing.enabled is true)",
+    )
     return parser
 
 
@@ -534,17 +540,26 @@ def main(start_dt: datetime | None = None) -> int:
         print_error("✗ 'region_mapping' missing from config.")
         sys.exit(1)
     from RESource.osm_pbf import validate_osm_config
+    from RESource.routing_step import routing_settings
 
-    try:
-        osm_cfg = config.get("infrastructure", {}).get("OSM", {})
-        validate_osm_config(osm_cfg)
-        if osm_cfg.get("source") == "pbf" and not Path(osm_cfg["pbf_path"]).is_file():
-            raise ValueError(f"infrastructure.OSM.pbf_path not found: {osm_cfg['pbf_path']}")
-    except ValueError as exc:
-        print_error(f"✗ {exc}")
-        sys.exit(1)
+    region_configs = {
+        code: utils.resolve_region_config(config, code)[0] for code in config["region_mapping"]
+    }
+    for code in args.regions or region_configs:
+        try:
+            infrastructure = region_configs.get(code, config).get("infrastructure") or {}
+            osm_cfg = infrastructure.get("OSM", {})
+            validate_osm_config(osm_cfg)
+            if osm_cfg.get("source") == "pbf" and not Path(osm_cfg["pbf_path"]).is_file():
+                raise ValueError(f"infrastructure.OSM.pbf_path not found: {osm_cfg['pbf_path']}")
+            routing_settings(region_configs.get(code, config), force=args.route)
+        except ValueError as exc:
+            print_error(f"✗ {code}: {exc}")
+            sys.exit(f"✗ {code}: {exc}")  # stderr and exit code 1; print_error only logs here
 
     if args.show_config:
+        if args.regions and len(args.regions) == 1:  # one region: show what its run would use
+            config = region_configs.get(args.regions[0], config)
         print(yaml.safe_dump(config, sort_keys=False), end="")
     if args.show_overrides:
         print(yaml.safe_dump(config_provenance, sort_keys=False), end="")
@@ -587,6 +602,9 @@ def main(start_dt: datetime | None = None) -> int:
             logger.info("Starting job region=%s resource=%s", region, resource_type)
             t0 = datetime.now()
             builder = None
+            # Routing reads both technologies' cells, so it runs once, after the last one.
+            is_last = resource_type == resource_types[-1]
+            route = (args.route or None) if is_last else False
             utils.set_timing_context(f"{region}/{resource_type}")
             try:
                 capture_context = redirect_stdout(LogStream(logger, logging.INFO))
@@ -602,6 +620,7 @@ def main(start_dt: datetime | None = None) -> int:
                         select_top_sites=args.cluster,
                         make_clusters=args.cluster,
                         clean_store=False,
+                        route=route,
                     )
                 region_store_path = builder.store
                 elapsed = (datetime.now() - t0).total_seconds()
@@ -655,7 +674,7 @@ def main(start_dt: datetime | None = None) -> int:
             try:
                 build_region_aggregated_capacity(
                     store_path=region_store_path,
-                    config=config,
+                    config=region_configs[region],
                     region_short_code=region,
                 )
             except Exception:

@@ -30,15 +30,17 @@ the example. The real filename is explicitly ignored by Git.
 
 ## Earth Data Hub (ERA5 weather cutouts)
 
-The cutout's ERA5 source is chosen in the config with `weather.cutout.module`.
-There is **no automatic fallback** between sources:
+The cutout's ERA5 source is chosen in the config with `weather.cutout.module`:
 
 | `module`   | Source                                | Credentials                 |
 |------------|---------------------------------------|-----------------------------|
-| `era5-edh` | Earth Data Hub, Zarr mirror (default) | `credentials/edh_api.yaml`  |
+| `era5-edh` | Earth Data Hub, Zarr mirror (first)   | `credentials/edh_api.yaml`  |
 | `era5`     | Copernicus CDS API, queued requests   | `~/.cdsapirc`               |
 
-All `config/*/base.yaml` files use `module: era5-edh`. Earth Data Hub has no CDS
+All `config/*/base.yaml` files use `module: [era5-edh, era5]`: Earth Data Hub first,
+Copernicus as the fallback. Every fallback prints a warning. One file never mixes the
+two sources: an unfinished file is renamed `*_partial_*.nc` and kept, and the fallback
+starts again. A single name, such as `module: era5-edh`, allows no fallback. Earth Data Hub has no CDS
 request queue. atlite's `era5-edh` module produces the same cutout variables as
 the CDS path.
 
@@ -88,10 +90,20 @@ Alternatives:
 - Export `EARTHDATAHUB_API_KEY` in your shell. It takes precedence over the file.
 - Point `weather.cutout.edh_credentials_path` in the config at another file.
 
-If `module: era5-edh` is set and no key is found, the run stops with an error
-that points to this file. It does not switch to CDS on its own.
+If no key is found, `[era5-edh, era5]` warns and goes on with CDS. With
+`module: era5-edh` alone the run stops with an error that points to this file.
 
-### 4. Switch a configuration to CDS (optional)
+If you keep your keys in [el_claviger](https://github.com/eliasinul/Claviger), link the
+key instead of copying it:
+
+```bash
+./el_claviger.py link edh /path/to/your/project
+```
+
+This puts a link in the project's `credentials/` folder. It refuses if git does not
+ignore the file.
+
+### 4. Use only CDS (optional)
 
 In a scenario or base file, set:
 

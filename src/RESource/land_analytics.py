@@ -57,6 +57,11 @@ def _store_figure(handler: DataHandler, key: str, fig, **attrs) -> None:
 
 def _legend(layer: dict, classes: list[int]) -> dict[int, tuple[str, str]]:
     legend_path = layer.get("legends")
+    if legend_path and not Path(legend_path).is_file():
+        # Studies outside this repository still name packaged legends as
+        # src/RESource/assets/legends/<file>; an unknown name fails in read_csv below.
+        packaged = _LEGENDS / Path(legend_path).name
+        legend_path = packaged if packaged.is_file() else legend_path
     builtin = _BUILTIN_LEGENDS.get((layer["name"], layer.get("raster")))
     if not legend_path and builtin:
         legend_path = _LEGENDS / builtin

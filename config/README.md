@@ -13,9 +13,39 @@ lives in `resolve_config()` / `_merge_config()` in
   changes; everything else falls through from base.
 - Lists **replace** on override, not merge — to add to a base list without
   rewriting it, use `{$append: [...]}` instead of a plain list.
+- `{$update: {NAME: {key: value}}}` merges keys into the list item whose `name` is `NAME`
+  and keeps its other keys. A name that is not in the list is an error. `$update` and
+  `$append` can be used together:
+  `vectors: {$update: {parks: {role: flag}}, $append: [{name: new_layer, ...}]}`.
 - Top-level keys are validated against `KNOWN_CONFIG_TOP_LEVEL_KEYS` in
   `utility.py`; a typo'd top-level key raises rather than silently doing
   nothing.
+
+## Rules for one region: `region_overrides`
+
+`region_overrides.<region code>` holds a partial config. It is merged into the config of
+that region with the semantics above, `$append` and `$update` included, once the region is known. Every
+workflow step, the step cache and the config saved with the results see the merged
+version. The provenance file lists what was applied under `region_rules`.
+
+```yaml
+region_overrides:
+  R1:
+    weather:
+      GWA: {era5_reference_years: null}   # R1 has no multi-year cutouts
+    custom_land_layers:
+      vectors:
+        $append:
+        - {name: r1_heritage_zone, root: data/downloaded_data/custom_land_layers/R1, parquet: heritage.parquet}
+```
+
+- Unknown region codes and unknown top-level keys are rejected when the config is loaded.
+  Quote codes that YAML reads as booleans, such as `'ON'` and `'NO'`.
+- If a scenario and its base both `$append` to the same regional list, both lists are added.
+  A plain list replaces the regional list.
+- A custom layer with `regions: [R1, R2]` is used only in those regions. This key does not
+  need `region_overrides`.
+- `--show-config -r R1` prints the merged config of one region.
 
 ## Top-level category map
 
@@ -28,10 +58,11 @@ data *is*, not where it happens to come from:
 | `admin_boundary` | `GADM` | top-level `GADM` |
 | `weather` | `cutout`, `GWA` | top-level `cutout`, `GWA` |
 | `technology` | `annual_technology_baseline` (NREL ATB source), `resource_specs.<solar\|wind\|bess>` (per-resource cost/sizing model) | top-level `NREL.ATB`, `capacity_disaggregation` |
-| `infrastructure` | `OSM`, `CODERS`, `transmission` | top-level `OSM_data`, `CODERS`, `transmission` |
+| `infrastructure` | `OSM`, `CODERS`, `transmission`, `routing` | top-level `OSM_data`, `CODERS`, `transmission` |
 | `lands` | `GAEZ`, `CORINE`, `EU_DEM`, raster-processing defaults | top-level `GAEZ`, `CORINE`, `EU_DEM` |
 | `demand_indicators` | `WorldPop`, `Gov.Population`, `Gov.CEEI` | top-level `WorldPop`, `custom_land_layers.Gov` |
 | `filters` | `<solar\|wind>.vector_buffers` — siting exclusion buffers | `capacity_disaggregation.<solar\|wind>.vector_buffers` |
+| `region_overrides` | partial config per region code, see above | new |
 | `custom_land_layers` | `rasters`, `vectors` (raster/vector land-cover sources not tied to a named provider above) | unchanged |
 | *(top-level, ungrouped)* | `Title`, `Developer`, `Affiliation`, `version`, `Release_Year`, `Scenario`, `country`, `default_CRS`, `weather_year`, `economic_parameters`, `region_mapping`, `multi_country_flag`, `description` | unchanged |
 
@@ -107,6 +138,51 @@ adding or renaming a config field.
 | `buses` | path | CSV of candidate substation/bus locations |
 | `lines` | path | CSV of candidate transmission line geometries |
 
+### `infrastructure.routing`
+
+Optional least-cost routing of every cell to the grid, run after scoring when `enabled` is
+true or the CLI gets `--route`. It adds the table `routing/cells` to the store and writes
+`routing/routing_meta.json` in the run folder. The other tables, the LCOE in `cells` and
+the clusters do not change. Method and limits: `docs/source/notes/grid_routing.md`.
+
+| Key | Unit | Notes |
+| --- | --- | --- |
+| `enabled` | true / false | Default false |
+| `land_cover` | path | Required. Land-cover raster of the region; `{region}` is replaced by the region code. Reprojected to the region's `CRS_meters` when needed. Routes cannot leave its valid pixels |
+| `friction_table` | `corine_bv`, `can_lc_bv`, `worldcover_bv` | Required. Must match the classes of `land_cover` |
+| `resolution_m` | meters | Pixel size of the routing grid (default 500) |
+| `min_line_voltage_kv` | kV | Lines below this are not connection targets (default 110) |
+| `include_substations` | true / false | Default true |
+| `tap_cost_musd` | M$ | Fixed cost of connecting to a line between substations (default 0) |
+| `max_connection_km` | km | Cells with a longer route, or none, get `beyond_max_connection = True`; no cell is removed |
+| `dem_path` | path | Elevation raster for the slope term; `{region}` allowed |
+| `lines` | `coders` or path | Lines added to the grid features in the store: the CODERS `transmission_lines` table (straight segments between substations, so positions are approximate) or an OSM power GeoJSON |
+| `barriers` | list of layer references | Pixels no route may cross |
+| `overlays` | list of layer references with `multiplier` and `reason` | Friction inside the shapes is multiplied: above 1 to discourage, below 1 to prefer |
+
+A layer reference is the name of a `custom_land_layers.vectors` entry or a file path. In
+its mapping form it also takes `where` (pandas query), `buffer_m` and `reason`. The siting
+`buffer` of a named layer is not used for routing. Give a layer that only matters for
+routing `role: flag`, which keeps it out of the siting exclusions. A missing file or layer
+name stops the run.
+
+```yaml
+infrastructure:
+  routing:
+    enabled: true
+    land_cover: data/downloaded_data/land_cover/lc_{region}.tif
+    friction_table: worldcover_bv
+region_overrides:
+  R1:
+    infrastructure:
+      routing:
+        max_connection_km: 50
+        barriers:
+        - {layer: r1_heritage_zone, buffer_m: 500, reason: no new lines in the zone}
+        overlays:
+        - {layer: data/r1/corridor.gpkg, multiplier: 0.8, reason: designated line corridor}
+```
+
 ### `economic_parameters`
 
 | Key | Unit | Notes |
@@ -149,6 +225,7 @@ adding or renaming a config field.
 | Key | Values | Notes |
 | --- | --- | --- |
 | `resources` | e.g. `[solar]` | Layer applies only to these resource types (default: all) |
+| `regions` | e.g. `[R1, R2]` | Layer is used only in these regions (default: all) |
 | `role` | `exclusion` (default), `flag` | Flag layers are kept out of the excluder and reported per cell with `RESource.land_analytics.class_share_by_cell` |
 | `stepwise_plot_title` | text | Title in the stepwise availability plot |
 
