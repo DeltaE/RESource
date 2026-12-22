@@ -676,7 +676,7 @@ first.</p></li>
 </tr>
 <tr class="row-even"><td><p>DEM (A10 WB6, B7 BC)</p></td>
 <td><p>Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea)</p></td>
-<td><p>AWS Open Data <code class="docutils literal notranslate"><span class="pre">copernicus-dem-90m</span></code>, retrieved 15 December 2026; manifest <code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/dem/cop_dem_90.json</span></code></p></td>
+<td><p>AWS Open Data <code class="docutils literal notranslate"><span class="pre">copernicus-dem-90m</span></code>, retrieved 15 December 2026; manifest <code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/dem/cop_dem_90.json</span></code> in the WB6 and Canada study repositories</p></td>
 <td><p>Copernicus DEM licence (free); terms not yet copied into the manifest</p></td>
 </tr>
 <tr class="row-odd"><td><p>Slope scale and combination rule</p></td>
@@ -766,7 +766,7 @@ in RS to 82 % in ME). Slope exceeds the land-cover multiplier in 26 % of BC pixe
 (2.25) still sets the cost elsewhere. Because routes on steep ground have no cheap way round,
 the detour factor <em>falls</em> with slope (BC median 1.14 → 1.09) while the cost per km rises.</p>
 <p><strong>Slope scale.</strong> Slope was also measured at 250 m and 500 m (script
-<code class="docutils literal notranslate"><span class="pre">studies/_shared/scripts/grid_routing_slope_scale.py</span></code>; outputs in
+<code class="docutils literal notranslate"><span class="pre">studies/_shared/scripts/grid_routing_slope_scale.py</span></code> in the WB6 and Canada study repositories; outputs in
 <code class="docutils literal notranslate"><span class="pre">outputs/grid_routing/slope_scale/</span></code>):</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
@@ -831,7 +831,7 @@ gives +164, ×0.5 gives +87. The tap cost matters less than terrain: going from 
 adds 8 USD/MWh at the median.</p>
 <p>Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.</p>
-<p>A sample notebook is <code class="docutils literal notranslate"><span class="pre">notebooks/post_processing/WB6_grid_routing.ipynb</span></code>. The full notebooks,
+<p>The notebooks (<code class="docutils literal notranslate"><span class="pre">WB6_grid_routing.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">BC_grid_routing.ipynb</span></code>),
 figures and earlier outputs (analyst friction values; B&amp;V without slope) are in the study
 repositories <a class="reference external" href="https://github.com/eliasinul/VRE_studies_WB6">VRE_studies_WB6</a> (<code class="docutils literal notranslate"><span class="pre">notebooks/studies_WB6/</span></code>) and
 <a class="reference external" href="https://github.com/eliasinul/VRE_studies_Canada">VRE_studies_Canada</a> (<code class="docutils literal notranslate"><span class="pre">notebooks/studies_Canada/</span></code>).</p>
