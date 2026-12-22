@@ -34,3 +34,33 @@ def test_find_stores_searches_results_and_legacy_by_default(tmp_path, monkeypatc
         path.touch()
     assert set(find_stores()) == {new, legacy}
     assert find_stores("data/store") == [legacy]
+
+
+def _touch(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.touch()
+    return path
+
+
+def test_find_stores_works_from_a_notebook_folder(tmp_path, monkeypatch):
+    store = _touch(tmp_path / "repo/results/Test/AA/run/new.h5")
+    _touch(tmp_path / "repo/pyproject.toml")
+    # a notebook folder may hold its own results/ with CSV exports only
+    _touch(tmp_path / "repo/notebooks/study/results/table.csv")
+    monkeypatch.chdir(tmp_path / "repo/notebooks/study")
+    assert find_stores() == [store]
+
+
+def test_find_stores_stops_at_the_project_root(tmp_path, monkeypatch):
+    _touch(tmp_path / "results/unrelated.h5")
+    _touch(tmp_path / "repo/pyproject.toml")
+    monkeypatch.chdir(tmp_path / "repo")
+    assert find_stores() == []
+
+
+def test_find_stores_reaches_the_study_repository_from_the_submodule(tmp_path, monkeypatch):
+    store = _touch(tmp_path / "study/results/Test/AA/run/new.h5")
+    _touch(tmp_path / "study/models/RESource/pyproject.toml")
+    _touch(tmp_path / "study/models/RESource/notebooks/explore_store.ipynb")
+    monkeypatch.chdir(tmp_path / "study/models/RESource/notebooks")
+    assert find_stores() == [store]

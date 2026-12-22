@@ -69,8 +69,7 @@ environment is enough to open it and do post-processing:
 New pipeline runs write stores under `results/`. Existing stores under
 `data/store/` are not moved or reused automatically; the first run in the new
 location recomputes any missing cached steps. `find_stores()` searches both
-locations by default. The example notebook explicitly searches `data/store`;
-use `find_stores()` there to include new runs.
+locations, from the working directory up to the project root.
 
 ```bash
 uv venv .venv-viewer

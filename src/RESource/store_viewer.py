@@ -15,6 +15,7 @@ install instructions.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from pathlib import Path
 
 import pandas as pd
@@ -38,11 +39,33 @@ _WKT_PREFIXES = (
 )
 
 
-def find_stores(root: str | Path | None = None) -> list[Path]:
-    """List stores newest first, including legacy stores when no root is specified."""
-    roots = (Path(root),) if root is not None else (Path("results"), Path("data/store"))
-    stores = [path for directory in roots if directory.exists() for path in directory.rglob("*.h5")]
+def _stores_under(folders: Iterable[Path]) -> list[Path]:
+    stores = {path for folder in folders if folder.is_dir() for path in folder.rglob("*.h5")}
     return sorted(stores, key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def find_stores(root: str | Path | None = None) -> list[Path]:
+    """List result stores, newest first.
+
+    Args:
+        root: Folder to search recursively. If omitted, ``results/`` and the legacy
+            ``data/store/`` are searched in the working directory. If they hold no store,
+            the parent folders are tried up to the project root (the folder with
+            ``pyproject.toml``), so notebooks work from any subfolder. When RESource is a
+            submodule at ``models/RESource``, the search continues into the study repository.
+    """
+    if root is not None:
+        return _stores_under([Path(root)])
+
+    cwd = Path.cwd()
+    for base in (Path("."), *cwd.parents):
+        stores = _stores_under([base / "results", base / "data/store"])
+        if stores:
+            return stores
+        folder = base.resolve()
+        if (folder / "pyproject.toml").exists() and folder.parent.name != "models":
+            break
+    return []
 
 
 def _looks_like_wkt(series: pd.Series) -> bool:
@@ -57,7 +80,7 @@ class StoreViewer:
     """Read-only helper around a single RESource ``.h5`` results store.
 
     Example:
-        >>> sv = StoreViewer("data/store/Canada/BC/resources_Canada_BC_BASELINE_2024_20260804.h5")
+        >>> sv = StoreViewer(find_stores()[0])
         >>> sv.keys()
         >>> cells = sv.load("cells")
     """
