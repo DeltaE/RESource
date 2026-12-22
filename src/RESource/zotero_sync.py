@@ -40,7 +40,9 @@ import urllib.request
 from pathlib import Path
 
 API = "https://api.zotero.org"
-DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s\"'<>\]\)|,;]+", re.IGNORECASE)
+# Parentheses are allowed inside a DOI (e.g. 10.1061/(ASCE)WR.1943-5452.0001343);
+# an unbalanced closing one, as in "(https://doi.org/10.x/y)", is removed by normalise_doi.
+DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s\"'<>\]|,;]+", re.IGNORECASE)
 CSL_TO_ZOTERO_TYPE = {
     "article-journal": "journalArticle",
     "article": "preprint",
@@ -57,7 +59,13 @@ CSL_TO_ZOTERO_TYPE = {
 def normalise_doi(text: str) -> str:
     """Lower-case DOI without resolver prefix or trailing punctuation."""
     doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", text.strip(), flags=re.IGNORECASE)
-    return doi.rstrip(".").lower()
+    while True:
+        trimmed = doi.rstrip(".")
+        if trimmed.endswith(")") and trimmed.count(")") > trimmed.count("("):
+            trimmed = trimmed[:-1]
+        if trimmed == doi:
+            return doi.lower()
+        doi = trimmed
 
 
 def extract_dois(markdown: str) -> list[str]:

@@ -55,3 +55,14 @@ def test_csl_to_zotero_maps_fields_and_keeps_doi():
     )
     assert item["creators"] == [{"creatorType": "author", "lastName": "Ibanez", "firstName": "E."}]
     assert item["collections"] == ["COLL"]
+
+
+def test_extract_dois_keeps_parentheses_inside_doi():
+    text = (
+        "See https://doi.org/10.1061/(ASCE)WR.1943-5452.0001343. "
+        "Also (doi:10.1061/(ASCE)WR.1943-5452.0001343) and (https://doi.org/10.1002/qj.3803)."
+    )
+    assert zotero_sync.extract_dois(text) == [
+        "10.1061/(asce)wr.1943-5452.0001343",
+        "10.1002/qj.3803",
+    ]
