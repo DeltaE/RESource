@@ -32,7 +32,8 @@ infrastructure:
 
 `source` defaults to `overpass`, so CAN and WB6 configs behave exactly as before
 and keep their existing cache files. `validate_osm_config` rejects an unknown source
-or `pbf` without `pbf_path`; `resource --validate-only` also checks that the file exists.
+or `pbf` without `pbf_path`; `resource --validate-only` also checks that the file exists,
+together with every custom land layer that the run cannot download or build.
 
 ## Tag mapping
 

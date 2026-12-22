@@ -1258,6 +1258,38 @@ def resolve_buffer(value, resource_type: str) -> float:
     return float(value)
 
 
+def missing_local_layers(config: dict) -> list[tuple[str, Path]]:
+    """Name and path of each custom layer file that must exist locally but does not.
+
+    Layers that the pipeline downloads or builds (``tiles``, ``source``, ``sources``,
+    ``provider``) and layers that no wind or solar run reads are left out.
+    """
+    layers = config.get("custom_land_layers") or {}
+    missing = []
+    for kind in ("rasters", "vectors"):
+        for cfg in layers.get(kind) or []:
+            if is_flag_layer(cfg) or not any(layer_applies_to(cfg, r) for r in ("wind", "solar")):
+                continue
+            if kind == "rasters":
+                built = cfg.get("tiles") or cfg.get("source")
+                file = cfg.get("raster")
+            else:
+                # For vectors, `source` is only downloaded together with `archive_glob`.
+                built = (
+                    cfg.get("provider")
+                    or cfg.get("sources")
+                    or (cfg.get("source") and cfg.get("archive_glob"))
+                )
+                file = cfg.get("parquet") or cfg.get("geojson")
+            if built or not file:
+                continue
+            path = Path(cfg["root"]) / file
+            classes = path.with_name(f"{path.stem}_classes.tif")
+            if not path.exists() and not (cfg.get("reclass") and classes.exists()):
+                missing.append((cfg.get("name", "Unnamed"), path))
+    return missing
+
+
 def reclassify(values: np.ndarray, rules: list, nodata=None) -> np.ndarray:
     """Map values to uint8 classes with right-open bins ``[low, high, class]``.
 

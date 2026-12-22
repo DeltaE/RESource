@@ -5,7 +5,6 @@ from pathlib import Path
 
 import geopandas as gpd
 import pygadm
-import requests
 import shapely
 
 import RESource.utility as utils
@@ -272,12 +271,15 @@ class GADMBoundaries(AttributesParser):
                     _country_gdf_: gpd.GeoDataFrame = pygadm.AdmItems(
                         name=self.country, content_level=self.admin_level
                     )
-                except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+                except ValueError:
+                    raise  # unknown or ambiguous name: pygadm already says what to change
+                except Exception as e:  # pygadm wraps every download failure in a plain Exception
                     raise RuntimeError(
-                        f"{__name__} | Could not reach the GADM boundary server "
-                        f"(https://geodata.ucdavis.edu) to fetch '{self.country}': {e}. "
+                        f"{__name__} | Could not download the GADM boundary of '{self.country}' "
+                        f"(https://geodata.ucdavis.edu): {e} "
                         "Check network/firewall access to that host, or place a "
-                        f"pre-downloaded boundary file at '{self.country_file}'."
+                        f"pre-downloaded boundary file at '{self.country_file}'. In a file taken "
+                        "directly from GADM, rename the column COUNTRY to NAME_0."
                     ) from e
                 _country_gdf_.set_crs(self.crs_d)
                 self.boundary_country = _country_gdf_

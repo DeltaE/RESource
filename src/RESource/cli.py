@@ -539,23 +539,39 @@ def main(start_dt: datetime | None = None) -> int:
     if "region_mapping" not in config:
         print_error("✗ 'region_mapping' missing from config.")
         sys.exit(1)
+    from RESource.lands import missing_local_layers
     from RESource.osm_pbf import validate_osm_config
     from RESource.routing_step import routing_settings
 
     region_configs = {
         code: utils.resolve_region_config(config, code)[0] for code in config["region_mapping"]
     }
+    missing_files = []
     for code in args.regions or region_configs:
         try:
-            infrastructure = region_configs.get(code, config).get("infrastructure") or {}
-            osm_cfg = infrastructure.get("OSM", {})
+            region_config = region_configs.get(code, config)
+            osm_cfg = (region_config.get("infrastructure") or {}).get("OSM", {})
             validate_osm_config(osm_cfg)
             if osm_cfg.get("source") == "pbf" and not Path(osm_cfg["pbf_path"]).is_file():
-                raise ValueError(f"infrastructure.OSM.pbf_path not found: {osm_cfg['pbf_path']}")
-            routing_settings(region_configs.get(code, config), force=args.route)
+                missing_files.append(
+                    f"infrastructure.OSM.pbf_path not found: {osm_cfg['pbf_path']}"
+                )
+            routing_settings(region_config, force=args.route)
+            if args.validate_only:
+                missing_files += [
+                    f"custom_land_layers '{name}' not found: {path}"
+                    for name, path in missing_local_layers(region_config)
+                ]
         except ValueError as exc:
             print_error(f"✗ {code}: {exc}")
             sys.exit(f"✗ {code}: {exc}")  # stderr and exit code 1; print_error only logs here
+    if missing_files:
+        missing_files = list(dict.fromkeys(missing_files))  # regions often share a file
+        for message in missing_files:
+            print_error(f"✗ {message}")
+        # print_error writes only to the log once logging is configured.
+        print("Configuration not ready to run:", *missing_files, sep="\n  ", file=sys.stderr)
+        sys.exit(1)
 
     if args.show_config:
         if args.regions and len(args.regions) == 1:  # one region: show what its run would use
