@@ -5,6 +5,7 @@ of the GitHub release with the same tag.
 
 ## Unreleased
 
+- **Routing audit in the Dash.** Every routed run now writes `routing/routing_audit.json` (`RESource.routing_audit`). Open the run folder in the Dash and the Map adds the line cost surface, the land cover, each overlay and barrier, the grid targets and every routed and straight line to its layer stack. A click on a cell shows its route priced per land-cover class. Checks price every stored route again on a rebuilt cost surface. For older runs: `python -m RESource.routing_audit RUN_FOLDER`; stores are not changed. The file holds grid-node and policy-layer geometry, so do not share it when those inputs are restricted.
 - **ERA5 sources in order.** `weather.cutout.module` takes a list. The base configs use `[era5-edh, era5]`: Earth Data Hub first, Copernicus as the fallback, with a warning. An unfinished file from the first source is kept under a new name and never mixed with the second.
 - **Faster wind-atlas mapping for large regions.** Only the pixels near a sub-region are overlaid with its cells. The cell means are identical.
 - **Correct a region boundary.** `admin_boundary.GADM.remove_areas` names a file of areas to take out of the region, for example islands that GADM gives to the wrong province. The saved GADM file is not changed.

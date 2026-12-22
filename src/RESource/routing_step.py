@@ -176,10 +176,11 @@ def _extra_lines(source: str | None, builder) -> gpd.GeoDataFrame | None:
 def run_routing(builder, settings: dict) -> dict[str, Path]:
     """Route every cell of the builder's store to the grid.
 
-    Writes the ``routing/cells`` table to the store and the table, routes, targets and
-    metadata files to ``<run folder>/routing``. Other store keys are not touched.
+    Writes the ``routing/cells`` table to the store and the table, routes, targets,
+    metadata and audit files to ``<run folder>/routing``. Other store keys are not touched.
     """
     from RESource.model_costs import transmission_costs_per_km
+    from RESource.routing_audit import write_audit
 
     config, region = builder.config, builder.region_short_code
     transmission = config.get("infrastructure", {}).get("transmission", {})
@@ -234,7 +235,7 @@ def run_routing(builder, settings: dict) -> dict[str, Path]:
         )
     lines = _extra_lines(settings.get("lines"), builder)
     cells = pd.read_hdf(builder.store, "cells")
-    return gr.run(
+    paths = gr.run(
         builder.store,
         _land_cover_file(settings["land_cover"], region, str(builder.crs_m)),
         Path(builder.results_save_to) / "routing",
@@ -252,3 +253,5 @@ def run_routing(builder, settings: dict) -> dict[str, Path]:
             "layers_not_in_region": not_here,
         },
     )
+    paths["audit"] = write_audit(Path(builder.results_save_to), rules)
+    return paths

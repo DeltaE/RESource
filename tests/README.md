@@ -54,6 +54,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_land_analytics.py`, `test_dash_land_analytics.py` | Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes. | — |
 | `test_grid_routing.py` | Least-cost grid routes go around barriers and high-friction land, slope and tap costs move the connection point, and voltages are read correctly | — |
 | `test_routing_step.py` | Routing set in the config: barriers, buffers and overlays act as declared, a region override applies only there, missing layers stop the run, and existing store tables are unchanged | A cell 10 km from the substation routes 10 km. A wall with one gap 5 rows up gives 10√2 = **14.14 km**. |
+| `test_routing_audit.py` | The routing audit prices stored routes like the router does, and finds planted errors: wrong cost, length or target, a crossed barrier, a gap, a missing line | A 4 km route with its last two pixels at factor 5 costs 1 + 1 + 3 + 5 = 10 km |
 | `test_implied_capex.py` | The capital cost implied by a tariff inverts the screening LCOE | — |
 | `test_model_costs.py` | Annualised costs in the cluster export: capital recovery factor, per-mile to per-km conversion, small clusters dropped, no currency invented in the metadata | — |
 | `test_audit_reality.py` | Reality checks: plants in excluded cells are flagged, road distance and grid capacity are read with units and time zones, and files without a CRS are refused | — |

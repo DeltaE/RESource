@@ -258,6 +258,21 @@ read from the store) for the dash's Config tab.
 
 ---
 
+## Routing layers on the Map
+
+Written natively by `RESource.routing_audit`, not computed in the browser. `RD.audits.of(store)` finds
+`<run folder>/routing/routing_audit.json` next to the store and checks the store name inside it.
+The Map reads these parts of the file:
+
+| Part | Content |
+|---|---|
+| `rasters` | One transparent PNG per layer, resampled to Web Mercator by nearest neighbour (no blended values, positions up to about half a pixel off), with its legend. A new layer appears in the stack without a change to the Dash |
+| `cells` | Per cell: lengths (km), LCOE, start point, route (1e-5 degrees, differences) and `split`: `[land-cover code, overlay bit mask, km, priced km]` |
+| `targets` | Name, kind and position of each grid target |
+| `checks` | `status` is `ok`, `info`, `warn` or `crit`, with the cells concerned |
+
+The checks show that routes are valid and priced as documented, not that each is the cheapest one.
+
 ## Adding a new aggregation method
 
 1. If it reduces a per-cell/per-cluster table to summary numbers, add it next

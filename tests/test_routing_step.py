@@ -124,12 +124,15 @@ def region(tmp_path):
 
 def test_routing_step_writes_its_table_and_leaves_the_store_alone(region) -> None:
     before = {k: pd.read_hdf(region.store, k) for k in ("cells", "substations")}
-    row, meta, _ = region({"max_connection_km": 9})
+    row, meta, files = region({"max_connection_km": 9})
     assert row["routed_length_km"] == pytest.approx(10.0, abs=0.01)
     assert row["routed_target_power"] == "substation"
     assert bool(row["beyond_max_connection"])  # 10 km > 9 km: flagged, still in the table
     assert meta["n_beyond_max_connection"] == 1
     assert meta["analysis_crs"] == CRS and meta["region"] == "R1"
+    audit = json.loads(files["audit"].read_text())
+    assert audit["cells"]["c1"]["split"] == [[15, 0, 10.0, 10.0]]  # 10 km of cropland, factor 1
+    assert not [c for c in audit["checks"] if c["status"] in ("warn", "crit")]
     for key, frame in before.items():
         pd.testing.assert_frame_equal(pd.read_hdf(region.store, key), frame)
 

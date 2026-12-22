@@ -546,6 +546,12 @@ body[data-tab="story"] main{max-width:none;padding:10px 26px 0}
 .mp-left{left:16px;top:9.6rem}.mp-right{right:16px;top:16px;align-items:flex-end}
 .mp-left>*,.mp-right>*{pointer-events:auto}
 .ovl-card{border:1px solid var(--line);border-radius:13px;padding:12px 14px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);box-shadow:0 8px 26px rgba(0,0,0,.45);overflow:auto;max-height:100%}
+.rt-img{image-rendering:pixelated}
+.rt-sw{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:6px;vertical-align:-1px;border:1px solid var(--line)}
+.rt-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#8a94a3}.rt-dot.ok{background:#2c9a48}.rt-dot.warn{background:#e0a100}.rt-dot.crit{background:#d7191c}
+.rt-c{margin:4px 0}.rt-c summary{cursor:pointer}
+.rt-go{display:block;width:100%;text-align:left;font-size:0.6875rem;padding:3px 4px;border:0;border-radius:5px;background:none;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}.rt-go:hover,.rt-go:focus-visible{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+table.t.rt-t{font-size:0.6875rem;margin-top:6px}table.t.rt-t td,table.t.rt-t th{padding:3px 4px;white-space:normal}
 .mp-left .ovl-card{width:100%}
 .mp-sel{display:flex;align-items:center;gap:8px;font-size:0.7812rem;color:var(--ink-2)}
 .mp-sel select{flex:1;min-width:0}
@@ -796,7 +802,7 @@ self.onmessage = async (e) => {
 <script>
 /* core: state, helpers, theme, Pyodide engine RPC, file intake, tabs */
 const RD = {
-  state: { stores: [], groups: {}, configs: [], configErrors: {}, checksums: {}, studies: new Map(), notes: new Map(), reports: new Map(), studiesDirHandle: null, active: null, tab: 'home', tech: 'solar' },
+  state: { stores: [], groups: {}, configs: [], configErrors: {}, checksums: {}, audits: new Map(), studies: new Map(), notes: new Map(), reports: new Map(), studiesDirHandle: null, active: null, tab: 'home', tech: 'solar' },
   views: {}, TECHS: ['solar', 'wind'], LCOE_UNIT: 'USD/MWh',
 };
 const $ = (s, r = document) => r.querySelector(s);
@@ -955,6 +961,7 @@ RD.intake = async function (items) {      // items: [{file, rel}]
       added++;
     } else if (/\.ya?ml$/.test(n) && !/(^|\/)archived\//i.test(rel)) texts[rel] = await file.text();
     else if (/\.checksums\.json$/.test(n)) { try { st.checksums[file.name.replace(/\.checksums\.json$/i, '')] = JSON.parse(await file.text()); } catch (e) { /* unreadable sidecar: shown as absent */ } }
+    else if (/(^|\/)routing_audit\.json$/.test(n)) st.audits.set(studyPath, { file, data: null });
     /* everything else is skipped */
   }
   for (const s of st.stores) {   // country and region: file name first, else the store/<country>/<region>/ folders
@@ -980,6 +987,24 @@ RD.intake = async function (items) {      // items: [{file, rel}]
   RD.busy(null);
   RD.views.home.render();
   if (!RD.state.active && st.stores.length === 1) RD.activate(st.stores[0].id);
+};
+/* ---------- routing audit files ----------
+   RESource.routing_audit writes <run folder>/routing/routing_audit.json. It is matched to a store by
+   folder, then by the store name inside it, and parsed only when the Map needs it. */
+RD.audits = {
+  has: (st) => (st?.summary?.keys || []).some((k) => k.key === 'routing/cells'),
+  async of(st) {
+    const dir = (p) => p.replace(/\\/g, '/').split('/').slice(0, -1).join('/'), home = dir(st.rel);
+    for (const [path, a] of RD.state.audits) {
+      if (dir(path).replace(/(^|\/)routing$/, '') !== home) continue;
+      if (!a.data) a.data = JSON.parse(await a.file.text());
+      if (a.data.format !== 'resource-routing-audit' || a.data.version !== 1) throw new Error(`${path} has a format this dash cannot read`);
+      if (a.data.store === st.name) return a.data;
+    }
+    return null;
+  },
+  /* [x0, y0, dx1, dy1, ...] in 1e-5 degrees -> [[lat, lon], ...] */
+  line(q) { const out = []; let x = 0, y = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; y += q[i + 1]; out.push([y / 1e5, x / 1e5]); } return out; },
 };
 /* ---------- local database: picked folders, and a cache of read stores ---------- */
 RD.db = function () {
@@ -1058,7 +1083,7 @@ RD.session = {
   },
   async forget() { this.last = null; await this.idb('readwrite', (o) => o.delete('last')); RD.views.home.render(); },
   async collect(handles) {
-    const out = [], want = /\.(h5|hdf5|ya?ml)$|\.checksums\.json$/i;
+    const out = [], want = /\.(h5|hdf5|ya?ml)$|\.checksums\.json$|^routing_audit\.json$/i;
     const walk = async (h, path) => {
       if (h.kind === 'file') { if (want.test(h.name) || (/(^|\/)Studies\//i.test(path) && (/images\.md$/i.test(h.name) || /\.(png|jpe?g|gif|webp)$/i.test(h.name) || (/(^|\/)Studies\/notes\/$/i.test(path) && /\.md$/i.test(h.name)) || (/(^|\/)Studies\/reports\//i.test(path) && /\.md$/i.test(h.name))))) out.push({ file: await h.getFile(), rel: path + h.name }); return; }
       if (/^Studies$/i.test(h.name)) RD.state.studiesDirHandle = h;   // kept so notes can be written back without a fresh picker prompt
@@ -2793,6 +2818,104 @@ RD.ch = (function () {
   };
   const M = RD.views.map = {
     map: null, groups: {}, metric: null, cellId: null, show: { cells: true, boundary: true, lines: true, nodes: false, plants: true, clusters: false }, forStore: null, base: null,
+    /* routing audit: rt = audit files of the active store(s); rtShow = ids of the visible routing layers */
+    rt: [], rtShow: new Set(), rtErr: null, rtMin: true, rtSort: 'overlay',
+    async loadRouting() {
+      const a = RD.active(), id = RD.state.active;
+      try {
+        const found = (await Promise.all((a.combined ? a.sources : [a]).map((st) => RD.audits.of(st)))).filter(Boolean);
+        if (RD.state.active === id) this.rt = found;
+      } catch (e) { if (RD.state.active === id) this.rtErr = e.message; }
+      if (RD.state.active === id && RD.state.tab === 'map') this.draw();
+    },
+    rtRec(id) { for (const d of this.rt) if (d.cells[id]) return [d, d.cells[id]]; return [null, null]; },
+    rtPlates() {
+      if (!this.rt.length) return [];
+      const P = [['routes', 'New lines (routed)', '#2563eb', 'The route the model gave each cell'], ['straight', 'New lines (straight)', '#8a94a3', 'Straight line to the nearest grid target, for comparison'], ['targets', 'Grid targets', '#b04a8c', 'Points a new line may connect to']];
+      for (const d of this.rt) for (const r of d.rasters) if (!P.some((p) => p[0] === r.name)) P.push([r.name, r.name, r.legend.at(-1)?.color || '#999999', r.note]);
+      return P.map(([rt, name, color, note]) => ({ rt, name, color, note, on: this.rtShow.has(rt) }));
+    },
+    rtToggle(id) {
+      const on = !this.rtShow.has(id), full = (x) => this.rt.some((d) => d.rasters.some((r) => r.name === x && (r.kind === 'friction' || r.kind === 'landcover')));
+      if (on && full(id)) for (const x of [...this.rtShow]) if (full(x)) this.rtShow.delete(x);   /* both fill the map: one at a time */
+      on ? this.rtShow.add(id) : this.rtShow.delete(id);
+      this.draw();
+    },
+    drawRouting(add) {
+      const map = this.map, on = this.rtShow;
+      if (!this.rt.length || !on.size) return this.drawPicked();
+      if (!map.getPane('rtRaster')) map.createPane('rtRaster').style.zIndex = 350;   /* above tiles, below lines and cells */
+      const g = add('routing'), index = new Map((RD.sum().cells?.ids || []).map((id, i) => [String(id), i]));
+      for (const d of this.rt) {
+        d.rasters.forEach((r, k) => { if (on.has(r.name)) L.imageOverlay(r.png, d.bounds, { pane: 'rtRaster', className: 'rt-img', zIndex: k + 1, opacity: r.kind === 'overlay' || r.kind === 'barrier' ? 0.6 : 0.85 }).addTo(g); });
+        for (const [id, c] of Object.entries(d.cells)) {
+          const pick = () => this.cell(index.get(id));
+          if (on.has('straight')) L.polyline([[c.start[1], c.start[0]], [c.near[1], c.near[0]]], { color: '#8a94a3', weight: 1, opacity: 0.8, dashArray: '4 4', interactive: false }).addTo(g);
+          if (on.has('routes') && c.line) L.polyline(RD.audits.line(c.line), { color: '#2563eb', weight: 1.3, opacity: 0.85, smoothFactor: 0.5 }).on('click', pick).addTo(g);
+        }
+        if (on.has('targets')) for (const t of Object.values(d.targets)) L.circleMarker([t.at[1], t.at[0]], { radius: 4, color: '#ffffff', weight: 1.2, fillColor: '#b04a8c', fillOpacity: 1 }).bindTooltip(`${esc(t.name)} · ${esc(t.kind)}`).addTo(g);
+      }
+      /* with the cell colours off, the cells stay clickable */
+      if (!this.show.cells) (RD.sum().cells?.rings || []).forEach((parts, i) => L.polygon(parts.map(ll), { stroke: false, fill: true, fillOpacity: 0 }).on('click', () => this.cell(i)).addTo(g).bringToBack());
+      this.drawPicked();
+    },
+    drawPicked() {
+      this.groups.picked?.remove(); delete this.groups.picked;
+      const [d, c] = this.rtRec(this.cellId);
+      if (!c) return;
+      const g = (this.groups.picked = L.layerGroup().addTo(this.map)), end = d.targets[c.routed_target_id], line = (p, o) => L.polyline(p, { interactive: false, ...o }).addTo(g);
+      const straight = [[c.start[1], c.start[0]], [c.near[1], c.near[0]]];
+      line(straight, { color: '#ffffff', weight: 4 }); line(straight, { color: '#16202e', weight: 1.8, dashArray: '6 5' });
+      if (c.line) { const p = RD.audits.line(c.line); line(p, { color: '#ffffff', weight: 6.5 }); line(p, { color: '#d6006c', weight: 3.2 }); }
+      L.circleMarker(straight[0], { radius: 5, color: '#ffffff', weight: 1.5, fillColor: '#d6006c', fillOpacity: 1, interactive: false }).addTo(g);
+      if (end) L.circleMarker([end.at[1], end.at[0]], { radius: 6, color: '#ffffff', weight: 1.5, fillColor: '#16202e', fillOpacity: 1 }).bindTooltip(esc(end.name)).addTo(g);
+    },
+    /* km of a route inside any overlay */
+    rtInside: (c) => c.split.reduce((x, r) => x + (r[1] ? r[2] : 0), 0),
+    rtCell(id) {
+      const [d, c] = this.rtRec(id), t = RD.state.tech;
+      if (!c) return '';
+      const near = d.targets[c.straight_target_id], end = d.targets[c.routed_target_id], unit = RD.LCOE_UNIT;
+      const head = '<div class="eyebrow" style="margin-top:10px">New line to the grid</div>', bar = `<div class="kv"><span>straight line</span><span>${F.n(c.straight_km, 1)} km to ${esc(near?.name)}</span>`;
+      if (!end) return `${head}${bar}<span>route</span><span>none: cut off from every target</span></div>`;
+      const rows = c.split.map(([k, m, km, eq]) => { const over = d.overlays.filter((o, b) => m >> b & 1).map((o) => `${o.name} x${o.factor}`), cl = d.classes[k]; return `<tr><td><i class="rt-sw" style="background:${cl?.color || '#999999'}"></i>${esc(cl?.label || k)}${over.length ? `<br><b>${esc(over.join(' and '))}</b>` : ''}</td><td class="r">${F.n(km, 1)}</td><td class="r">${+(eq / km).toFixed(2)}</td><td class="r">${F.n(eq, 1)}</td></tr>`; });
+      if (c.snap_km > 0) rows.push(`<tr><td>Shift of the start to land</td><td class="r">${F.n(c.snap_km, 1)}</td><td class="r">1</td><td class="r">${F.n(c.snap_km, 1)}</td></tr>`);
+      const sum = c.split.reduce((x, r) => x + r[3], c.snap_km), floored = Math.abs(sum - c.routed_cost_equiv_km) > 0.05;
+      return `${head}${bar}<span>route</span><span>${F.n(c.routed_length_km, 1)} km to ${esc(end.name)}</span><span>priced as</span><span>${F.n(c.routed_cost_equiv_km, 1)} km of open land</span>${fin(c['lcoe_routed_' + t]) ? `<span>LCOE</span><span>${F.n(c['lcoe_straight_' + t], 1)} straight, ${F.n(c['lcoe_routed_' + t], 1)} routed ${esc(unit)}</span>` : ''}</div>
+        <table class="t rt-t"><thead><tr><th>Along the route</th><th class="r">km</th><th class="r">factor</th><th class="r">priced km</th></tr></thead><tbody>${rows.join('')}</tbody></table>${floored ? '<div class="small muted">The stored length is raised to the straight-line distance, so the rows add up to less.</div>' : ''}`;
+    },
+    RTSORT: { overlay: ['Most km inside an overlay', (c, m) => m.rtInside(c), (v) => F.n(v, 1) + ' km'], detour: ['Largest detour', (c) => c.detour_factor, (v) => 'x' + F.n(v, 2)], factor: ['Highest cost per km', (c) => c.routed_cost_equiv_km / c.routed_length_km, (v) => 'x' + F.n(v, 2)], length: ['Longest route', (c) => c.routed_length_km, (v) => F.n(v, 0) + ' km'] },
+    rtGo(id) {
+      const i = (RD.sum().cells?.ids || []).findIndex((x) => String(x) === id), [, c] = this.rtRec(id);
+      if (i < 0) return;
+      this.cell(i);
+      this.map.fitBounds(L.latLngBounds([...(c.line ? RD.audits.line(c.line) : []), [c.start[1], c.start[0]], [c.near[1], c.near[0]]]), { padding: [60, 60], maxZoom: 10 });
+    },
+    rtCard() {
+      const box = $('#mp-rt'); if (!box) return;
+      const a = RD.active(), wrap = box.closest('.fc') || box, routed = (a.combined ? a.sources : [a]).some(RD.audits.has);
+      wrap.hidden = !this.rt.length && !this.rtErr && !routed;
+      if (wrap.hidden) return;
+      if (!this.rt.length) { box.innerHTML = `<div class="cc-head"><h3>Routing audit</h3></div><div class="note">${this.rtErr ? esc(this.rtErr) : 'This run has routes, but its audit file is not loaded. Open the run folder. For a run without <code>routing/routing_audit.json</code>, write it with <code>python -m RESource.routing_audit RUN_FOLDER</code>.'}</div>`; return; }
+      const min = this.rtMin, checks = this.rt.flatMap((d) => d.checks.map((c) => ({ ...c, region: d.region }))), n = (s) => checks.filter((c) => c.status === s).length, many = this.rt.length > 1;
+      const btn = (id, extra = '') => `<button type="button" class="rt-go mono" data-go="${esc(id)}">${esc(id)}${extra}</button>`;
+      const all = this.rt.flatMap((d) => Object.entries(d.cells)), sorts = Object.keys(this.RTSORT).filter((k) => k !== 'overlay' || this.rt.some((d) => d.overlays.length)), sort = sorts.includes(this.rtSort) ? this.rtSort : 'detour', [, val, fmt] = this.RTSORT[sort];
+      const top = min ? [] : all.map(([id, c]) => [id, c.line ? val(c, this) : NaN]).filter((x) => fin(x[1]) && x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 12);
+      const shown = this.rt.flatMap((d) => d.rasters.filter((r) => this.rtShow.has(r.name))), seen = new Set();
+      const legend = shown.filter((r) => !seen.has(r.name) && seen.add(r.name)).map((r) => {
+        const rows = new Map(); for (const q of shown) if (q.name === r.name) for (const x of q.legend) rows.set(x.code, x);
+        return `<div class="small muted" style="margin-top:8px">${esc(r.name)} ${tip(r.note)}</div>${[...rows.values()].sort((x, y) => x.code - y.code).map((x) => `<div class="small"><i class="rt-sw" style="background:${x.color}"></i>${esc(x.label)}${x.factor ? ` <span class="muted mono">x${x.factor}</span>` : ''}</div>`).join('')}`;
+      }).join('');
+      box.innerHTML = `<div class="cc-head"><h3>Routing audit ${tip('Each stored route is priced again, step by step, on a cost surface rebuilt from the inputs. The checks do not show that a route is the cheapest one.')}</h3><button type="button" class="iconx min-btn${min ? ' is-min' : ''}" data-min aria-expanded="${!min}" aria-label="${min ? 'Expand' : 'Minimize'} routing audit">${min ? '+' : '−'}</button></div>
+        <div class="small">${n('crit') ? `<b style="color:var(--crit)">${n('crit')} failed</b> · ` : ''}${n('ok')} passed · ${n('warn')} to review</div>
+        <button type="button" class="btn xs" data-all style="margin-top:6px">${this.rtShow.size ? 'Hide routing layers' : 'Show routes on the cost surface'}</button>
+        ${min ? '' : `${legend}<div class="small muted" style="margin-top:10px">Checks</div>${checks.map((c) => `<details class="rt-c"><summary class="small"><i class="rt-dot ${c.status}"></i>${many ? esc(c.region) + ': ' : ''}${esc(c.label)}</summary><div class="small muted">${esc(c.note)}</div>${c.cells.map((x) => btn(x)).join('')}${c.n_cells > c.cells.length ? `<div class="small muted">First ${c.cells.length} of ${c.n_cells} cells.</div>` : ''}</details>`).join('')}
+        <label class="small muted" style="display:block;margin-top:10px">Routes to look at <select class="in" data-sort style="width:100%">${sorts.map((k) => `<option value="${k}" ${k === sort ? 'selected' : ''}>${this.RTSORT[k][0]}</option>`).join('')}</select></label>${top.map(([id, x]) => btn(id, ` <span class="muted">${fmt(x)}</span>`)).join('') || '<div class="small muted">None.</div>'}`}`;
+      $('[data-min]', box).onclick = () => { this.rtMin = !min; this.rtCard(); };
+      $('[data-all]', box).onclick = () => { if (this.rtShow.size) { this.rtShow.clear(); this.show.cells = true; } else { this.rtShow = new Set(['routes', 'targets', this.rt[0].rasters[0].name]); this.show.cells = false; this.rtMin = false; } this.draw(); };
+      if (!min) $('[data-sort]', box).onchange = (e) => { this.rtSort = e.target.value; this.rtCard(); };
+      $$('[data-go]', box).forEach((b) => (b.onclick = () => this.rtGo(b.dataset.go)));
+    },
     metrics(s, t) {
       const other = t === 'solar' ? 'wind' : 'solar';
       return (s.cells?.numeric || []).filter((c) => !c.toLowerCase().includes(other) && !['x', 'y', 'x_1', 'y_1'].includes(c) && new Set(s.cells.cols[c].filter(fin)).size > 1);
@@ -2803,7 +2926,7 @@ RD.ch = (function () {
       if (!this.map) {
         v.innerHTML = `<div class="stage mapstage"><div id="map"></div><button type="button" class="imm-btn" data-imm title="Immersive view: full screen (like F11), the top bar hides; move the mouse to the top edge to show it; Esc to leave" aria-pressed="false"><span class="imm-ic">⛶</span><span class="imm-t imm-off">Immersive</span><span class="imm-t imm-on">Exit immersive</span></button>
           <div class="ovl-title"><div class="eyebrow">Map</div><h1>Where the resource sits ${tip('Cells are coloured by one column of the cells table, as stored. Grid lines or grid nodes are drawn when the store holds them. Click a cell for its record and hourly profile.')}</h1><div class="sub" id="mp-sub"></div></div>
-          <div class="mp-left"><div class="ovl-card" id="mp-c" data-fc></div><div class="ovl-card" id="mp-stack" data-fc></div><div class="ovl-card" id="mp-cell" data-fc></div></div>
+          <div class="mp-left"><div class="ovl-card" id="mp-c" data-fc></div><div class="ovl-card" id="mp-stack" data-fc></div><div class="ovl-card" id="mp-rt" data-fc></div><div class="ovl-card" id="mp-cell" data-fc></div></div>
           <div class="mp-right"><div class="ovl-card" id="mp-leg"></div></div>
           <div id="mp-tech"></div></div>`;
         this.map = L.map('map', { preferCanvas: true, zoomSnap: 0.25 });
@@ -2824,8 +2947,11 @@ RD.ch = (function () {
       if (!this.cellId) this.hint();
       $('#mp-m').onchange = (e) => { this.metric = e.target.value; this.show.cells = true; this.draw(); };
       if (this.forStore !== RD.state.active) this.hint();
-      this.draw(this.forStore !== RD.state.active);
+      const fresh = this.forStore !== RD.state.active;
+      if (fresh) { this.rt = []; this.rtErr = null; }
+      this.draw(fresh);
       this.forStore = RD.state.active;
+      if (fresh) this.loadRouting();
       setTimeout(() => this.map.invalidateSize(), 50);
     },
     /* floating layer stack: cell colour layers replace each other, the rest stack on top */
@@ -2841,9 +2967,11 @@ RD.ch = (function () {
       if (this.metric && !quick.includes(this.metric)) P.push({ id: 'cell', col: this.metric, name: 'Cells · ' + this.metric, color: '#8c9aa8', cell: true, on: sh.cells, note: 'The column chosen under Colour by' });
       else if (!quick.length) P.push({ id: 'cells', name: 'Cells', color: '#8c9aa8', on: sh.cells });
       if (s.boundary) P.push({ id: 'boundary', name: 'Boundary', color: '#8fa0ae', on: sh.boundary });
+      P.push(...this.rtPlates());
       P.push({ id: 'basemap', name: 'Basemap (online tiles)', color: '#6f8fa8', on: this.basemap, note: 'Background map tiles from Esri, loaded only when this is on. On by default; turn it off for a faster, offline-friendly map.' });
       RD.stack($('#mp-stack'), { plates: P, toggle: (p) => {
         if (p.id === 'basemap') { this.basemap = !this.basemap; try { localStorage.setItem('rd-basemap', this.basemap ? '1' : '0'); } catch (e) { /* storage unavailable */ } this.tiles(); this.stack(s, t); return; }
+        if (p.rt) return this.rtToggle(p.rt);
         if (p.cell) { if (p.on) sh.cells = false; else { sh.cells = true; this.metric = p.col; const sel = $('#mp-m'); if (sel) sel.value = p.col; } }
         else sh[p.id] = !sh[p.id];
         this.draw();
@@ -2900,6 +3028,7 @@ RD.ch = (function () {
         const g = add('clusters');
         cl.rings.forEach((parts, i) => L.polygon(parts.map(ll), { color: t === 'solar' ? '#f4cf12' : '#4aa8ee', weight: 2, fillColor: CH.binColor(cl.cols.lcoe?.[i]) || '#888', fillOpacity: 0.55 }).bindTooltip(`${cl.ids[i]} · ${F.n(cl.cols.potential_capacity?.[i], 0)} MW · LCOE ${F.n(cl.cols.lcoe?.[i], 1)} · rank ${cl.cols.Rank?.[i] ?? 'n/a'}`).addTo(g));
       }
+      this.drawRouting(add);
       const lm = this.legMin !== false;
       $('#mp-leg').innerHTML = `<div class="cc-head"><h3>${esc(this.metric || 'No metric')}</h3><button type="button" class="iconx min-btn${lm ? ' is-min' : ''}" id="mp-leg-toggle" aria-expanded="${!lm}" aria-controls="mp-leg-body" aria-label="${lm ? 'Expand' : 'Minimize'} map legend" title="${lm ? 'Expand' : 'Minimize'}">${lm ? '+' : '−'}</button></div><div id="mp-leg-body" ${lm ? 'hidden' : ''}><div class="cc-sub">${RD.subject().map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
         ${sc ? CH.rampLegend(sc, '') : '<div class="small muted">Cells are drawn as outlines only.</div>'}
@@ -2908,7 +3037,7 @@ RD.ch = (function () {
       $('#mp-leg').classList.toggle('minimized', lm); $('#mp-leg').parentElement?.classList.toggle('minimized', lm);
       $('#mp-leg-toggle').onclick = () => { this.legMin = !lm; this.draw(); };
       RD.grid.bind($('#mp-leg'), (kind) => { for (const k of kind === 'plants' ? ['plants'] : ['lines', 'nodes']) this.show[k] = true; this.draw(); });
-      this.stack(s, t);
+      this.stack(s, t); this.rtCard();
       if (fit) { const b = L.latLngBounds([]); for (const parts of [...(s.boundary?.rings || []), ...(s.cells?.rings || [])]) for (const r of parts) for (const p of r) b.extend([p[1], p[0]]); if (b.isValid()) map.fitBounds(b, { padding: [10, 10] }); }
     },
     export(format) {
@@ -2962,13 +3091,13 @@ RD.ch = (function () {
         const nodeTypes = Object.keys(s.nodes?.types || {}).filter((type) => RD.grid.nodeOn(type));
         CH.exportFigure($('svg', host), { title: `Map: ${show.cells && this.metric ? this.metric : 'selected layers'}`, figureWidth: 640, subject: [...(!RD.active()?.combined && s.meta.country ? [s.meta.country] : []), ...RD.subject(), RD.techName(RD.state.tech)],
           ramps: sc && fin(sc.lo) ? [{ colors: sc.lo === sc.hi ? [sc.color(sc.lo), sc.color(sc.lo)] : sc.colors, title: `${this.metric} (${unit})`, low: F.sig(sc.lo), high: F.sig(sc.hi), note: 'Colour clamped to the 2nd–98th percentile; missing values are unfilled.' }] : [],
-          legend, notes: ['Current map extent and selected layers; background tiles omitted. Outlines are simplified for display.', ...(show.nodes && RD.grid.has(s) ? ['Crosses indicate grid nodes; where available, colour indicates voltage.', ...(nodeTypes.length ? [`Visible node types: ${nodeTypes.join(', ')}.`] : [])] : []), ...(s.lines?.dropped && show.lines ? [`${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.`] : []), ...(show.plants && RD.grid.hasPlants(s) ? ['Existing plants are drawn at their listed coordinates (approximate locations); a turbine stands on its point.'] : [])] },
+          legend, notes: ['Current map extent and selected layers; background tiles omitted. Outlines are simplified for display.', ...(this.rt.length && this.rtShow.size ? ['Routing audit layers are not part of this export.'] : []), ...(show.nodes && RD.grid.has(s) ? ['Crosses indicate grid nodes; where available, colour indicates voltage.', ...(nodeTypes.length ? [`Visible node types: ${nodeTypes.join(', ')}.`] : [])] : []), ...(s.lines?.dropped && show.lines ? [`${F.n(s.lines.dropped)} lowest-voltage grid features are not drawn.`] : []), ...(show.plants && RD.grid.hasPlants(s) ? ['Existing plants are drawn at their listed coordinates (approximate locations); a turbine stands on its point.'] : [])] },
           ('map_' + (this.metric || 'outlines') + '_' + RD.subject().join('_')).replace(/[^a-z0-9_.-]+/gi, '_'), format);
       } catch (e) { alert('Could not export the map: ' + e.message); }
     },
     hint() {
       const box = $('#mp-cell'); if (!box) return;
-      box.className = 'ovl-card hint'; this.cellId = null;
+      box.className = 'ovl-card hint'; this.cellId = null; this.drawPicked();
       box.innerHTML = '<span class="dot"></span>Select a layer with cells and click any cell for more info';
     },
     async cell(i) {
@@ -2976,8 +3105,9 @@ RD.ch = (function () {
       box.className = 'ovl-card cellcard'; this.cellId = id;
       const keys = ['geom_area_km2', 'LandAvailability_ERA5_' + t, 'Developable_area_' + t, 'potential_capacity_' + t, t + '_CF_mean', 'windspeed_gwa', 'nearest_station_distance_km', 'lcoe_' + t].filter((k) => s.cells.cols[k] && (t === 'wind' || k !== 'windspeed_gwa'));
       box.innerHTML = `<div class="cc-head"><h3 class="mono" style="font-size:12.5px">${esc(id)}</h3><button class="iconx" title="Close" aria-label="Close">✕</button></div><div class="cc-sub"><span class="chip">${RD.techName(t)}</span>${s.cells.region ? `<span class="chip">${esc(s.cells.region[i])}</span>` : ''}</div>
-        <div class="kv">${keys.map((k) => `<span>${esc(k)}</span><span>${F.sig(s.cells.cols[k][i])}</span>`).join('')}</div><div id="mp-prof" class="note">Reading hourly profile</div>`;
+        ${this.rtShow.size ? this.rtCell(id) + '<div class="eyebrow" style="margin-top:10px">Cell record</div>' : ''}<div class="kv">${keys.map((k) => `<span>${esc(k)}</span><span>${F.sig(s.cells.cols[k][i])}</span>`).join('')}</div>${this.rtShow.size ? '' : this.rtCell(id)}<div id="mp-prof" class="note">Reading hourly profile</div>`;
       $('.iconx', box).onclick = () => this.hint();
+      this.drawPicked();
       if (!st.summary.keys.some((k) => k.key === 'timeseries/' + t)) { $('#mp-prof').textContent = `No timeseries/${t} table in this store.`; return; }
       try {
         const pk = `${st.mount}|${t}|${id}`;
