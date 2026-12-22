@@ -110,9 +110,12 @@ body {
 .bd-header .nav-external::after { font-size: 0.65em; opacity: 0.6; }
 /* On small screens the tabs open in a dialog, which needs a solid background to be readable. */
 dialog#pst-primary-sidebar-modal, dialog#pst-secondary-sidebar-modal { background: var(--rs-page); }
+/* The logos look the same on every site and in both themes: no study colours, no dark-mode dimming.
+   The Delta E+ mark is white, so it always sits on the same navy tile. */
+html[data-theme] img:is([src*="delta-e.png"], [src*="resource-mark.svg"], [src*="resource-morph.svg"]) { filter: none; }
+html[data-theme] img[src*="delta-e.png"] { background: #082f52 !important; } /* the theme sets white in dark mode */
 .navbar-icon-links img.icon-link-image {
   height: 30px; width: 30px; padding: 3px; border-radius: 8px;
-  background: var(--rs-navy-deep); /* the Delta E+ mark is light, so give it a dark tile */
 }
 
 /* Search: pill button and frosted dialog. */
@@ -397,7 +400,7 @@ html[data-theme="dark"] .rs-pub {
   border-radius: var(--rs-radius); background: var(--rs-glass); border: 1px solid var(--rs-glass-line);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-.rs-footer-card img { width: 44px; height: 44px; border-radius: 10px; }
+.rs-footer-card img { width: 44px; height: 44px; padding: 4px; border-radius: 10px; }
 .rs-footer-card p { margin: 0; font-size: 0.9rem; color: var(--rs-muted); }
 
 /* ---------- Region maps ----------
