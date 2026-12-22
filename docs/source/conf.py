@@ -268,6 +268,7 @@ def setup(app):
     # Connect the skip function to the autodoc-skip-member event
     app.connect("autodoc-skip-member", skip_nodoc_members)
     app.connect("source-read", _inject_test_stats)
+    app.connect("source-read", _inject_maps)
 
     return {
         "version": "1.0",
@@ -334,3 +335,19 @@ def _inject_test_stats(app, docname, source):
     for key, value in _test_stats().items():
         text = text.replace("{{" + key + "}}", str(value))
     source[0] = text
+
+
+# -- Region maps ---------------------------------------------------------------
+# {{map:NAME}} is replaced by _static/maps/NAME.svg, inline so that CSS can colour it
+# and its regions can be links. The files come from docs/build_region_maps.py.
+
+
+def _inject_maps(app, docname, source):
+    import re
+
+    maps = Path(__file__).resolve().parent / "_static/maps"
+    source[0] = re.sub(
+        r"\{\{map:(\w+)\}\}",
+        lambda match: (maps / f"{match[1]}.svg").read_text(encoding="utf-8").strip(),
+        source[0],
+    )

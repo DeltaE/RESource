@@ -8,10 +8,23 @@ Applied assessments and how to cite RESource.
 These studies are under way. Results are not yet published and may change.
 ```
 
+<div class="rs-studies">
+<div class="rs-atlas">{{map:world}}</div>
 <div class="rs-grid rs-grid-3">
-  <a class="rs-card" href="https://eliasinul.github.io/VRE_studies_Canada/"><b>Canada and British Columbia</b><p>Advanced BC studies, building on the published case study.</p></a>
-  <a class="rs-card" href="https://eliasinul.github.io/VRE_studies_WB6/"><b>Western Balkans (WB6)</b><p>Solar and wind capacity, cost bands and hourly profiles for six countries.</p></a>
-  <a class="rs-card" href="https://eliasinul.github.io/VRE_studies_BGD/"><b>Bangladesh</b><p>Solar and wind potential, weather risk and robust pathways.</p></a>
+  <a class="rs-card rs-mapcard rs-land-canada" href="https://eliasinul.github.io/VRE_studies_Canada/">
+    <div class="rs-mapcard-art">{{map:canada}}</div>
+    <div class="rs-mapcard-txt"><b>Canada and British Columbia</b><p>Advanced BC studies, building on the published case study.</p><span class="rs-mapcard-go">Open the study site →</span></div>
+  </a>
+  <a class="rs-card rs-mapcard rs-land-wb6" href="https://eliasinul.github.io/VRE_studies_WB6/">
+    <div class="rs-mapcard-art">{{map:wb6}}</div>
+    <div class="rs-mapcard-txt"><b>Western Balkans (WB6)</b><p>Solar and wind capacity, cost bands and hourly profiles for six countries.</p><span class="rs-mapcard-go">Open the study site →</span></div>
+  </a>
+  <a class="rs-card rs-mapcard rs-land-bgd" href="https://eliasinul.github.io/VRE_studies_BGD/">
+    <div class="rs-mapcard-art">{{map:bgd}}</div>
+    <div class="rs-mapcard-txt"><b>Bangladesh</b><p>Solar and wind potential, weather risk and robust pathways.</p><span class="rs-mapcard-go">Open the study site →</span></div>
+  </a>
+</div>
+<p class="rs-map-note">Schematic maps: tiles are coloured by province, country or division and show no resource results. Boundaries: Natural Earth; geoBoundaries (Bangladesh). They imply no position on any border.</p>
 </div>
 
 Each study has its own website and its own repository, which uses RESource as a submodule:

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" id="still" role="img" aria-label="RESource">
+<!-- Landing-page intro, about 4 s, for dark backgrounds: a sun and a wind turbine glide together
+     into the centre of the RESource mark. The end state is resource-mark.svg, with the sun set slightly aside to clear the turning blades. -->
+<style>
+.sun{transform:translate(-50px,-38px) scale(100);stroke-width:.06;animation:sun 4s both}
+.turbine{transform:translate(24px,-12px) scale(45.6);stroke-width:.145;animation:turbine 4s both}
+@keyframes sun{
+  0%{transform:translate(-105px,-45px) scale(270);stroke-width:.02;opacity:0;animation-timing-function:ease-out}
+  15%,38%{transform:translate(-105px,-85px) scale(270);stroke-width:.02;opacity:1;animation-timing-function:cubic-bezier(.65,0,.2,1)}
+  66%,100%{transform:translate(-50px,-38px) scale(100);stroke-width:.06;opacity:1}}
+@keyframes turbine{
+  0%,5%{transform:translate(88px,-5px) scale(105);stroke-width:.05;opacity:0;animation-timing-function:ease-out}
+  20%,38%{transform:translate(88px,-45px) scale(105);stroke-width:.05;opacity:1;animation-timing-function:cubic-bezier(.65,0,.2,1)}
+  66%,100%{transform:translate(24px,-12px) scale(45.6);stroke-width:.145;opacity:1}}
+.rays{animation:turn 40s linear infinite}
+.rotor{animation:turn 9s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.core{animation:core .9s 1.9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes core{from{opacity:0;transform:scale(1.5) rotate(-30deg)}}
+.petal{transform:translate(var(--x),var(--y));animation:petal .8s cubic-bezier(.2,.8,.3,1.08) both;animation-delay:calc(2.45s + var(--i)*.07s)}
+@keyframes petal{from{opacity:0;transform:translate(0,0) scale(.35)}}
+.name{animation:name .8s 3.2s ease-out both}
+@keyframes name{from{opacity:0;transform:translateY(8px)}}
+/* resource-morph.svg#still shows the finished logo; the page asks for it under reduced motion. */
+#still:target *{animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<defs><linearGradient id="c" x1=".85" y1="0" x2=".2" y2="1"><stop offset="0" stop-color="#3bb54a"/><stop offset=".45" stop-color="#1c8a78"/><stop offset="1" stop-color="#0d4c81"/></linearGradient></defs>
+<g transform="translate(260 215) scale(.82)">
+<g class="petal" style="--x:0px;--y:-165px;--i:0"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#a8d07c"/></g>
+<g class="petal" style="--x:142.89px;--y:-82.5px;--i:1"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#f1d24f"/></g>
+<g class="petal" style="--x:142.89px;--y:82.5px;--i:2"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#8cc46c"/></g>
+<g class="petal" style="--x:0px;--y:165px;--i:3"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#93abc6"/></g>
+<g class="petal" style="--x:-142.89px;--y:82.5px;--i:4"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#87a3c5"/></g>
+<g class="petal" style="--x:-142.89px;--y:-82.5px;--i:5"><polygon points="0,-.95 .8227,-.475 .8227,.475 0,.95 -.8227,.475 -.8227,-.475" transform="scale(88)" fill="#6aa1cf"/></g>
+<g class="core"><polygon points="0,-1 .866,-.5 .866,.5 0,1 -.866,.5 -.866,-.5" transform="scale(120)" fill="url(#c)" stroke="#fff" stroke-width=".07" stroke-linejoin="round"/></g>
+<g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<g class="sun"><circle r=".15"/><g class="rays"><line class="ray" x1=".217" x2=".292" transform="rotate(0)"/><line class="ray" x1=".217" x2=".292" transform="rotate(45)"/><line class="ray" x1=".217" x2=".292" transform="rotate(90)"/><line class="ray" x1=".217" x2=".292" transform="rotate(135)"/><line class="ray" x1=".217" x2=".292" transform="rotate(180)"/><line class="ray" x1=".217" x2=".292" transform="rotate(225)"/><line class="ray" x1=".217" x2=".292" transform="rotate(270)"/><line class="ray" x1=".217" x2=".292" transform="rotate(315)"/></g></g>
+<g class="turbine"><path d="M-.05 2.4L-.02 .15H.02L.05 2.4Z" fill="#fff" stroke="none"/><g class="rotor"><path d="M0 0L.09 0L0 -1Z" transform="rotate(0)"/><path d="M0 0L.09 0L0 -1Z" transform="rotate(120)"/><path d="M0 0L.09 0L0 -1Z" transform="rotate(240)"/></g><circle r=".12" fill="#fff" stroke="none"/></g>
+</g>
+</g>
+<g class="name"><path fill="#fff" d="M83.5 474.2V465.9H98.9Q103.5 465.9 106.0 463.5Q108.6 461.1 108.6 456.9Q108.6 453.0 106.1 450.4Q103.6 447.8 99.0 447.8H83.5V439.1H99.4Q105.1 439.1 109.5 441.4Q113.8 443.7 116.2 447.7Q118.6 451.7 118.6 456.7Q118.6 462.0 116.2 465.9Q113.8 469.8 109.5 472.0Q105.1 474.2 99.4 474.2ZM76.6 500.0V439.1H86.6V500.0ZM110.0 500.0 88.7 473.6 98.0 470.2 122.6 500.0Z M132.1 500.0V439.1H142.1V500.0ZM139.0 500.0V490.9H173.0V500.0ZM139.0 473.3V464.5H170.1V473.3ZM139.0 448.3V439.1H172.6V448.3Z M201.2 500.9Q194.0 500.9 189.0 498.3Q183.9 495.7 179.9 490.6L186.7 483.8Q189.2 487.5 192.7 489.5Q196.2 491.6 201.6 491.6Q206.6 491.6 209.6 489.5Q212.6 487.4 212.6 483.7Q212.6 480.7 211.0 478.8Q209.5 476.9 206.9 475.6Q204.3 474.3 201.3 473.3Q198.2 472.3 195.1 471.1Q192.0 469.8 189.4 467.9Q186.9 466.0 185.3 463.0Q183.7 459.9 183.7 455.2Q183.7 449.8 186.4 446.0Q189.0 442.3 193.6 440.3Q198.1 438.3 203.7 438.3Q209.7 438.3 214.4 440.6Q219.1 443.0 222.1 446.6L215.3 453.4Q212.7 450.4 209.9 449.0Q207.0 447.6 203.4 447.6Q198.9 447.6 196.3 449.4Q193.7 451.2 193.7 454.5Q193.7 457.3 195.3 459.0Q196.9 460.7 199.4 461.9Q202.0 463.0 205.1 464.1Q208.2 465.1 211.3 466.4Q214.3 467.7 216.9 469.8Q219.5 471.8 221.0 475.0Q222.6 478.3 222.6 483.1Q222.6 491.3 216.8 496.1Q211.0 500.9 201.2 500.9Z"/><path fill="#fff" d="M251.4 500.9Q245.4 500.9 240.5 498.0Q235.7 495.1 232.8 490.2Q229.9 485.3 229.9 479.2Q229.9 473.2 232.8 468.4Q235.7 463.6 240.5 460.7Q245.4 457.8 251.4 457.8Q257.5 457.8 262.4 460.7Q267.3 463.5 270.1 468.4Q273.0 473.2 273.0 479.2Q273.0 485.3 270.1 490.2Q267.3 495.1 262.4 498.0Q257.5 500.9 251.4 500.9ZM251.4 493.3Q255.4 493.3 258.4 491.5Q261.5 489.7 263.2 486.5Q264.9 483.3 264.9 479.2Q264.9 475.2 263.2 472.1Q261.4 469.0 258.4 467.2Q255.4 465.4 251.4 465.4Q247.6 465.4 244.5 467.2Q241.4 469.0 239.7 472.1Q238.0 475.2 238.0 479.2Q238.0 483.3 239.7 486.5Q241.4 489.7 244.5 491.5Q247.6 493.3 251.4 493.3Z M299.3 500.9Q294.2 500.9 290.2 498.6Q286.2 496.2 283.9 492.2Q281.7 488.1 281.7 482.7V458.7H289.5V482.4Q289.5 485.8 290.7 488.2Q291.8 490.7 294.1 492.0Q296.3 493.3 299.4 493.3Q304.0 493.3 306.6 490.4Q309.2 487.5 309.2 482.4V458.7H317.0V482.7Q317.0 488.1 314.8 492.2Q312.5 496.3 308.6 498.6Q304.6 500.9 299.3 500.9Z M328.4 500.0V458.7H336.3V500.0ZM336.3 476.5 333.3 475.1Q333.3 467.3 337.0 462.5Q340.6 457.8 347.5 457.8Q350.6 457.8 353.1 458.9Q355.7 460.0 357.8 462.5L352.7 467.8Q351.4 466.4 349.8 465.8Q348.2 465.2 346.2 465.2Q341.8 465.2 339.0 468.0Q336.3 470.8 336.3 476.5Z M384.6 500.9Q378.5 500.9 373.6 498.0Q368.7 495.2 365.9 490.3Q363.0 485.3 363.0 479.3Q363.0 473.2 365.9 468.4Q368.7 463.5 373.6 460.7Q378.5 457.8 384.6 457.8Q389.4 457.8 393.5 459.6Q397.6 461.4 400.5 464.8L395.3 470.0Q393.4 467.7 390.6 466.5Q387.9 465.4 384.6 465.4Q380.7 465.4 377.6 467.2Q374.6 469.0 372.8 472.1Q371.1 475.2 371.1 479.3Q371.1 483.4 372.8 486.5Q374.6 489.7 377.6 491.5Q380.7 493.3 384.6 493.3Q387.9 493.3 390.7 492.2Q393.4 491.0 395.4 488.7L400.5 493.9Q397.6 497.3 393.5 499.1Q389.4 500.9 384.6 500.9Z M428.2 500.9Q422.0 500.9 417.1 498.1Q412.2 495.3 409.3 490.4Q406.4 485.5 406.4 479.3Q406.4 473.2 409.25 468.4Q412.1 463.5 416.9 460.7Q421.8 457.8 427.7 457.8Q433.4 457.8 437.8 460.4Q442.2 463.1 444.7 467.7Q447.2 472.2 447.2 478.1Q447.2 479.0 447.1 480.0Q447.0 481.0 446.8 482.3H411.9V475.8H442.6L439.8 478.3Q439.7 474.1 438.3 471.2Q436.8 468.2 434.1 466.6Q431.4 465.0 427.6 465.0Q423.5 465.0 420.5 466.8Q417.5 468.5 415.8 471.7Q414.2 474.8 414.2 479.1Q414.2 483.4 415.9 486.7Q417.7 489.9 420.9 491.7Q424.1 493.5 428.3 493.5Q431.7 493.5 434.7 492.3Q437.6 491.0 439.6 488.6L444.7 493.7Q441.7 497.2 437.4 499.0Q433.1 500.9 428.2 500.9Z"/></g>
+</svg>
