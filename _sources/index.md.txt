@@ -23,8 +23,11 @@ html_theme.sidebar_secondary.remove: true
   </div>
   <div class="rs-hero-art">
     <div class="rs-intro">
-      <img src="_static/brand/resource-intro.svg" alt="RESource intro: a grid tilts into a landscape, land use and exclusions are applied, solar and wind sites appear, and the RESource logo forms">
-      <button class="rs-replay" type="button" hidden aria-label="Replay the intro animation">↻ Replay</button>
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="_static/brand/resource-morph.svg#still">
+        <img class="dark-light" src="_static/brand/resource-morph.svg" alt="A sun and a wind turbine glide together and become the RESource logo">
+      </picture>
+      <button class="rs-replay" type="button" hidden aria-label="Replay the intro animation" title="Replay">↻</button>
     </div>
   </div>
 </section>

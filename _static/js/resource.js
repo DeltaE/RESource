@@ -34,14 +34,14 @@
     });
   }
 
-  // Intro replay, as in RESource Dash: the SVG plays once (~7.2 s) and then rests on the logo.
+  // Intro replay: the SVG plays once (~4 s) and then rests on the logo.
   var intro = document.querySelector(".rs-intro img");
   var replay = document.querySelector(".rs-replay");
   if (intro && replay && !reduce) {
     var base = intro.getAttribute("src").split("?")[0];
     var showLater = function () {
       replay.hidden = true;
-      window.setTimeout(function () { replay.hidden = false; }, 7400);
+      window.setTimeout(function () { replay.hidden = false; }, 4200);
     };
     showLater();
     replay.addEventListener("click", function () {
