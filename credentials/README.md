@@ -118,7 +118,7 @@ ERA5 cutout source: era5-edh
 ```
 
 ```bash
-uv run resource config/BGD/base.yaml --year 2024 -r BD-06
+uv run resource config/WB6/scenarios/baseline.yaml --year 2024 -r MK
 ```
 
 This command downloads a cutout of a few hundred MB under

@@ -21,16 +21,9 @@ def failing_run(monkeypatch, tmp_path: Path):
     )
     monkeypatch.setattr(cli, "LATEST_DETAIL_LOG", tmp_path / "latest_detail")
     monkeypatch.setattr(cli, "LATEST_RUNTIME_LOG", tmp_path / "latest_runtime")
-    # The CLI checks that the OSM extract exists; an empty file keeps the test
-    # independent of locally downloaded data.
-    pbf = tmp_path / "extract.osm.pbf"
-    pbf.touch()
-    config = tmp_path / "config.yaml"
-    config.write_text(
-        f"extends: {Path('config/BGD/base.yaml').resolve()}\n"
-        f"infrastructure:\n  OSM:\n    pbf_path: {pbf}\n"
+    monkeypatch.setattr(
+        "sys.argv", ["resource", "config/WB6/scenarios/baseline.yaml", "--year", "2024", "-r", "MK"]
     )
-    monkeypatch.setattr("sys.argv", ["resource", str(config), "--year", "2024", "-r", "BD-02"])
 
 
 def test_main_returns_one_when_all_jobs_fail(failing_run):

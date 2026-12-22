@@ -72,14 +72,16 @@ def test_run_leaves_no_new_empty_run_folders(tmp_path, monkeypatch) -> None:
 
     import RESource.cutout_multiyear as cm
 
-    config = Path("config/BGD/base.yaml").resolve()
-    old = tmp_path / "results/Bangladesh/BD-02/baseline_2000_x"
+    config = Path("config/WB6/scenarios/baseline.yaml").resolve()
+    old = tmp_path / "results/WesternBalkanRegions/MK/baseline_2000_x"
     old.mkdir(parents=True)  # pre-existing empty folder must survive
 
     class _FakeCutout:
         def __init__(self, _cfg, _region, _rt, weather_year):
-            self.results_save_to = Path(f"results/Bangladesh/BD-02/baseline_{weather_year}_x")
-            self.vis_root = Path(f"vis/Bangladesh/BD-02/baseline_{weather_year}_x/wind")
+            self.results_save_to = Path(
+                f"results/WesternBalkanRegions/MK/baseline_{weather_year}_x"
+            )
+            self.vis_root = Path(f"vis/WesternBalkanRegions/MK/baseline_{weather_year}_x/wind")
             self.results_save_to.mkdir(parents=True, exist_ok=True)
             self.vis_root.mkdir(parents=True, exist_ok=True)
 
@@ -92,9 +94,9 @@ def test_run_leaves_no_new_empty_run_folders(tmp_path, monkeypatch) -> None:
         cm, "validate_cutout", lambda path, year: {"path": str(path), "valid": True}
     )
     args = argparse.Namespace(
-        config=str(config), start=2000, end=2001, region="BD-02", manifest=tmp_path / "m.json"
+        config=str(config), start=2000, end=2001, region="MK", manifest=tmp_path / "m.json"
     )
     assert cm.run(args) == 0
     assert old.is_dir()
-    assert not (tmp_path / "results/Bangladesh/BD-02/baseline_2001_x").exists()
-    assert not (tmp_path / "vis/Bangladesh/BD-02/baseline_2001_x").exists()
+    assert not (tmp_path / "results/WesternBalkanRegions/MK/baseline_2001_x").exists()
+    assert not (tmp_path / "vis/WesternBalkanRegions/MK/baseline_2001_x").exists()

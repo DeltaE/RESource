@@ -1,6 +1,6 @@
 # Config layout: base files and scenarios
 
-Each country directory (`CAN/`, `BGD/`, `WB6/`, ...) has one `base.yaml` and a
+Each country directory (`CAN/`, `WB6/`, ...) has one `base.yaml` and a
 `scenarios/` folder of files that `extends: ../base.yaml`. Resolution logic
 lives in `resolve_config()` / `_merge_config()` in
 [`src/RESource/utility.py`](../src/RESource/utility.py).

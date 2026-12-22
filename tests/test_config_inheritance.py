@@ -71,18 +71,18 @@ def test_inheritance_rejects_cycles(tmp_path: Path) -> None:
         load_config(first)
 
 
-def test_bangladesh_base_config_initializes_parser(tmp_path, monkeypatch) -> None:
+def test_wb6_baseline_config_initializes_parser(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr("RESource.utility.ensure_path", lambda _path: tmp_path)
 
     parser = AttributesParser(
-        config_file_path="config/BGD/base.yaml",
-        region_short_code="BD-01",
+        config_file_path="config/WB6/scenarios/baseline.yaml",
+        region_short_code="MK",
         resource_type="wind",
         weather_year=2024,
     )
 
-    assert parser.RUN_ID.startswith("baseline_2024_")
-    assert parser.get_custom_land_layers_config() == {"rasters": [], "vectors": []}
+    assert parser.RUN_ID.startswith("VRElow_2024_")
+    assert parser.get_custom_land_layers_config() == {}  # WB6 configures none
 
 
 # --------------------------------------------------------------------------------------
