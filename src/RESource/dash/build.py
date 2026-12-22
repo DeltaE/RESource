@@ -31,6 +31,10 @@ _PY_MODULES = (
 )
 
 
+# Copies of docs/source/_static/brand/resource-morph*.svg, so the installed package has them
+_LOGOS = {"dark": "logo_morph.svg", "light": "logo_morph_light.svg"}
+
+
 def _template_env() -> Environment:
     templates_dir = resources.files("RESource.dash") / "templates"
     return Environment(
@@ -50,7 +54,13 @@ def build_dashboard(output: Path = DEFAULT_OUTPUT) -> Path:
         resources.files("RESource").joinpath("cost_bands.py").read_text(encoding="utf-8")
     )
     template = _template_env().get_template("RESource_dash.html.j2")
-    html = template.render(py_modules_json=json.dumps(modules))
+    logos = {
+        theme: resources.files("RESource").joinpath("assets/logo", name).read_text(encoding="utf-8")
+        for theme, name in _LOGOS.items()
+    }
+    # "<" as an escape, so that no text inside a logo can end the script element
+    logos_json = json.dumps(logos).replace("<", "\\u003c")
+    html = template.render(py_modules_json=json.dumps(modules), logos_json=logos_json)
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8")

@@ -122,6 +122,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_notebooks.py` | Notebooks that git can see live in `notebooks/`, are valid JSON with at least one cell, and workflow notebooks don't use `sys.path` or `%cd` hacks |
 | `test_google_drive.py` | Mounted-Drive lookups refuse ambiguous names and paths outside the mount |
 | `test_hello_world.py` | Package metadata and entry points are installed |
+| `test_dash_logo.py` | The Dash logos are the same files as the website's, and the page can crop them | — |
 | `test_dash_quality.py` | The Quality tab flags impossible values and existing plants in unlikely cells |
 | `test_layer_stack.py` | The oblique layer-stack figure keeps rasters and vectors aligned and north correct |
 | `test_pack_figures.py` | Figures for an exported pack are written without a store |
