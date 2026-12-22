@@ -73,64 +73,41 @@ body {
     var(--rs-page);
 }
 
-/* ---------- Header: frosted bar with clean tabs ---------- */
+/* ---------- Header: one quiet line of text links ---------- */
+:root { --pst-header-height: 3.4rem; }
+.bd-header .bd-header__inner { padding-block: 0; min-height: var(--pst-header-height); }
+.bd-header .navbar-header-items__start { margin-right: 1.6rem; }
+.bd-header .navbar-brand, .bd-header .navbar-item { height: auto; padding-block: 0.3rem; }
+.bd-header .pst-navbar-icon:hover, .bd-header .navbar-icon-links a:hover { box-shadow: none; border-color: transparent; }
+.bd-header .pst-navbar-icon::before, .bd-header .navbar-icon-links a::before { display: none; }
 .bd-header {
-  background: var(--rs-glass) !important;
-  backdrop-filter: saturate(1.5) blur(14px);
-  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  background: color-mix(in srgb, var(--rs-page) 88%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--rs-glass-line);
   box-shadow: none;
 }
-.navbar-brand .title { font-weight: 700; letter-spacing: -0.01em; color: var(--rs-ink); }
-.navbar-brand img { height: 34px; }
-/* Pill tabs; resource.js puts a .rs-tab-ico in front of each label. */
-.bd-header ul.navbar-nav { gap: 0.2rem; }
+.navbar-brand .title { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; color: var(--rs-ink); }
+.navbar-brand img { height: 26px; }
+.bd-header ul.navbar-nav { gap: 1.4rem; }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link,
 .bd-sidebar-primary .bd-navbar-elements .nav-link {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem 0.35rem 0.6rem;
-  font-weight: 550;
+  padding: 0.3rem 0;
+  font-size: 0.93rem;
+  font-weight: 500;
   white-space: nowrap;
-  color: var(--rs-ink);
+  color: var(--rs-muted);
   text-decoration: none;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: color 0.2s;
 }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link::before,
 .bd-header ul.navbar-nav > li.nav-item > .nav-link:hover::before { display: none; }
-.rs-tab-ico {
-  --rs-tab: var(--rs-navy);
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-right: 0.45rem;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--rs-tab) 12%, transparent);
-  color: var(--rs-tab);
-  transition: transform 0.25s, background 0.2s, color 0.2s;
-}
-.rs-tab-ico svg { width: 15px; height: 15px; }
-html[data-theme="dark"] .rs-tab-ico { --rs-tab: var(--rs-sky); }
-/* Links from a study website to the tool keep the RESource colours. */
-.rs-tab-tool { --rs-navy: #0d4c81; --rs-teal: #1c8a78; --rs-sky: #93c2e3; }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link:hover,
-.bd-sidebar-primary .bd-navbar-elements .nav-link:hover {
-  background: color-mix(in srgb, var(--rs-teal) 12%, transparent);
-  color: var(--rs-ink);
-  text-decoration: none;
-}
-.nav-link:hover > .rs-tab-ico { transform: translateY(-2px) rotate(-6deg); background: var(--rs-navy); color: #fff; }
+.bd-sidebar-primary .bd-navbar-elements .nav-link:hover { color: var(--rs-ink); text-decoration: none; }
 .bd-header ul.navbar-nav > li.nav-item.current > .nav-link,
-.bd-sidebar-primary .bd-navbar-elements li.current > .nav-link {
-  /* The gradient stops short of full teal so that white text keeps its contrast. */
-  background: linear-gradient(135deg, var(--rs-navy), var(--rs-teal) 130%);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--rs-teal) 35%, transparent);
-  color: #fff;
-}
-.nav-item.current > .nav-link > .rs-tab-ico { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.bd-sidebar-primary .bd-navbar-elements li.current > .nav-link { color: var(--rs-ink); font-weight: 650; }
+.bd-header ul.navbar-nav > li.nav-item.current > .nav-link { box-shadow: 0 2px 0 var(--rs-teal); }
+.bd-header .nav-external::after { font-size: 0.65em; opacity: 0.6; }
 /* On small screens the tabs open in a dialog, which needs a solid background to be readable. */
 dialog#pst-primary-sidebar-modal, dialog#pst-secondary-sidebar-modal { background: var(--rs-page); }
 .navbar-icon-links img.icon-link-image {
