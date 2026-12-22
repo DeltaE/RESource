@@ -1,0 +1,1189 @@
+
+<!DOCTYPE html>
+
+
+<html lang="Python" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Least-cost grid-connection routing: method, rationale and limitations &#8212; RESource</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=c21ad69b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=1ae5dfaf"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'notes/grid_routing';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script defer="defer" src="../_static/js/resource.js?v=680d697c"></script>
+    <link rel="icon" href="../_static/logo_mark.jpg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Data Sources and Supply Chain" href="data.html" />
+    <link rel="prev" title="Modeling assumptions" href="assumptions.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="Python"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../_static/resource-mark.svg" class="logo__image only-light" alt="RESource home"/>
+    <img src="../_static/resource-mark.svg" class="logo__image only-dark pst-js-only" alt="RESource home"/>
+  
+  
+    <p class="title logo__title">RESource</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="config.html">How to use the CONFIG</a></li>
+<li class="toctree-l1"><a class="reference internal" href="assumptions.html">Modeling assumptions</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Least-cost grid-connection routing: method, rationale and limitations</a></li>
+<li class="toctree-l1"><a class="reference internal" href="data.html">Data Sources and Supply Chain</a></li>
+<li class="toctree-l1"><a class="reference internal" href="learning.html">Best Practices and Guidelines</a></li>
+
+<li class="toctree-l1"><a class="reference internal" href="wind_bias_correction.html">ERA5–GWA wind-speed bias correction</a></li>
+<li class="toctree-l1"><a class="reference internal" href="era5_reference_climatology.html">Ten-year ERA5 reference climatology</a></li>
+<li class="toctree-l1"><a class="reference internal" href="step_cache.html">RESource Step Cache</a></li>
+<li class="toctree-l1"><a class="reference internal" href="google_drive.html">Google Drive file access</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../sections/user_guide.html" class="nav-link">User guide</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Least-cost grid-connection routing: method, rationale and limitations</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="least-cost-grid-connection-routing-method-rationale-and-limitations">
+<h1>Least-cost grid-connection routing: method, rationale and limitations<a class="headerlink" href="#least-cost-grid-connection-routing-method-rationale-and-limitations" title="Link to this heading">#</a></h1>
+<p><em>Technical report, RESource add-on <code class="docutils literal notranslate"><span class="pre">RESource.grid_routing</span></code>. Status: experimental, 15 December 2026.</em></p>
+<section id="abstract">
+<h2>Abstract<a class="headerlink" href="#abstract" title="Link to this heading">#</a></h2>
+<p>RESource prices a site's grid connection with a straight line from the cell centroid to
+the nearest grid feature. <code class="docutils literal notranslate"><span class="pre">RESource.grid_routing</span></code> replaces that line with a least-cost path
+over a raster of transmission building cost derived from land cover, reached from the
+existing grid. It recomputes the store's screening LCOE with the routed cost. The module reads a finished
+RESource store and never changes it unless asked (<code class="docutils literal notranslate"><span class="pre">--write-store</span></code>). It was applied to six
+Western Balkan countries (WB6, CORINE 2018) and to British Columbia (BC, Canada Land Cover
+2020). Terrain multipliers and the tap cost come from Black &amp; Veatch (2014), and slope
+from the Copernicus DEM GLO-90. In WB6 routing adds a median 3–11 USD/MWh to wind screening
+LCOE. In BC, routing to substations only adds a median 119 USD/MWh, split about equally
+between slope and forest. Adding OSM transmission lines as targets halves the median spur
+(97 → 48 km), but routed LCOE stays above the store's straight-line value (+24 USD/MWh with
+a 6.18 M$ line tap). The values for water, and the
+split between route cost and connection cost are the main open items (Section 8).</p>
+</section>
+<section id="purpose">
+<h2>1. Purpose<a class="headerlink" href="#purpose" title="Link to this heading">#</a></h2>
+<p>Straight-line distance underestimates spur-line cost where lines must bend around water,
+settlements or steep and forested ground, and it can pick a connection point a real line
+would not use. The question this add-on answers is: <em>for each candidate cell, which grid
+node or line would a cost-minimising spur reach, how long would it be, and how much does
+that change the screening LCOE and the ranking of cells?</em></p>
+</section>
+<section id="comparable-tools-and-studies">
+<h2>2. Comparable tools and studies<a class="headerlink" href="#comparable-tools-and-studies" title="Link to this heading">#</a></h2>
+<p>Tag key: <strong>[S]</strong> confirmed by a web search on 15 December 2026 from the project's own
+pages or the publication record. <strong>[?]</strong> found, but details not yet checked against the
+full text.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Tool / study</p></th>
+<th class="head"><p>What it does</p></th>
+<th class="head"><p>Relation to this add-on</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><strong>NREL reVX least-cost paths</strong> [S]</p></td>
+<td><p>Transmission cost from per-region costs, with multipliers by slope and land-use category on about 90 m cells; diagonal steps scaled. Feeds NREL reV supply curves.</p></td>
+<td><p>Same method family; more complete cost model (slope, regional costs, voltage). Closest reference.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>NREL reVRt (reV Routing)</strong> [S]</p></td>
+<td><p>Successor to reVX routing. Least-cost path with land-composition costs, point-of-interconnection costs and network upgrade costs. Rust core, Python bindings, works with or without reV.</p></td>
+<td><p>Adds connection and upgrade costs that we treat only as a tap placeholder.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>pyORPS</strong> [S]</p></td>
+<td><p>Python for Optimal Routes in Power Systems. Least-cost routing on high-resolution cost rasters, aimed at underground cables in distribution grids. Land-use cost tables, masks, several graph backends (NetworKit, Rustworkx, NetworkX, iGraph).</p></td>
+<td><p>Better routing engine and cost layering; no link to a resource store or LCOE. Good cross-check.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>gridfinder</strong> (Arderne et al., 2020) [S]</p></td>
+<td><p>Predicts medium-voltage lines worldwide from night-time lights with a least-cost algorithm; transmission layer from OSM.</p></td>
+<td><p>Same algorithm, used for mapping, not costing.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Zipf et al. (2019), multi-criteria HV line routing for Europe</strong> [?]</p></td>
+<td><p>Open-source GIS method, verified on two planned HVDC projects; scripts on GitHub.</p></td>
+<td><p>European routing reference.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>EPRI–GTC siting methodology</strong> (EPRI report 1013080, 2006) [S]</p></td>
+<td><p>GIS corridor siting with stakeholder-weighted criteria, from macro corridors to a preferred route.</p></td>
+<td><p>Utility practice for route choice; source of criteria, not costs.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>Princeton Net-Zero America, Annex F</strong> [S]</p></td>
+<td><p>Least-cost transmission routing between project areas and load centres.</p></td>
+<td><p>Published application of the method.</p></td>
+</tr>
+<tr class="row-odd"><td><p><strong>SWITCH-WECC (2013)</strong> [S]</p></td>
+<td><p>Terrain cost multipliers, normalised so that existing lines average 1.50.</p></td>
+<td><p>Historical source of multiplier values.</p></td>
+</tr>
+<tr class="row-even"><td><p><strong>CostMAP</strong> [?]</p></td>
+<td><p>Open-source package for building cost surfaces.</p></td>
+<td><p>Possible tool for the friction layer.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>What RESource adds: it routes every ERA5 cell of a store in one search, links the route
+to the store's own screening LCOE (checked to 1e-12), tests ranking stability under a
+friction sweep, and keeps a register of assumptions. It does not yet match reVX or reVRt
+on slope, voltage-dependent cost or network upgrades (Section 7).</p>
+</section>
+<section id="method">
+<h2>3. Method<a class="headerlink" href="#method" title="Link to this heading">#</a></h2>
+<section id="cost-surface">
+<h3>3.1 Cost surface<a class="headerlink" href="#cost-surface" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p>Land cover is resampled to the analysis pixel by <strong>mode</strong> while reading (GDAL), so the
+full-resolution raster is never held in memory.</p></li>
+<li><p>Each class maps to a friction multiplier <em>f</em> ≥ 1; open land = 1. Nodata is impassable.</p></li>
+<li><p>Optional slope term (<code class="docutils literal notranslate"><span class="pre">RoutingConfig.dem_path</span></code>): the DEM is resampled (bilinear) to
+100 m on a grid nested in the analysis grid; slope (%) by central differences; B&amp;V
+classes &lt; 2 % → 1.00, 2–8 % → 1.40, &gt; 8 % → 1.75; mean per analysis pixel. Pixel friction
+= max(land-cover multiplier, slope multiplier), so forest on a slope is not counted twice.</p></li>
+<li><p>Optional cost layer: building cost per pixel = <em>gcc</em> × <em>f</em> (M$/km), written as a float32
+GeoTIFF (<code class="docutils literal notranslate"><span class="pre">build_cost_layer</span></code>, <code class="docutils literal notranslate"><span class="pre">write_cost_layer</span></code>).</p></li>
+</ol>
+<p><em>Rationale:</em> the accumulated-cost-surface approach is the standard method in reVX, pyORPS
+and gridfinder. A multiplier on a single unit cost keeps the link to the store's
+<code class="docutils literal notranslate"><span class="pre">grid_connection_cost_per_km</span></code>, so straight-line and routed results are directly comparable.</p>
+</section>
+<section id="graph-and-search">
+<h3>3.2 Graph and search<a class="headerlink" href="#graph-and-search" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>8-connected pixel graph; edge cost = step length (1 or √2 pixels) × mean friction of the
+two pixels.</p></li>
+<li><p>One Dijkstra search (<code class="docutils literal notranslate"><span class="pre">scipy.sparse.csgraph.dijkstra</span></code>) from a virtual source node
+linked to every target pixel, so every cell's least-cost route is found in one run.
+The link cost is 0 for substations and the <strong>tap cost</strong> for line pixels. Each cell's
+route therefore weighs a nearby line tap against a farther substation.</p></li>
+<li><p>Where a substation and a line share a pixel, the substation wins (no tap).</p></li>
+<li><p>Cell centroids on nodata snap to the nearest valid pixel; the snap distance is added.</p></li>
+</ul>
+<p><em>Rationale:</em> one search for every cell is far cheaper than one search per cell. A
+virtual source is the standard way to give targets different entry costs.</p>
+</section>
+<section id="targets">
+<h3>3.3 Targets<a class="headerlink" href="#targets" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>WB6: OSM <code class="docutils literal notranslate"><span class="pre">power=line|cable</span></code> ≥ 110 kV plus all substations, from the store.</p></li>
+<li><p>BC: the 144 CODERS substations in the store and, optionally, OSM lines and cables
+≥ 110 kV from <code class="docutils literal notranslate"><span class="pre">data/downloaded_data/OSM/BC_power.geojson</span></code>. CODERS line records carry
+no geometry, so they cannot be used for routing.</p></li>
+<li><p>A multi-circuit voltage tag (for example <code class="docutils literal notranslate"><span class="pre">230000;138000</span></code>) counts at its highest value.
+Values below 1000 are read as kV.</p></li>
+</ul>
+<p><em>Rationale:</em> 110 kV is the lowest voltage at which a 100 MW typical build is usually
+connected; 69 kV lines are left out (analyst choice).</p>
+</section>
+<section id="outputs-per-cell">
+<h3>3.4 Outputs per cell<a class="headerlink" href="#outputs-per-cell" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">routed_length_km</span></code>, <code class="docutils literal notranslate"><span class="pre">routed_cost_equiv_km</span></code> (km × friction), <code class="docutils literal notranslate"><span class="pre">straight_km</span></code> (straight line
+to the same target set in the analysis CRS), <code class="docutils literal notranslate"><span class="pre">detour_factor</span></code>, <code class="docutils literal notranslate"><span class="pre">friction_factor</span></code>,
+<code class="docutils literal notranslate"><span class="pre">routed_target_power</span></code>, <code class="docutils literal notranslate"><span class="pre">connection_shift_km</span></code>, <code class="docutils literal notranslate"><span class="pre">node_changed</span></code> (connection point moves
+more than 2 pixels), <code class="docutils literal notranslate"><span class="pre">tap_cost_musd</span></code>, and per technology the straight and routed
+screening LCOE and grid cost.</p>
+<p>Raster steps can make a route slightly shorter than the straight line. Routed lengths are
+therefore floored at the straight distance (<code class="docutils literal notranslate"><span class="pre">floor_applied</span></code> flags these cells).</p>
+</section>
+<section id="lcoe-link">
+<h3>3.5 LCOE link<a class="headerlink" href="#lcoe-link" title="Link to this heading">#</a></h3>
+<p>The store's <code class="docutils literal notranslate"><span class="pre">lcoe_&lt;tech&gt;</span></code> comes from <code class="docutils literal notranslate"><span class="pre">CellScorer.calculate_score_normalized</span></code>
+(<code class="docutils literal notranslate"><span class="pre">src/RESource/score.py</span></code>). It assumes a 100 MW typical build:</p>
+<p>capex per MW = capex + (<em>d</em> × <em>gcc</em> + rebuild + tap) / 100 MW;
+LCOE = (capex per MW × CRF(<em>r</em>, life) + FOM + VOM × E) / E, with E = 8760 × CF.</p>
+<p><code class="docutils literal notranslate"><span class="pre">screening_lcoe</span></code> reproduces the stored value to within 1e-12 USD/MWh. The routed value
+replaces <em>d</em> with <code class="docutils literal notranslate"><span class="pre">routed_cost_equiv_km</span></code> and adds the tap cost when the route ends on a
+line. <code class="docutils literal notranslate"><span class="pre">lcoe_actualCap_&lt;tech&gt;</span></code> (cell's own capacity) is reproduced by
+<code class="docutils literal notranslate"><span class="pre">actual_capacity_lcoe</span></code>, without the tap cost.</p>
+</section>
+<section id="sensitivity-and-extensions">
+<h3>3.6 Sensitivity and extensions<a class="headerlink" href="#sensitivity-and-extensions" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><strong>Friction sweep:</strong> global scaling <em>f</em> → 1 + <em>k</em>(<em>f</em> − 1), <em>k</em> ∈ {0, 0.5, 1, 2, 3}, and
+one land-cover group at a time ×2 / ×0.5. Reported: median and p90 ΔLCOE, Spearman ρ
+against the base, share of the cheapest 20 % of cells kept.</p></li>
+<li><p><strong>Tap cost sweep (BC):</strong> 0, 5, 10, 20 M$ per line connection.</p></li>
+<li><p><strong>Shared network (WB6, prototype):</strong> shortest-path-tree edges used by several sites,
+cost split by MW. Pieces of one ERA5 cell (municipality splits) are merged by (x, y)
+first.</p></li>
+</ul>
+</section>
+</section>
+<section id="inputs-and-provenance">
+<h2>4. Inputs and provenance<a class="headerlink" href="#inputs-and-provenance" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Input</p></th>
+<th class="head"><p>Value</p></th>
+<th class="head"><p>Source</p></th>
+<th class="head"><p>Status</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Spur line cost <em>gcc</em></p></td>
+<td><p>2.6 M$/km</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">config/WB6/base.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">config/CAN/base.yaml</span></code>, commented &quot;from MISO&quot;</p></td>
+<td><p>Inherited from the run config; MISO document not cited in the repo</p></td>
+</tr>
+<tr class="row-odd"><td><p>Rebuild cost</p></td>
+<td><p>0.56</p></td>
+<td><p>same configs, commented &quot;M$/km, from MISO&quot;</p></td>
+<td><p>Used as a <strong>fixed M$ per build</strong> in <code class="docutils literal notranslate"><span class="pre">score.py</span></code>; the unit in the config comment conflicts (Section 7)</p></td>
+</tr>
+<tr class="row-even"><td><p>Discount rate</p></td>
+<td><p>7 %</p></td>
+<td><p>run configs</p></td>
+<td><p>Inherited</p></td>
+</tr>
+<tr class="row-odd"><td><p>Land cover, WB6</p></td>
+<td><p>CORINE Land Cover 2018, 100 m</p></td>
+<td><p>Copernicus</p></td>
+<td><p>Documented in the WB6 data manifest</p></td>
+</tr>
+<tr class="row-even"><td><p>Land cover, BC</p></td>
+<td><p>Canada Land Cover 2020, 30 m, Open Government Licence – Canada</p></td>
+<td><p>NRCan, via <code class="docutils literal notranslate"><span class="pre">config/CAN/base.yaml</span></code></p></td>
+<td><p>Documented</p></td>
+</tr>
+<tr class="row-odd"><td><p>Substations, BC</p></td>
+<td><p>CODERS</p></td>
+<td><p>store; CODERS EULA</p></td>
+<td><p>Documented</p></td>
+</tr>
+<tr class="row-even"><td><p>Lines, BC</p></td>
+<td><p>OSM power lines and cables ≥ 110 kV</p></td>
+<td><p>local extract <code class="docutils literal notranslate"><span class="pre">BC_power.geojson</span></code></p></td>
+<td><p>Completeness not checked against BC Hydro</p></td>
+</tr>
+<tr class="row-odd"><td><p>Friction per class (A1 WB6, B1 BC)</p></td>
+<td><p>B&amp;V WECC terrain multipliers: farmland and scrub/flat 1.00, desert/barren 1.05, wetland 1.20, suburban 1.27, urban 1.59, forest 2.25</p></td>
+<td><p>Black &amp; Veatch (2014), Table 2-5, WECC column</p></td>
+<td><p><strong>Sourced.</strong> Mapping of land-cover classes to B&amp;V types is an analyst choice</p></td>
+</tr>
+<tr class="row-even"><td><p>Friction, classes not in B&amp;V</p></td>
+<td><p>water 5, sea 20, glaciers / snow and ice 10, airports 10</p></td>
+<td><p>analyst</p></td>
+<td><p><strong>Unsourced</strong></p></td>
+</tr>
+<tr class="row-odd"><td><p>Tap cost (B6)</p></td>
+<td><p>6.18 M$ central; swept 0–20 M$</p></td>
+<td><p>derived from B&amp;V (2014), Table 4-6: 230 kV substation base 1.706 M$ + 3 ring-bus line positions × 1.493 M$ (2014 USD)</p></td>
+<td><p>Three-position layout is an analyst design assumption</p></td>
+</tr>
+<tr class="row-even"><td><p>DEM (A10 WB6, B7 BC)</p></td>
+<td><p>Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea)</p></td>
+<td><p>AWS Open Data <code class="docutils literal notranslate"><span class="pre">copernicus-dem-90m</span></code>, retrieved 15 December 2026; manifest <code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/dem/cop_dem_90.json</span></code></p></td>
+<td><p>Copernicus DEM licence (free); terms not yet copied into the manifest</p></td>
+</tr>
+<tr class="row-odd"><td><p>Slope scale and combination rule</p></td>
+<td><p>100 m slope, mean multiplier per pixel, max with land cover</p></td>
+<td><p>analyst choice</p></td>
+<td><p>Tested at 100, 250, 500 m: median premium changes ≤ 18 %, ranking unchanged</p></td>
+</tr>
+<tr class="row-even"><td><p>Analysis pixel</p></td>
+<td><p>500 m (WB6), 1 km (BC)</p></td>
+<td><p>runtime and memory choice</p></td>
+<td><p>Sensitivity not tested</p></td>
+</tr>
+<tr class="row-odd"><td><p>Analysis CRS</p></td>
+<td><p>EPSG:3035 (WB6), EPSG:3005 (BC)</p></td>
+<td><p>equal-area CRS of each land-cover raster</p></td>
+<td><p>Standard</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The B&amp;V report was read from a copy filed with the Missouri Public Service Commission
+(4 April 2017). Table 2-5 gives columns for PG&amp;E, SCE, SDG&amp;E, WREZ and the recommended WECC
+values; the WECC column is used. The report states that the multipliers were not changed
+from its 2012 edition. The previous analyst values (forest 1.5, wetland 4, urban 3–10)
+are kept in the module as <code class="docutils literal notranslate"><span class="pre">ANALYST_CLC_FRICTION</span></code> and <code class="docutils literal notranslate"><span class="pre">ANALYST_CAN_LC_FRICTION</span></code> for
+comparison.</p>
+<p>Other reference points:</p>
+<ul class="simple">
+<li><p>SWITCH-WECC uses multipliers normalised so that existing lines average 1.50. reVX applies
+multipliers by slope and land use on about 90 m cells, but its values were not found.</p></li>
+<li><p>BC Hydro interconnection studies give project-specific network costs: 4.3 M$ (Elko, 2016),
+29 M$ (Long Lake, with a new 138 kV switching station), and 62–115 M$ for 2024–2025
+studies (Class 5 estimates, accuracy as wide as +150 %/−50 %). These include network
+upgrades beyond the tap, so the 6.18 M$ B&amp;V value is a lower bound for a BC connection.</p></li>
+</ul>
+</section>
+<section id="results-summary">
+<h2>5. Results summary<a class="headerlink" href="#results-summary" title="Link to this heading">#</a></h2>
+<p>All results use the B&amp;V multipliers and the slope term (re-executed 15 December 2026).
+Values without slope (B&amp;V land cover only) are in brackets.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Case</p></th>
+<th class="head"><p>Median routed / straight km</p></th>
+<th class="head"><p>Median friction</p></th>
+<th class="head"><p>Wind ΔLCOE median (p90), USD/MWh</p></th>
+<th class="head"><p>Ranking</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>WB6, OSM lines + substations</p></td>
+<td><p>5–7 / 4–6</p></td>
+<td><p>1.43–1.70 [1.02–1.10]</p></td>
+<td><p>+3.0 to +11.0 (23–39), routed − straight [+1.0 to +4.9]</p></td>
+<td><p>Wind ρ ≥ 0.96; solar ρ 0.84–0.98</p></td>
+</tr>
+<tr class="row-odd"><td><p>BC, substations only</p></td>
+<td><p>97 / 87 [103 / 87]</p></td>
+<td><p>1.85 [1.33]</p></td>
+<td><p>+119 (+362), routed − straight [+67 (+215)]</p></td>
+<td><p>ρ ≥ 0.99; 88 % (wind) / 91 % (solar) of cheapest 20 % kept</p></td>
+</tr>
+<tr class="row-even"><td><p>BC, + OSM lines, tap 0</p></td>
+<td><p>48 / 46 [52 / 46]</p></td>
+<td><p></p></td>
+<td><p>+21 (+187), routed − store [+0.5]</p></td>
+<td><p>86 % of cells tap a line</p></td>
+</tr>
+<tr class="row-odd"><td><p>BC, + OSM lines, tap 6.18 M$ (B&amp;V)</p></td>
+<td><p>48 / 46</p></td>
+<td><p></p></td>
+<td><p>+24 (+190), routed − store [+3.1]</p></td>
+<td><p>84 % tap a line</p></td>
+</tr>
+<tr class="row-even"><td><p>BC, + OSM lines, tap 20 M$</p></td>
+<td><p>48 / 46</p></td>
+<td><p></p></td>
+<td><p>+29 (+195), routed − store [+8.3]</p></td>
+<td><p>78 % tap a line</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Slope.</strong> Measured at 100 m, most of both regions falls in the B&amp;V mountain class: the
+median slope multiplier is 1.71 in BC (66 % of pixels above 1.6) and 1.60–1.74 in WB6 (50 %
+in RS to 82 % in ME). Slope exceeds the land-cover multiplier in 26 % of BC pixels; forest
+(2.25) still sets the cost elsewhere. Because routes on steep ground have no cheap way round,
+the detour factor <em>falls</em> with slope (BC median 1.14 → 1.09) while the cost per km rises.</p>
+<p><strong>Slope scale.</strong> Slope was also measured at 250 m and 500 m (script
+<code class="docutils literal notranslate"><span class="pre">studies/_shared/scripts/grid_routing_slope_scale.py</span></code>; outputs in
+<code class="docutils literal notranslate"><span class="pre">outputs/grid_routing/slope_scale/</span></code>):</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Region</p></th>
+<th class="head"><p>Mountain share 100 / 250 / 500 m</p></th>
+<th class="head"><p>Wind ΔLCOE median, 100 / 250 / 500 m (USD/MWh)</p></th>
+<th class="head"><p>Spearman ρ vs 100 m</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>BC, substations only</p></td>
+<td><p>66 / 64 / 59 %</p></td>
+<td><p>+119 / +116 / +114</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-odd"><td><p>BC, lines + 6.18 M$ tap (routed − store)</p></td>
+<td><p>66 / 64 / 59 %</p></td>
+<td><p>+23.6 / +22.9 / +22.3</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-even"><td><p>AL</p></td>
+<td><p>80 / 72 / 66 %</p></td>
+<td><p>+6.5 / +6.4 / +6.1</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-odd"><td><p>BA</p></td>
+<td><p>72 / 58 / 51 %</p></td>
+<td><p>+11.0 / +9.4 / +9.0</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-even"><td><p>ME</p></td>
+<td><p>82 / 73 / 69 %</p></td>
+<td><p>+6.6 / +7.1 / +7.6</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-odd"><td><p>MK</p></td>
+<td><p>75 / 65 / 60 %</p></td>
+<td><p>+9.2 / +9.4 / +8.3</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-even"><td><p>RS</p></td>
+<td><p>50 / 37 / 30 %</p></td>
+<td><p>+3.0 / +2.9 / +2.4</p></td>
+<td><p>1.00</p></td>
+</tr>
+<tr class="row-odd"><td><p>XK</p></td>
+<td><p>69 / 55 / 46 %</p></td>
+<td><p>+8.4 / +8.4 / +8.4</p></td>
+<td><p>1.00</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Coarser slope removes some mountain pixels, but most of the terrain stays above 8 % because
+the B&amp;V threshold is low. The premium falls by at most 1–4 % in BC and 0–18 % in WB6 (ME rises
+slightly, because routes shift), and at least 90 % of the cheapest fifth of cells stay in the
+cheapest fifth. The 100 m setting is kept as the default; it is the most conservative (highest
+cost) of the three.</p>
+<p><strong>Sensitivity.</strong> The friction sweep scales land-cover multipliers only. With land cover
+ignored (<em>k</em> = 0) the BC premium is +62 USD/MWh, which is the slope term alone; forest ×2
+gives +164, ×0.5 gives +87. The tap cost matters less than terrain: going from 0 to 20 M$
+adds 8 USD/MWh at the median.</p>
+<p>Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
+not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.</p>
+<p>A sample notebook is <code class="docutils literal notranslate"><span class="pre">notebooks/post_processing/WB6_grid_routing.ipynb</span></code>. The full notebooks,
+figures and earlier outputs (analyst friction values; B&amp;V without slope) are in the study
+repositories <a class="reference external" href="https://github.com/eliasinul/VRE_studies_WB6">VRE_studies_WB6</a> (<code class="docutils literal notranslate"><span class="pre">notebooks/studies_WB6/</span></code>) and
+<a class="reference external" href="https://github.com/eliasinul/VRE_studies_Canada">VRE_studies_Canada</a> (<code class="docutils literal notranslate"><span class="pre">notebooks/studies_Canada/</span></code>).</p>
+</section>
+<section id="verification">
+<h2>6. Verification<a class="headerlink" href="#verification" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Unit tests (<code class="docutils literal notranslate"><span class="pre">tests/test_grid_routing.py</span></code>, 7 tests) cover:</p>
+<ul>
+<li><p>open-land cost;</p></li>
+<li><p>a detour around a barrier;</p></li>
+<li><p>high friction moving the target;</p></li>
+<li><p>a tap cost sending the route to a farther substation;</p></li>
+<li><p>voltage parsing, including multi-circuit tags;</p></li>
+<li><p>the LCOE formula checked by hand.</p></li>
+</ul>
+</li>
+<li><p>The recomputed straight-line LCOE matches the stored <code class="docutils literal notranslate"><span class="pre">lcoe_&lt;tech&gt;</span></code> to within 1e-12 for
+WB6 and BC.</p></li>
+<li><p>Not yet done:</p>
+<ul>
+<li><p>comparison with real spur routes or real points of interconnection;</p></li>
+<li><p>a cross-check of routes against pyORPS or reVRt.</p></li>
+</ul>
+</li>
+</ul>
+</section>
+<section id="limitations">
+<h2>7. Limitations<a class="headerlink" href="#limitations" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p><strong>The class mapping and the water, snow and ice values are assumptions.</strong> B&amp;V gives
+terrain types, not land-cover classes. It has no class for open water, sea, glaciers or
+airports.</p></li>
+<li><p><strong>The tap layout is a design assumption.</strong> The tap cost is derived from B&amp;V unit costs for
+a three-position ring bus at 230 kV. BC Hydro project studies are much higher, because
+they include network upgrades.</p></li>
+<li><p><strong>Slope scale is a modest uncertainty.</strong> B&amp;V does not state the scale of its 2 % / 8 %
+classes. Measuring slope at 250 m or 500 m instead of 100 m lowers the mountain share
+(BC 66 → 59 %; WB6 by 10–28 points) but changes the median premium by only 1–4 % in BC
+and up to 18 % in WB6 (Section 5), and leaves the cell ranking unchanged.</p></li>
+<li><p><strong>One cost per km for every voltage.</strong> There are no network upgrade costs and no check of
+substation or line headroom.</p></li>
+<li><p><strong>The rebuild cost unit is ambiguous.</strong> The config comment says M$/km but <code class="docutils literal notranslate"><span class="pre">score.py</span></code> uses
+the value as a fixed M$. The add-on follows <code class="docutils literal notranslate"><span class="pre">score.py</span></code> so it matches the store. This should
+be resolved in the core package.</p></li>
+<li><p><strong>Islands are unreachable.</strong> There is no subsea option, and 72 BC cells (mostly Haida Gwaii)
+are unrouted.</p></li>
+<li><p><strong>Some targets are unverified or excluded.</strong> OSM line completeness in BC is not verified
+against BC Hydro, and CODERS lines cannot be used without geometry.</p></li>
+<li><p><strong>Routing starts at cell centroids, at 0.5–1 km pixels.</strong> Short spurs are floored at the
+straight distance, and pixel-size sensitivity is untested.</p></li>
+<li><p><strong>Routes stay inside each country.</strong> There are no cross-border connections in WB6.</p></li>
+<li><p><strong>The shared network is a prototype.</strong> It has no hub location, no trunk sizing by MW, and
+is not rerun with the B&amp;V values.</p></li>
+<li><p><strong>Routes have not been validated against real connections.</strong> The BC Call for Power 2024
+points of interconnection are still unverified (placeholder P3 in <code class="docutils literal notranslate"><span class="pre">studies/2026-CAN</span></code> of the Canada study repository).</p></li>
+<li><p><strong>B&amp;V costs are WECC (US) 2014 values.</strong> They are applied to the store's 2.6 M$/km without
+inflation or currency adjustment. The multipliers are ratios, so this matters only for the
+derived tap cost.</p></li>
+</ol>
+</section>
+<section id="design-taking-the-best-of-each-tool-and-filling-the-gaps">
+<h2>8. Design: taking the best of each tool and filling the gaps<a class="headerlink" href="#design-taking-the-best-of-each-tool-and-filling-the-gaps" title="Link to this heading">#</a></h2>
+<section id="what-each-tool-does-best">
+<h3>8.1 What each tool does best<a class="headerlink" href="#what-each-tool-does-best" title="Link to this heading">#</a></h3>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Tool</p></th>
+<th class="head"><p>Best at</p></th>
+<th class="head"><p>What to adopt here</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>B&amp;V 2014 (WECC)</p></td>
+<td><p>Public, documented unit costs: terrain multipliers, substation base, line positions, transformers ($/MVA), per voltage class</p></td>
+<td><p>Done: terrain multipliers and tap cost. Next: voltage-dependent line cost and transformer cost</p></td>
+</tr>
+<tr class="row-odd"><td><p>reVX / reVRt (NREL)</p></td>
+<td><p>Cost raster with slope and land-use multipliers, point-of-interconnection and network-upgrade costs, connection to a supply curve</p></td>
+<td><p>Slope from a DEM; split route cost from connection cost; upgrade cost per substation</p></td>
+</tr>
+<tr class="row-even"><td><p>pyORPS</p></td>
+<td><p>Routing engine: several graph backends, masks, layered costs, fine rasters</p></td>
+<td><p>Cross-check routes; optional backend for local, high-resolution routing of short-listed sites</p></td>
+</tr>
+<tr class="row-odd"><td><p>gridfinder</p></td>
+<td><p>Same Dijkstra method, open, global; predicted MV grid</p></td>
+<td><p>Possible target layer where OSM lines are missing</p></td>
+</tr>
+<tr class="row-even"><td><p>EPRI–GTC</p></td>
+<td><p>Stakeholder-weighted corridor criteria</p></td>
+<td><p>Hard exclusions (parks, reserves) as impassable masks</p></td>
+</tr>
+<tr class="row-odd"><td><p>RESource <code class="docutils literal notranslate"><span class="pre">grid_routing</span></code></p></td>
+<td><p>Every cell of a store in one search, linked to screening LCOE, sweeps, assumption register</p></td>
+<td><p>Keep as the integration layer</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="separating-route-cost-from-connection-cost">
+<h3>8.2 Separating route cost from connection cost<a class="headerlink" href="#separating-route-cost-from-connection-cost" title="Link to this heading">#</a></h3>
+<p>Most of the cost of a BC Hydro interconnection is equipment at the connection point:
+transformers, breakers and substation work. This cost is roughly fixed per connection,
+so it raises LCOE but does not change the route. It matters for routing only through the
+<strong>difference</strong> between connection types (a line tap needs a new switching station; an
+existing substation needs a new line position). The design therefore splits the cost into
+two parts:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Component</p></th>
+<th class="head"><p>Enters routing?</p></th>
+<th class="head"><p>Source / form</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Spur line: length × <em>gcc</em>(voltage) × terrain multiplier × slope multiplier</p></td>
+<td><p>yes, per pixel</p></td>
+<td><p>B&amp;V Table 2-5 (terrain), slope classes from a DEM, <em>gcc</em> per voltage class</p></td>
+</tr>
+<tr class="row-odd"><td><p>Connection type: tap (new switching station) vs existing substation (new line position)</p></td>
+<td><p>yes, as the target's entry cost</p></td>
+<td><p>B&amp;V Table 4-6: base 1.71 M$ + positions × 1.49 M$ (230 kV)</p></td>
+</tr>
+<tr class="row-even"><td><p>Plant step-up transformer and collector substation</p></td>
+<td><p>no, fixed per build</p></td>
+<td><p>B&amp;V Table 3-3, $/MVA × MVA rating, added to LCOE only</p></td>
+</tr>
+<tr class="row-odd"><td><p>Network upgrades at the POI</p></td>
+<td><p>no (one value per target), or yes if headroom differs by target</p></td>
+<td><p>BC Hydro system impact studies, or a per-substation table</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The current code already has the second component (<code class="docutils literal notranslate"><span class="pre">tap_cost_musd</span></code>). The next step is to
+give an existing substation its own entry cost (one line position, 1.49 M$) and to add the
+equipment that does not depend on the route as a separate LCOE term. The tap's extra cost
+over a substation would then be about 4.7 M$, not 6.18 M$.</p>
+</section>
+<section id="filling-the-gaps-in-order">
+<h3>8.3 Filling the gaps, in order<a class="headerlink" href="#filling-the-gaps-in-order" title="Link to this heading">#</a></h3>
+<ol class="arabic simple">
+<li><p><strong>Slope:</strong> done (Copernicus GLO-90, B&amp;V classes, max with land cover; slope-scale
+sensitivity shows ≤ 18 % change in the median premium). Still to do: the licence text in
+the manifest.</p></li>
+<li><p><strong>Connection costs:</strong> entry cost per target type and voltage (8.2), plus fixed station
+equipment in LCOE.</p></li>
+<li><p><strong>Voltage-dependent line cost:</strong> <em>gcc</em> by voltage class from B&amp;V Table 2-1 / 4-1, chosen
+from the plant size.</p></li>
+<li><p><strong>Water and exclusions:</strong> replace the analyst water values with a crossing cost per
+crossing (a span or a submarine cable section). Treat protected areas as impassable
+masks, as in EPRI–GTC and pyORPS.</p></li>
+<li><p><strong>Headroom:</strong> a per-substation capacity table (CODERS, if it has ratings) to remove
+saturated targets.</p></li>
+<li><p><strong>Validation:</strong> cross-check 20–50 routes with pyORPS on the same raster, and compare with
+CFP24 points of interconnection once they are sourced.</p></li>
+</ol>
+</section>
+</section>
+<section id="references">
+<h2>References<a class="headerlink" href="#references" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>Black &amp; Veatch (2014). <em>Capital Costs for Transmission and Substations: Updated
+Recommendations for WECC Transmission Expansion Planning.</em> B&amp;V project 181374. Copy read:
+Missouri PSC EFIS, DocId 936076825 (filed 4 April 2017),
+<a class="reference external" href="https://efis.psc.mo.gov/mpsc/commoncomponents/viewdocument.asp?DocId=936076825">https://efis.psc.mo.gov/mpsc/commoncomponents/viewdocument.asp?DocId=936076825</a>.
+Table 2-5 terrain multipliers, Tables 3-1/3-2/4-6 substation costs. The same WECC
+terrain values are reproduced in UT Austin (2017), <em>The Full Cost of Electricity:
+Estimation of Transmission Costs for New Generation</em>, Table 4,
+<a class="reference external" href="https://energy.utexas.edu/sites/default/files/UTAustin_FCe_TransmissionCosts_2017.pdf">https://energy.utexas.edu/sites/default/files/UTAustin_FCe_TransmissionCosts_2017.pdf</a>.</p></li>
+<li><p>Arderne, C., Zorn, C., Nicolas, C., Koks, E. E. (2020). Predictive mapping of the global
+power system using open data. <em>Scientific Data</em> 7, 19.
+<a class="reference external" href="https://doi.org/10.1038/s41597-019-0347-4">https://doi.org/10.1038/s41597-019-0347-4</a>. Data: <a class="reference external" href="https://zenodo.org/records/3628142">https://zenodo.org/records/3628142</a>.</p></li>
+<li><p>NREL reVX least-cost paths documentation:
+<a class="reference external" href="https://natlabrockies.github.io/reVX/misc/examples.transmission.html">https://natlabrockies.github.io/reVX/misc/examples.transmission.html</a></p></li>
+<li><p>NREL reVRt: <a class="github reference external" href="https://github.com/nrel/revrt">nrel/revrt</a></p></li>
+<li><p>pyORPS documentation: <a class="reference external" href="https://pyorps.readthedocs.io/en/stable/">https://pyorps.readthedocs.io/en/stable/</a>; PyPI:
+<a class="reference external" href="https://pypi.org/project/pyorps/">https://pypi.org/project/pyorps/</a></p></li>
+<li><p>Zipf et al. (2019), multi-criteria HV power line routing, <em>ISPRS Int. J. Geo-Inf.</em> 8(8),
+316: <a class="reference external" href="https://www.mdpi.com/2220-9964/8/8/316">https://www.mdpi.com/2220-9964/8/8/316</a> [?]</p></li>
+<li><p>CostMAP: <a class="reference external" href="https://arxiv.org/pdf/1906.08872">https://arxiv.org/pdf/1906.08872</a> [?]</p></li>
+<li><p>EPRI–GTC siting methodology fact sheet:
+<a class="reference external" href="https://www.gatransmission.com/wp-content/uploads/2017/08/GTC_EPRISitingMethodologyFactSheet_v2.pdf">https://www.gatransmission.com/wp-content/uploads/2017/08/GTC_EPRISitingMethodologyFactSheet_v2.pdf</a></p></li>
+<li><p>Princeton Net-Zero America, Annex F, HV transmission:
+<a class="reference external" href="https://netzeroamerica.princeton.edu/img/NZA%20Annex%20F%20-%20HV%20Transmission.pdf">https://netzeroamerica.princeton.edu/img/NZA Annex F - HV Transmission.pdf</a></p></li>
+<li><p>SWITCH-WECC documentation (2013):
+<a class="reference external" href="https://rael.berkeley.edu/old_drupal/sites/default/files/SWITCH-WECC_Documentation_October_2013.pdf">https://rael.berkeley.edu/old_drupal/sites/default/files/SWITCH-WECC_Documentation_October_2013.pdf</a></p></li>
+<li><p>Land use trade-offs in decarbonization of electricity generation in the American West
+(Black &amp; Veatch terrain multipliers reported): <a class="reference external" href="https://arxiv.org/pdf/2211.05062">https://arxiv.org/pdf/2211.05062</a></p></li>
+<li><p>BC Hydro interconnection studies, for example Long Lake SIS:
+<a class="reference external" href="https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf">https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf</a>;
+2025 queue 9b SIS:
+<a class="reference external" href="https://app.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/2025/tgi-2025-08-queue-9b-system-impact-study.pdf">https://app.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/2025/tgi-2025-08-queue-9b-system-impact-study.pdf</a></p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="assumptions.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Modeling assumptions</p>
+      </div>
+    </a>
+    <a class="right-next"
+       href="data.html"
+       title="next page">
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">next</p>
+        <p class="prev-next-title">Data Sources and Supply Chain</p>
+      </div>
+      <i class="fa-solid fa-angle-right"></i>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#abstract">Abstract</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#purpose">1. Purpose</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#comparable-tools-and-studies">2. Comparable tools and studies</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">3. Method</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#cost-surface">3.1 Cost surface</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#graph-and-search">3.2 Graph and search</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#targets">3.3 Targets</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#outputs-per-cell">3.4 Outputs per cell</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#lcoe-link">3.5 LCOE link</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivity-and-extensions">3.6 Sensitivity and extensions</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs-and-provenance">4. Inputs and provenance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-summary">5. Results summary</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification">6. Verification</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">7. Limitations</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-taking-the-best-of-each-tool-and-filling-the-gaps">8. Design: taking the best of each tool and filling the gaps</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#what-each-tool-does-best">8.1 What each tool does best</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#separating-route-cost-from-connection-cost">8.2 Separating route cost from connection cost</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#filling-the-gaps-in-order">8.3 Filling the gaps, in order</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#references">References</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/DeltaE/RESource/edit/main/docs/source/notes/grid_routing.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/notes/grid_routing.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2025, Md Eliasinul Islam.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.20.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -7,4 +7,5 @@ API reference and how to contribute to RESource.
 
 ../notes/api
 ../notes/developers
+../notes/development_features
 ```

@@ -1,0 +1,1103 @@
+
+<!DOCTYPE html>
+
+
+<html lang="Python" data-content_root="../" data-theme="light">
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Development features: reality checks, routing and robustness &#8212; RESource</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "light";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="../_static/styles/theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+<link href="../_static/styles/pydata-sphinx-theme.css?digest=90905a2f556bf617f1a9" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=c21ad69b" />
+  
+  <!-- So that users can add custom icons -->
+  <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9" />
+<link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9" />
+
+    <script src="../_static/documentation_options.js?v=1ae5dfaf"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'notes/development_features';</script>
+    <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
+    <script defer="defer" src="../_static/js/resource.js?v=680d697c"></script>
+    <link rel="icon" href="../_static/logo_mark.jpg"/>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="prev" title="Contributing Developers" href="developers.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="Python"/>
+  <meta name="docsearch:version" content="" />
+  
+    
+    <script src="../_static/searchtools.js"></script>
+    <script src="../_static/language_data.js"></script>
+    <script src="../searchindex.js"></script>
+  
+  </head>
+  <body data-default-mode="light">
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+  
+  
+  
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="../search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search the docs ..."
+         aria-label="Search the docs ..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header id="pst-header" class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+<div class="bd-header__inner bd-page-width">
+  <button class="pst-navbar-icon sidebar-toggle primary-toggle" aria-label="Site navigation">
+    <span class="fa-solid fa-bars"></span>
+  </button>
+  
+  
+  <div class=" navbar-header-items__start">
+    
+      <div class="navbar-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="../index.html">
+  
+  
+  
+  
+  
+    
+    
+    
+    <img src="../_static/resource-mark.svg" class="logo__image only-light" alt="RESource home"/>
+    <img src="../_static/resource-mark.svg" class="logo__image only-dark pst-js-only" alt="RESource home"/>
+  
+  
+    <p class="title logo__title">RESource</p>
+  
+</a></div>
+    
+  </div>
+  
+  <div class=" navbar-header-items">
+    
+    <div class="me-auto navbar-header-items__center">
+      
+        <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+      
+    </div>
+    
+    
+    <div class="navbar-header-items__end">
+      
+      
+        <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+      
+        <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+      
+        <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+      
+    </div>
+    
+  </div>
+  
+  
+
+  
+    <button class="pst-navbar-icon sidebar-toggle secondary-toggle" aria-label="On this page">
+      <span class="fa-solid fa-outdent"></span>
+    </button>
+  
+</div>
+
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+      <div class="sidebar-header-items__center">
+        
+          
+          
+            <div class="navbar-item">
+<nav>
+  <ul class="bd-navbar-elements navbar-nav">
+    
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/get_started.html">
+    Get started
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/user_guide.html">
+    User guide
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/studies.html">
+    Studies
+  </a>
+</li>
+
+
+<li class="nav-item ">
+  <a class="nav-link nav-internal" href="../sections/testing.html">
+    Testing
+  </a>
+</li>
+
+
+<li class="nav-item current active">
+  <a class="nav-link nav-internal" href="../sections/developers.html">
+    Developers
+  </a>
+</li>
+
+  </ul>
+</nav></div>
+          
+        
+      </div>
+    
+    
+    
+      <div class="sidebar-header-items__end">
+        
+          <div class="navbar-item">
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button></div>
+        
+          <div class="navbar-item">
+
+<div class="theme-switch-container dropdown pst-js-only" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Color mode">
+  <button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button dropdown-toggle" aria-label="Color mode" data-bs-toggle="dropdown">
+    <i class="theme-switch fa-solid fa-sun fa-lg fa-fw" data-mode="light" title="Light"></i>
+    <i class="theme-switch fa-solid fa-moon fa-lg fa-fw" data-mode="dark" title="Dark"></i>
+    <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg fa-fw" data-mode="auto" title="System Settings"></i>
+  </button>
+  <ul class="dropdown-menu dropdown-menu-end">
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="auto"><i class="fa-solid fa-circle-half-stroke fa-lg fa-fw me-1"></i>System Settings</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="light"><i class="fa-solid fa-sun fa-lg fa-fw me-1"></i>Light</button></li>
+    <li><button class="dropdown-item d-flex align-items-center theme-change-button" data-mode="dark"><i class="fa-solid fa-moon fa-lg fa-fw me-1"></i>Dark</button></li>
+  </ul>
+</div></div>
+        
+          <div class="navbar-item"><ul class="navbar-icon-links"
+    aria-label="Icon Links">
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE/RESource" title="Source on GitHub" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><i class="fa-brands fa-github fa-lg" aria-hidden="true"></i><span class="visually-hidden">Source on GitHub</span></a>
+        </li>
+        <li class="nav-item">
+          
+          
+          
+          
+          
+          
+          
+          
+          <a href="https://github.com/DeltaE" title="Delta E+ Research Lab, Simon Fraser University" class="nav-link pst-navbar-icon" rel="noopener" target="_blank" data-bs-toggle="tooltip" data-bs-placement="bottom"><img src="../_static/brand/delta-e.png" class="icon-link-image" alt="Delta E+ Research Lab, Simon Fraser University"/></a>
+        </li>
+</ul></div>
+        
+      </div>
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item pst-sidebar-collapse"><button id="pst-collapse-sidebar-button" aria-expanded="true" aria-controls="pst-primary-sidebar">
+  <svg class="pst-icon" role="img" aria-hidden="true" focusable="false" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <path fill="currentColor" d="M3 15.5C2.36232 15.5 1.74874 15.2564 1.28478 14.8189C0.820828 14.3815 0.541576 13.7832 0.504167 13.1467L0.5 13L0.5 3C0.499965 2.36232 0.743605 1.74874 1.18107 1.28478C1.61854 0.820828 2.21676 0.541576 2.85333 0.504167L3 0.5L13 0.5C13.6377 0.499965 14.2513 0.743605 14.7152 1.18107C15.1792 1.61854 15.4584 2.21676 15.4958 2.85333L15.5 3L15.5 13C15.5 13.6377 15.2564 14.2513 14.8189 14.7152C14.3815 15.1792 13.7832 15.4584 13.1467 15.4958L13 15.5L3 15.5ZM3 13.8333L10.5 13.8333L10.5 2.16667L3 2.16667C2.79589 2.16669 2.59889 2.24163 2.44636 2.37726C2.29383 2.5129 2.19638 2.69979 2.1725 2.9025L2.16667 3L2.16667 13C2.16669 13.2041 2.24163 13.4011 2.37726 13.5536C2.5129 13.7062 2.69979 13.8036 2.9025 13.8275L3 13.8333ZM6.65583 10.325L6.5775 10.2558L4.91083 8.58917C4.76735 8.44567 4.68116 8.25476 4.66843 8.05223C4.65569 7.84971 4.71729 7.6495 4.84167 7.48917L4.91083 7.41083L6.5775 5.74417C6.72747 5.59471 6.9287 5.50794 7.14032 5.50148C7.35194 5.49502 7.55809 5.56935 7.7169 5.70937C7.8757 5.8494 7.97525 6.04463 7.99533 6.25539C8.01541 6.46616 7.95451 6.67667 7.825 6.84417L7.75583 6.9225L6.67917 8L7.75583 9.0775C7.89931 9.22099 7.98551 9.41191 7.99824 9.61443C8.01097 9.81695 7.94938 10.0172 7.825 10.1775L7.75583 10.2558C7.61234 10.3993 7.42142 10.4855 7.2189 10.4982C7.01638 10.511 6.81617 10.4494 6.65583 10.325Z"/>
+  </svg>
+  <span class="pst-collapse-sidebar-label">Collapse Sidebar</span>
+  <span class="pst-expand-sidebar-label">Expand Sidebar</span>
+</button></div>
+        <div class="sidebar-primary-item">
+
+<nav class="bd-docs-nav bd-links"
+     aria-label="Section Navigation">
+  <p class="bd-links__title" role="heading" aria-level="1">Section Navigation</p>
+  <div class="bd-toc-item navbar-nav"><ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="api.html">API reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="developers.html">Contributing Developers</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Development features: reality checks, routing and robustness</a></li>
+</ul>
+</div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item">
+
+<nav aria-label="Breadcrumb" class="d-print-none">
+  <ul class="bd-breadcrumbs">
+    
+    <li class="breadcrumb-item breadcrumb-home">
+      <a href="../index.html" class="nav-link" aria-label="Home">
+        <i class="fa-solid fa-home"></i>
+      </a>
+    </li>
+    
+    <li class="breadcrumb-item"><a href="../sections/developers.html" class="nav-link">Developers</a></li>
+    
+    <li class="breadcrumb-item active" aria-current="page"><span class="ellipsis">Development features: reality checks, routing and robustness</span></li>
+  </ul>
+</nav>
+</div>
+      
+    </div>
+  
+  
+</div>
+</div>
+              
+              
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="development-features-reality-checks-routing-and-robustness">
+<h1>Development features: reality checks, routing and robustness<a class="headerlink" href="#development-features-reality-checks-routing-and-robustness" title="Link to this heading">#</a></h1>
+<p><em>Developer roadmap and status. Written 16 December 2026. Status markers:</em>
+<strong>[done]</strong> <em>code, tests and docs merged;</em> <strong>[partial]</strong> <em>code exists, evidence or validation
+missing;</em> <strong>[planned]</strong> <em>design only.</em></p>
+<section id="why-this-list-exists">
+<h2>1. Why this list exists<a class="headerlink" href="#why-this-list-exists" title="Link to this heading">#</a></h2>
+<p>A screening model can be internally consistent and still wrong on the ground. RESource
+already covers exclusions, ERA5/GWA resource, OSM/CODERS grid, least-cost routing, cost
+bands and clustering. What it lacked was a way to <strong>confront results with reality</strong>:</p>
+<ul class="simple">
+<li><p>Are plants built where the model says nothing can be built?</p></li>
+<li><p>Can a site be reached by road and connected to a node that has capacity?</p></li>
+<li><p>Do the stored numbers pass basic physical and statistical checks?</p></li>
+</ul>
+<p>The features below close those gaps. They are listed in the order in which they should be
+built: each later feature leans on the earlier ones.</p>
+<p>Comparable open tools, checked 16 December 2026:</p>
+<ul class="simple">
+<li><p><strong>NREL reV</strong> (technical potential and supply curves) and its routing package <strong>reVRt</strong>
+(least-cost transmission paths with cost, friction and barrier layers).</p></li>
+<li><p><strong>Microsoft Global Renewables Watch (GRW)</strong>: satellite-detected solar polygons and wind
+turbine points, Q4 2017 to Q2 2024, MIT licence.</p></li>
+<li><p><strong>TransitionZero TZ-SAM</strong>: solar assets from satellite imagery
+(Zenodo 10.5281/zenodo.11368204).</p></li>
+</ul>
+<p>GLAES, PyPSA-Earth/atlite, PyWake and FLORIS are named from prior knowledge and still need
+a documented check before they are cited.</p>
+</section>
+<section id="design-rule-shared-by-every-feature-adapters">
+<h2>2. Design rule shared by every feature: adapters<a class="headerlink" href="#design-rule-shared-by-every-feature-adapters" title="Link to this heading">#</a></h2>
+<p>Every external dataset enters through an <strong>adapter</strong>. An adapter reads one provider's file
+(or API) and returns a fixed, documented schema. This rule follows from the agent
+agreement: never invent a data source, CRS, unit or field name.</p>
+<ul class="simple">
+<li><p><strong>Column names are never assumed.</strong> Each adapter takes a <code class="docutils literal notranslate"><span class="pre">columns</span></code> mapping from the
+canonical name to the source column. A mapped column that is missing raises an error.</p></li>
+<li><p><strong>No CRS is guessed.</strong> A file without a CRS is refused.</p></li>
+<li><p><strong>Timestamps carry a timezone.</strong> Naive timestamps need an explicit <code class="docutils literal notranslate"><span class="pre">timezone</span></code> key and are
+converted to UTC.</p></li>
+<li><p><strong>Unknown stays unknown.</strong> Missing values are left empty. For example, unknown headroom
+is not zero headroom.</p></li>
+<li><p><strong>Registries.</strong> A new source is one function plus <code class="docutils literal notranslate"><span class="pre">register(name,</span> <span class="pre">fn)</span></code>. The shared code
+needs no change.</p></li>
+<li><p><strong>Provenance travels with the data.</strong> Extra keys in a spec (<code class="docutils literal notranslate"><span class="pre">licence</span></code>, <code class="docutils literal notranslate"><span class="pre">url</span></code>,
+<code class="docutils literal notranslate"><span class="pre">retrieved</span></code>) are kept in the output metadata. Record the same items in the study's
+<code class="docutils literal notranslate"><span class="pre">manifests/</span></code>.</p></li>
+</ul>
+</section>
+<section id="feature-list">
+<h2>3. Feature list<a class="headerlink" href="#feature-list" title="Link to this heading">#</a></h2>
+<section id="ground-truth-validation-layer-done-code">
+<h3>3.1 Ground-truth validation layer <strong>[done: code]</strong><a class="headerlink" href="#ground-truth-validation-layer-done-code" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.audit.installations</span></code> (adapters) and <code class="docutils literal notranslate"><span class="pre">RESource.audit.validation</span></code>
+(comparison).</p>
+<p><strong>Adapters.</strong></p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Adapter</p></th>
+<th class="head"><p>Source</p></th>
+<th class="head"><p>What has been checked</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">table</span></code></p></td>
+<td><p>any CSV/vector file</p></td>
+<td><p>nothing assumed; give the mapping</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grw</span></code></p></td>
+<td><p>Global Renewables Watch release file (one technology per file)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">area_m2</span></code> for solar (Earth Engine community catalogue); other fields to be mapped after reading the file</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">tz_sam</span></code></p></td>
+<td><p>TZ-SAM</p></td>
+<td><p>no field checked yet; give the full mapping</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">existing_plants</span></code></p></td>
+<td><p>the project's plant CSV (<code class="docutils literal notranslate"><span class="pre">RESource.existing_plants</span></code>)</p></td>
+<td><p>own format</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Canonical schema.</strong> <code class="docutils literal notranslate"><span class="pre">source,</span> <span class="pre">source_id,</span> <span class="pre">technology</span> <span class="pre">(wind|solar),</span> <span class="pre">capacity_mw,</span> <span class="pre">area_m2,</span> <span class="pre">first_seen,</span> <span class="pre">status,</span> <span class="pre">geometry</span></code>. Footprint areas of polygons are measured on EPSG:6933
+(equal area) when the source gives none.</p>
+<p><strong>Checks per source and technology.</strong></p>
+<ol class="arabic simple">
+<li><p>Share of plants and of capacity in cells with zero potential (<strong>built where we
+exclude</strong>). Each plant is listed for review. Nothing is corrected automatically.</p></li>
+<li><p>LCOE percentile of each plant's cell among eligible cells (<strong>built where we rank
+well</strong>). This is a plausibility check, not a pass/fail test: developers weigh more than
+LCOE.</p></li>
+<li><p>Observed MW/km² where capacity and area are both known (<strong>density calibration</strong>).</p></li>
+<li><p>Per cell: built MW against model potential (<code class="docutils literal notranslate"><span class="pre">built_vs_potential</span> <span class="pre">&gt;</span> <span class="pre">1</span></code> means more is built
+than the model says fits).</p></li>
+</ol>
+<p><strong>Run.</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>RESource.audit.validation<span class="w"> </span>STORE.h5<span class="w"> </span>--sources<span class="w"> </span>sources.yaml<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--out<span class="w"> </span>notebooks/&lt;study&gt;/outputs/validation
+</pre></div>
+</div>
+<p><strong>Next steps.</strong></p>
+<ol class="arabic simple">
+<li><p>Download one GRW release for a smoke region (BC or one WB6 country). Before you
+download, confirm the file names and the storage location. Record the release tag,
+URL, retrieval date, licence and SHA-256 in the study manifest.</p></li>
+<li><p>Read the file's real columns and write them into the spec. Add the confirmed field
+names to the <code class="docutils literal notranslate"><span class="pre">grw</span></code> preset.</p></li>
+<li><p>Review the plants in excluded cells on imagery. Classify each as a wrong exclusion, a
+plant older than the exclusion rule, or a detection error.</p></li>
+<li><p>Compare observed densities with the configured capacity density. Change the config only
+with a written justification.</p></li>
+</ol>
+<p><strong>First run: BC, store <code class="docutils literal notranslate"><span class="pre">PYPSA_BC_2025_V5_2025_20261216</span></code>, 16 December 2026.</strong></p>
+<p><em>Data.</em> GRW v1.0 (2024Q2 snapshot), with the checksums and the BC extract recorded in
+<code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/grw/grw_v1.0.json</span></code>. The source spec is in
+<code class="docutils literal notranslate"><span class="pre">studies/2026-CAN/manifests/grw_validation_sources.yaml</span></code> and the outputs in
+<code class="docutils literal notranslate"><span class="pre">notebooks/studies_Canada/outputs/validation_grw/</span></code>, both in the Canada study repository
+(<a class="reference external" href="https://github.com/eliasinul/VRE_studies_Canada">VRE_studies_Canada</a>). The BC extract holds 330 wind
+turbines and 25 solar polygons.</p>
+<p><em>Real schema.</em> EPSG:3857; there is no capacity or id field; the solar <code class="docutils literal notranslate"><span class="pre">area</span></code> field is true
+m². So the density check needs a register with capacities (step 4 below).</p>
+<p><em>Findings.</em></p>
+<ul class="simple">
+<li><p><strong>No plant falls in a cell with zero potential.</strong> At ERA5-cell resolution
+(0.25°) this is a weak test: some plant cells have only 1–2 % available land.</p></li>
+<li><p><strong>Wind:</strong> the turbines fall in 12 cells, and 9 of them are in the cheapest quarter of
+eligible cells. The median turbine sits at LCOE percentile 0.04.</p></li>
+<li><p><strong>Solar:</strong> 16 of 22 cells are in the cheapest quarter.</p></li>
+<li><p><strong>Cross-check with <code class="docutils literal notranslate"><span class="pre">data/validation_data/BC_generators.csv</span></code>:</strong></p>
+<ul>
+<li><p>317 of 330 turbines lie within 11 km of a registered farm.</p></li>
+<li><p>9 of the 10 registered farms have GRW turbines within 5 km. Moose Lake's nearest
+turbine is 8 km away, probably a coordinate offset.</p></li>
+<li><p>13 detections in East Kootenay are 300–380 km from any registered farm, in cells with
+≤ 1.5 % available land. These are likely false detections or small private turbines.
+Review them on imagery before using them as evidence.</p></li>
+</ul>
+</li>
+</ul>
+<p><strong>Density check, BC, 16 December 2026.</strong> Function: <code class="docutils literal notranslate"><span class="pre">validation.farm_density</span></code>. Outputs:
+<code class="docutils literal notranslate"><span class="pre">wind_farm_density.csv</span></code> and <code class="docutils literal notranslate"><span class="pre">density_summary.json</span></code> in the same output folder.</p>
+<p><em>Method.</em></p>
+<ul class="simple">
+<li><p>Capacities and unit counts come from <code class="docutils literal notranslate"><span class="pre">BC_generators.csv</span></code>.</p></li>
+<li><p>Each GRW turbine is assigned to the nearest registered farm within 15 km (an analyst
+threshold; the largest match was 11 km).</p></li>
+<li><p>Footprint: the convex hull of the farm's turbines, without and with a buffer of half
+the farm's median turbine spacing.</p></li>
+</ul>
+<p><em>Results (8 farms with a hull, 717 MW).</em></p>
+<ul>
+<li><p>Aggregate density: 5.6 MW/km² (hull) and 5.0 MW/km² (buffered hull).</p></li>
+<li><p>Farm medians: 10.6 and 9.5 MW/km².</p></li>
+<li><p>Farms of 99 MW and above:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Farm</p></th>
+<th class="head"><p>MW/km² (hull)</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Quality</p></td>
+<td><p>2.0</p></td>
+</tr>
+<tr class="row-odd"><td><p>Cape Scott</p></td>
+<td><p>4.7</p></td>
+</tr>
+<tr class="row-even"><td><p>Dokie</p></td>
+<td><p>8.9</p></td>
+</tr>
+<tr class="row-odd"><td><p>Meikle</p></td>
+<td><p>12.3</p></td>
+</tr>
+<tr class="row-even"><td><p>Bear Mountain (ridge line)</p></td>
+<td><p>39</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</li>
+<li><p>The run uses <code class="docutils literal notranslate"><span class="pre">landuse_intensity:</span> <span class="pre">3</span></code> MW/km² for wind. This sits at the low end of the
+observed range, which makes it a conservative value, not an outlier.</p></li>
+</ul>
+<p><em>Caveats.</em></p>
+<ol class="arabic simple">
+<li><p><strong>Ridge-line farms</strong> (Bear Mountain, Pennask, Shinish Creek) have near-linear hulls,
+so their densities (39–114 MW/km²) measure the hull method, not the land.</p></li>
+<li><p><strong>GRW detects some turbines more than once.</strong> Pennask has 8 detections for 5
+registered units, with a median spacing of 11 m. Cape Scott has 70 detections for 55
+units.</p></li>
+<li><p><strong>A hull is a farm envelope.</strong> The model's density applies to developable land inside
+a cell, so the comparison is indicative, not like-for-like.</p></li>
+<li><p><strong>Solar is a single sample.</strong> SunMine (1.1 MW) on a 0.052 km² GRW polygon gives
+21 MW/km². GRW polygons cover the panel arrays only, so this cannot be compared with
+the configured 1.45 MW/km², which applies to developable land.</p></li>
+</ol>
+<p><strong>Done when</strong> one region has a validation report, a reviewed list of plants in excluded
+cells, and a density comparison table in its study folder.</p>
+</section>
+<section id="site-audit-cards-done-code">
+<h3>3.2 Site audit cards <strong>[done: code]</strong><a class="headerlink" href="#site-audit-cards-done-code" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.audit.site_card</span></code>.</p>
+<p><strong>What it produces.</strong> One HTML page, a PNG map and a JSON file per site, plus an index.
+Sections are pluggable functions <code class="docutils literal notranslate"><span class="pre">section(ctx)</span> <span class="pre">-&gt;</span> <span class="pre">Section</span> <span class="pre">|</span> <span class="pre">None</span></code>. A section with no
+evidence returns <code class="docutils literal notranslate"><span class="pre">None</span></code> and is left out, so a card never shows an invented value.</p>
+<p><strong>Built-in sections.</strong></p>
+<ul class="simple">
+<li><p><strong>Model values:</strong> CF, LCOE, potential, land share, ERA5/GWA wind and their ratio, IEC
+class.</p></li>
+<li><p><strong>Routed grid connection:</strong> detour, friction, target, voltage, headroom.</p></li>
+<li><p><strong>Access road.</strong></p></li>
+<li><p><strong>Built plants:</strong> in the cell and within a radius.</p></li>
+<li><p><strong>Regional transfer capability.</strong></p></li>
+<li><p><strong>Reviewer checklist.</strong></p></li>
+</ul>
+<p><strong>Basemap.</strong> Off by default. <code class="docutils literal notranslate"><span class="pre">--basemap</span> <span class="pre">Esri.WorldImagery</span></code> (any <code class="docutils literal notranslate"><span class="pre">xyzservices</span></code> provider)
+adds imagery with the provider's attribution. It needs network access and the provider's
+terms apply. Check those terms before you publish cards.</p>
+<p><strong>Run.</strong></p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>RESource.audit.site_card<span class="w"> </span>STORE.h5<span class="w"> </span>--tech<span class="w"> </span>wind<span class="w"> </span>--top<span class="w"> </span><span class="m">20</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--routing<span class="w"> </span>R/routing_cells.csv<span class="w"> </span>--routes<span class="w"> </span>R/routing_paths.gpkg<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--access<span class="w"> </span>A/access_roads_cells.csv<span class="w"> </span>--roads<span class="w"> </span>A/access_roads.gpkg<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--plants<span class="w"> </span>V/validation_plants.gpkg<span class="w"> </span>--out<span class="w"> </span>notebooks/&lt;study&gt;/outputs/site_cards
+</pre></div>
+</div>
+<p><strong>Next steps.</strong></p>
+<ol class="arabic simple">
+<li><p>Add a <strong>constraints</strong> section that lists the exclusion layers within 1 km of the cell.
+This needs the per-layer rasters from <code class="docutils literal notranslate"><span class="pre">land_analytics</span></code>.</p></li>
+<li><p>Add a <strong>terrain</strong> section: slope distribution inside the cell from the DEM already
+used by routing.</p></li>
+<li><p>Add a <strong>multi-year</strong> section: CF spread across the ERA5 reference years
+(<code class="docutils literal notranslate"><span class="pre">cutout_multiyear</span></code>).</p></li>
+<li><p>Add a <strong>reviewer verdict</strong> file (accepted / rejected / needs visit, with a reason) that
+the next run can read, so review work is not lost between runs.</p></li>
+</ol>
+</section>
+<section id="least-cost-routing-improvements-done-code">
+<h3>3.3 Least-cost routing improvements <strong>[done: code]</strong><a class="headerlink" href="#least-cost-routing-improvements-done-code" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.grid_routing</span></code> (extended; defaults unchanged, so earlier results
+reproduce).</p>
+<p><strong>New controls.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">barrier_paths</span></code>: vector files whose pixels become impassable (reVRt-style barriers),
+for example protected areas or military zones.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">friction_overlays</span></code>: <code class="docutils literal notranslate"><span class="pre">(file,</span> <span class="pre">multiplier)</span></code> pairs that multiply friction inside the
+shapes. Examples are a lower value along existing rights-of-way and a higher value in
+sensitive zones. Every multiplier is an <strong>analyst assumption</strong> and is written to
+<code class="docutils literal notranslate"><span class="pre">routing_meta.json</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">required_headroom_mw</span></code> with <code class="docutils literal notranslate"><span class="pre">headroom=</span></code> (see 3.4): nodes whose known headroom is below
+the build size are dropped. Unknown headroom is kept by default and counted in the
+metadata.</p></li>
+<li><p>The CLI gains <code class="docutils literal notranslate"><span class="pre">--dem</span></code>, <code class="docutils literal notranslate"><span class="pre">--barrier</span></code> (repeatable), <code class="docutils literal notranslate"><span class="pre">--overlay</span> <span class="pre">PATH=MULT</span></code> (repeatable),
+<code class="docutils literal notranslate"><span class="pre">--headroom-csv</span></code> and <code class="docutils literal notranslate"><span class="pre">--required-headroom-mw</span></code>.</p></li>
+</ul>
+<p><strong>Open items (carried over from <code class="docutils literal notranslate"><span class="pre">grid_routing.md</span></code>).</strong></p>
+<ol class="arabic simple">
+<li><p><strong>Water crossings.</strong> Use a fixed cost per crossing instead of only a friction
+multiplier. This needs a sourced cost per crossing type.</p></li>
+<li><p><strong>Connection-cost split.</strong> Separate line cost from substation/tap cost in the outputs
+so that each can be changed alone.</p></li>
+<li><p><strong>Voltage-dependent line cost.</strong> Use cost per km by voltage class from the configured
+cost source (MISO table rows are still to be identified, see <code class="docutils literal notranslate"><span class="pre">config/CAN/base.yaml</span></code>).</p></li>
+<li><p><strong>Shared-network rerun.</strong> Rerun with the new barrier and headroom controls.</p></li>
+<li><p><strong>Validation against real spur lines</strong> (CFP24, pyORPS). Compare routed paths with
+built connections: length ratio, and the share of the path within 1 km of the real
+line.</p></li>
+<li><p><strong>DEM licence record</strong> for Copernicus GLO-90 in the manifest.</p></li>
+</ol>
+</section>
+<section id="grid-capacity-atc-ttc-and-node-headroom-done-code-data-needed">
+<h3>3.4 Grid capacity: ATC/TTC and node headroom <strong>[done: code; data needed]</strong><a class="headerlink" href="#grid-capacity-atc-ttc-and-node-headroom-done-code-data-needed" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.grid_capacity</span></code>.</p>
+<p><strong>Two quantities, kept apart.</strong></p>
+<ul class="simple">
+<li><p><strong>Path transfer capability (TTC/ATC)</strong> is posted per transfer path (interties). It
+tells whether energy can leave or enter BC, not whether a substation can take a plant.
+BC Hydro publishes historical hourly path TTC and non-firm ATC series on its
+&quot;Historical Transmission Data&quot; page. Its ATC method is set out in OATT Attachment C.</p></li>
+<li><p><strong>Node headroom</strong> (MW a node can accept without upgrades) comes from interconnection
+studies, hosting-capacity data or queue records. Routing uses this quantity.</p></li>
+</ul>
+<p><strong>Adapters.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">table</span></code> (CSV/XLSX with a column mapping, fixed values and a declared timezone).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">coders</span></code>: the CODERS table name comes from config, because the CODERS
+transfer-capability tables have not been documented yet. A CODERS API key is required
+(<code class="docutils literal notranslate"><span class="pre">credentials/coders_api.yaml</span></code>, never committed).</p></li>
+</ul>
+<p><strong>Outputs.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">path_summary</span></code>: per path and direction, the hours covered, TTC and ATC percentiles, and
+the share of hours with ATC ≤ 0.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">coincident_atc</span></code>: hourly ATC beside a generation profile, and exportable MW.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">attach_headroom</span></code> / <code class="docutils literal notranslate"><span class="pre">filter_by_headroom</span></code>: feed the routing.</p></li>
+</ul>
+<p><strong>Next steps for BC.</strong></p>
+<ol class="arabic simple">
+<li><p>Download the BC Hydro historical TTC/ATC files. Record the URL, retrieval date and
+terms. Read the real column layout and write the spec. Confirm the timestamp timezone
+from the file's documentation, not by inference.</p></li>
+<li><p>Ask the CODERS team (or read the API tutorial linked in <code class="docutils literal notranslate"><span class="pre">config/CAN/base.yaml</span></code>) which
+tables hold interprovincial transfer capacities. Map them with the <code class="docutils literal notranslate"><span class="pre">coders</span></code> adapter.</p></li>
+<li><p>For node headroom, find a public source: BC Hydro interconnection queue or system
+impact studies. If none exists, record the gap. Do not fill it with an assumed
+number.</p></li>
+<li><p>Add a BC study figure: wind and solar cluster profiles against coincident BC–AB and
+BC–US ATC.</p></li>
+</ol>
+</section>
+<section id="access-roads-done-code">
+<h3>3.5 Access roads <strong>[done: code]</strong><a class="headerlink" href="#access-roads-done-code" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.access_roads</span></code>.</p>
+<p><strong>Adapters.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">osm_pbf</span></code>: a dated local extract. This is the global default and is reproducible.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">osm_overpass</span></code>: live query. It is not reproducible, so record the date.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">table</span></code>: a national or provincial road network with a <code class="docutils literal notranslate"><span class="pre">class_column</span></code>.</p></li>
+</ul>
+<p><strong>Outputs per cell.</strong></p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">road_straight_km</span></code> and <code class="docutils literal notranslate"><span class="pre">road_class</span></code>.</p></li>
+<li><p>With a land-cover raster: <code class="docutils literal notranslate"><span class="pre">road_routed_km</span></code> and <code class="docutils literal notranslate"><span class="pre">road_cost_equiv_km</span></code> on the same friction
+surface as the grid routing.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">--cost-musd-per-km</span></code>: <code class="docutils literal notranslate"><span class="pre">road_cost_musd</span></code>. There is no default cost.</p></li>
+</ul>
+<p>The usable OSM road classes (<code class="docutils literal notranslate"><span class="pre">ANALYST_OSM_USABLE</span></code>) are an <strong>analyst assumption</strong>: main
+roads, tertiary and unclassified roads, and residential roads. Tracks and paths are left
+out because their condition is unknown. Override them per study.</p>
+<p><strong>Next steps.</strong></p>
+<ol class="arabic simple">
+<li><p>Run a BC smoke case with the provincial PBF already used for OSM layers. For a local
+adapter, use the BC Digital Road Atlas: check its licence and class field first.</p></li>
+<li><p>Decide with the analyst whether forest service roads count as usable in BC. Record the
+decision in the assumption register.</p></li>
+<li><p>Add a sourced road-building cost and fold <code class="docutils literal notranslate"><span class="pre">road_cost_musd</span></code> into the screening LCOE as
+an optional term.</p></li>
+</ol>
+</section>
+<section id="result-quality-deep-dive-in-the-dash-done">
+<h3>3.6 Result-quality deep dive in the dash <strong>[done]</strong><a class="headerlink" href="#result-quality-deep-dive-in-the-dash-done" title="Link to this heading">#</a></h3>
+<p><strong>Module.</strong> <code class="docutils literal notranslate"><span class="pre">RESource.dash.quality</span></code> (bundled into the dash). The dash has a new
+<strong>Quality</strong> tab.</p>
+<p><strong>Checks per technology, sorted worst first.</strong></p>
+<ul class="simple">
+<li><p><strong>fail:</strong> physically impossible values (CF outside [0, 1], negative capacity, area,
+distance or LCOE).</p></li>
+<li><p><strong>warn:</strong> robust outliers (|z| &gt; 5 from the median absolute deviation; a review
+convention), eligible cells with empty values, relations with an unexpected sign or a
+weak relation (CF against LCOE, ERA5 wind against CF, ERA5 against GWA), built plants in
+excluded cells, unrouted cells, and spread in implied capacity density.</p></li>
+<li><p><strong>info:</strong> the GWA/ERA5 ratio distribution, the LCOE percentile of plant cells, and
+routing detour and node-change shares.</p></li>
+<li><p>Every check lists the offending cells (up to 25). The tab also shows a histogram of each
+key column for eligible cells, with CSV/SVG/PNG export.</p></li>
+</ul>
+<p><strong>First finding (BC store <code class="docutils literal notranslate"><span class="pre">PYPSA_BC_2025_V4_2025_20261215</span></code>, 16 December 2026).</strong></p>
+<ul class="simple">
+<li><p>The ERA5 and GWA wind speeds barely agree: Spearman ρ = 0.13. The GWA/ERA5 ratio has a
+median of 1.94 and a p5–p95 range of 1.0–6.0.</p></li>
+<li><p>572 eligible wind cells have no ERA5 wind speed.</p></li>
+</ul>
+<p>These need an explanation (heights, units, the sampling cell, or the coastal and mountain
+grid) before the bias-corrected CF is quoted.</p>
+<p><strong>Next steps.</strong></p>
+<ol class="arabic simple">
+<li><p>Add a timeseries check: hours with CF &gt; 1, flat-lined profiles, and timezone shift
+(daily solar peak hour against local solar noon).</p></li>
+<li><p>Show a &quot;quality&quot; layer on the Map tab that colours cells by their worst check.</p></li>
+<li><p>Show the <code class="docutils literal notranslate"><span class="pre">routing/cells</span></code> and validation outputs in the Story tab once they are written
+to stores.</p></li>
+</ol>
+</section>
+<section id="wind-farm-layouts-with-wake-losses-planned">
+<h3>3.7 Wind farm layouts with wake losses <strong>[planned]</strong><a class="headerlink" href="#wind-farm-layouts-with-wake-losses-planned" title="Link to this heading">#</a></h3>
+<p>This is roadmap item 1 (see the <code class="docutils literal notranslate"><span class="pre">resource-roadmap-2027</span></code> skill).</p>
+<ul class="simple">
+<li><p><strong>Plan.</strong> Place turbines inside each eligible polygon with a spacing rule. Compute AEP
+with wakes using PyWake or FLORIS (licences to be checked). Return MW/km² and the wake
+loss per cell.</p></li>
+<li><p><strong>Validation.</strong> Compare with GRW turbine spacing in existing farms (3.1). That gives an
+observed density instead of an assumed one.</p></li>
+</ul>
+</section>
+<section id="site-level-engineering-checks-planned">
+<h3>3.8 Site-level engineering checks <strong>[planned]</strong><a class="headerlink" href="#site-level-engineering-checks-planned" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Wind: hub-height shear, and IEC class against the extreme wind from the multi-year
+cutouts.</p></li>
+<li><p>Solar: ground-cover ratio and terrain shading on slopes, using the routing DEM.</p></li>
+</ul>
+</section>
+<section id="higher-resolution-terrain-and-land-cover-planned">
+<h3>3.9 Higher-resolution terrain and land cover <strong>[planned]</strong><a class="headerlink" href="#higher-resolution-terrain-and-land-cover-planned" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Copernicus GLO-30 DEM and 10 m land cover (for example ESA WorldCover; source to be
+checked).</p></li>
+<li><p>Measure how much land that passes at the current resolution fails at 30 m, and report
+it as a haircut sensitivity.</p></li>
+</ul>
+</section>
+<section id="multi-decade-robustness-and-energy-droughts-partial">
+<h3>3.10 Multi-decade robustness and energy droughts <strong>[partial]</strong><a class="headerlink" href="#multi-decade-robustness-and-energy-droughts-partial" title="Link to this heading">#</a></h3>
+<p>The cutout infrastructure exists (<code class="docutils literal notranslate"><span class="pre">cutout_multiyear</span></code>, <code class="docutils literal notranslate"><span class="pre">era5_reference_years</span></code>). The metrics
+are not yet part of the outputs: P50/P90 CF per cell, drought frequency and duration, and
+the complementarity index. See roadmap items 3–5 and the <code class="docutils literal notranslate"><span class="pre">weather-year-selection</span></code> skill.</p>
+</section>
+<section id="uncertainty-bands-and-exclusion-sensitivity-planned">
+<h3>3.11 Uncertainty bands and exclusion sensitivity <strong>[planned]</strong><a class="headerlink" href="#uncertainty-bands-and-exclusion-sensitivity-planned" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p>Report P50/P90 CF and an LCOE range from the multi-year CF and the cost ranges.</p></li>
+<li><p>One-at-a-time exclusion sensitivity: the change in potential and in the ranking when
+each layer is removed. The <code class="docutils literal notranslate"><span class="pre">land_analytics</span></code> layer-impact figures are the starting
+point.</p></li>
+</ul>
+</section>
+<section id="benchmark-against-other-open-tools-planned">
+<h3>3.12 Benchmark against other open tools <strong>[planned]</strong><a class="headerlink" href="#benchmark-against-other-open-tools-planned" title="Link to this heading">#</a></h3>
+<p>Run one shared smoke region in RESource and reV, or PyPSA-Earth/atlite. Compare the
+eligible area, the CF distribution and the supply curve. Publish the differences with
+their causes.</p>
+</section>
+<section id="full-provenance-chain-partial">
+<h3>3.13 Full provenance chain <strong>[partial]</strong><a class="headerlink" href="#full-provenance-chain-partial" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">provenance.py</span></code> and <code class="docutils literal notranslate"><span class="pre">data_manifest.py</span></code> exist. Next:</p>
+<ul class="simple">
+<li><p>Write every input's SHA-256 and retrieval date into store attributes.</p></li>
+<li><p>Make the site card list the exact inputs behind each number.</p></li>
+</ul>
+</section>
+</section>
+<section id="order-of-execution">
+<h2>4. Order of execution<a class="headerlink" href="#order-of-execution" title="Link to this heading">#</a></h2>
+<ol class="arabic simple">
+<li><p><strong>Smoke region (BC).</strong> Validation with GRW (3.1), access roads with the BC PBF (3.5),
+and BC Hydro TTC/ATC (3.4). Explain the ERA5/GWA disagreement found by the Quality tab
+(3.6).</p></li>
+<li><p><strong>Routing rerun</strong> with barriers and headroom (3.3). Write the result to the store and
+render site cards for the top 20 wind and solar cells (3.2).</p></li>
+<li><p><strong>Review</strong> the cards with the analyst. Feed the verdicts back through the reviewer
+verdict file.</p></li>
+<li><p><strong>Scale</strong> to the WB6 countries with GRW and OSM. Use local adapters where national data
+are better.</p></li>
+<li><p><strong>Layouts, terrain and robustness</strong> (3.7–3.11), then the benchmark (3.12).</p></li>
+</ol>
+<p>Every step follows the agent agreement:</p>
+<ul class="simple">
+<li><p>one small region first;</p></li>
+<li><p>confirm downloads, storage and runtime before running;</p></li>
+<li><p>write outputs only under <code class="docutils literal notranslate"><span class="pre">notebooks/&lt;study&gt;/outputs/</span></code>;</p></li>
+<li><p>keep manifests in the study folder.</p></li>
+</ul>
+</section>
+<section id="module-map">
+<h2>5. Module map<a class="headerlink" href="#module-map" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Feature</p></th>
+<th class="head"><p>Module</p></th>
+<th class="head"><p>Tests</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Installation adapters</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/audit/installations.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Validation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/audit/validation.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Site cards</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/audit/site_card.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Routing barriers, overlays, headroom</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/grid_routing.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code>, <code class="docutils literal notranslate"><span class="pre">tests/test_grid_routing.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Grid capacity (TTC/ATC, headroom)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/grid_capacity.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Access roads</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/access_roads.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_audit_reality.py</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Dash Quality tab</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">src/RESource/dash/quality.py</span></code>, dash template</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">tests/test_dash_quality.py</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="sources-checked-for-this-note">
+<h2>6. Sources checked for this note<a class="headerlink" href="#sources-checked-for-this-note" title="Link to this heading">#</a></h2>
+<ul class="simple">
+<li><p>NREL reV: <a class="reference external" href="https://nrel.gov/gis/renewable-energy-potential">https://nrel.gov/gis/renewable-energy-potential</a></p></li>
+<li><p>reVRt: <a class="github reference external" href="https://github.com/nrel/revrt">nrel/revrt</a>; reVX least-cost transmission:
+<a class="reference external" href="https://nrel.github.io/reVX/misc/examples.transmission.html">https://nrel.github.io/reVX/misc/examples.transmission.html</a></p></li>
+<li><p>Global Renewables Watch: <a class="reference external" href="https://arxiv.org/abs/2503.14860v1">https://arxiv.org/abs/2503.14860v1</a>;
+<a class="reference external" href="https://gee-community-catalog.org/projects/grw/">https://gee-community-catalog.org/projects/grw/</a></p></li>
+<li><p>TZ-SAM launch:
+<a class="reference external" href="https://globalenergymonitor.org/press-release/transitionzero-launches-global-ai-generated-solar-plant-dataset-discovering-3x-additional-gw-capacity-for-smaller-facilities-than-alternatives/">https://globalenergymonitor.org/press-release/transitionzero-launches-global-ai-generated-solar-plant-dataset-discovering-3x-additional-gw-capacity-for-smaller-facilities-than-alternatives/</a></p></li>
+<li><p>BC Hydro ATC methodology:
+<a class="reference external" href="https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/atc-methodology.html">https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/atc-methodology.html</a></p></li>
+<li><p>BC Hydro historical transmission data:
+<a class="reference external" href="https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/balancing-authority-load-data/historical-transmission-data.html">https://www.bchydro.com/energy-in-bc/operations/transmission/transmission-system/balancing-authority-load-data/historical-transmission-data.html</a></p></li>
+<li><p>BC Hydro OATT Attachment C:
+<a class="reference external" href="https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/corporate/tariff-filings/open-access-transmission-tariff/06-attachment-c-oatt.pdf">https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/corporate/tariff-filings/open-access-transmission-tariff/06-attachment-c-oatt.pdf</a></p></li>
+</ul>
+</section>
+</section>
+
+
+                </article>
+              
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="developers.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Contributing Developers</p>
+      </div>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-this-list-exists">1. Why this list exists</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#design-rule-shared-by-every-feature-adapters">2. Design rule shared by every feature: adapters</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#feature-list">3. Feature list</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#ground-truth-validation-layer-done-code">3.1 Ground-truth validation layer <strong>[done: code]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#site-audit-cards-done-code">3.2 Site audit cards <strong>[done: code]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#least-cost-routing-improvements-done-code">3.3 Least-cost routing improvements <strong>[done: code]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#grid-capacity-atc-ttc-and-node-headroom-done-code-data-needed">3.4 Grid capacity: ATC/TTC and node headroom <strong>[done: code; data needed]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#access-roads-done-code">3.5 Access roads <strong>[done: code]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#result-quality-deep-dive-in-the-dash-done">3.6 Result-quality deep dive in the dash <strong>[done]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#wind-farm-layouts-with-wake-losses-planned">3.7 Wind farm layouts with wake losses <strong>[planned]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#site-level-engineering-checks-planned">3.8 Site-level engineering checks <strong>[planned]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#higher-resolution-terrain-and-land-cover-planned">3.9 Higher-resolution terrain and land cover <strong>[planned]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#multi-decade-robustness-and-energy-droughts-partial">3.10 Multi-decade robustness and energy droughts <strong>[partial]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#uncertainty-bands-and-exclusion-sensitivity-planned">3.11 Uncertainty bands and exclusion sensitivity <strong>[planned]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#benchmark-against-other-open-tools-planned">3.12 Benchmark against other open tools <strong>[planned]</strong></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#full-provenance-chain-partial">3.13 Full provenance chain <strong>[partial]</strong></a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#order-of-execution">4. Order of execution</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-map">5. Module map</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#sources-checked-for-this-note">6. Sources checked for this note</a></li>
+</ul>
+  </nav></div>
+
+  <div class="sidebar-secondary-item">
+
+  
+  <div class="tocsection editthispage">
+    <a href="https://github.com/DeltaE/RESource/edit/main/docs/source/notes/development_features.md">
+      <i class="fa-solid fa-pencil"></i>
+      
+      
+        
+          Edit on GitHub
+        
+      
+    </a>
+  </div>
+</div>
+
+  <div class="sidebar-secondary-item">
+
+  <div class="tocsection sourcelink">
+    <a href="../_sources/notes/development_features.md.txt">
+      <i class="fa-solid fa-file-lines"></i> Show Source
+    </a>
+  </div>
+</div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+          </footer>
+        
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="../_static/scripts/bootstrap.js?digest=90905a2f556bf617f1a9"></script>
+<script defer src="../_static/scripts/pydata-sphinx-theme.js?digest=90905a2f556bf617f1a9"></script>
+
+  <footer class="bd-footer">
+<div class="bd-footer__inner bd-page-width">
+  
+    <div class="footer-items__start">
+      
+        <div class="footer-item">
+
+  <p class="copyright">
+    
+      © Copyright 2025, Md Eliasinul Islam.
+      <br/>
+    
+  </p>
+</div>
+      
+        <div class="footer-item">
+
+  <p class="sphinx-version">
+    Created using <a href="https://www.sphinx-doc.org/">Sphinx</a> 9.1.0.
+    <br/>
+  </p>
+</div>
+      
+    </div>
+  
+  
+  
+    <div class="footer-items__end">
+      
+        <div class="footer-item">
+<p class="theme-version">
+  <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.20.0.
+</p></div>
+      
+    </div>
+  
+</div>
+
+  </footer>
+  </body>
+</html>

@@ -12,8 +12,8 @@ An __interactive user interface is under development__ to replace this config an
 ## Overview
 
 RESource separates stable regional contracts from decision-specific scenario
-overrides. Regional contracts live in `config/CAN/base.yaml`,
-`config/WB6/base.yaml`, and `config/BGD/base.yaml`; runnable scenarios are stored
+overrides. Regional contracts live in `config/CAN/base.yaml`
+and `config/WB6/base.yaml`; runnable scenarios are stored
 in each region's `scenarios/` directory.
 
 ### Base and scenario inheritance

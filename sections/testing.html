@@ -520,33 +520,49 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>Capacity haircuts are applied exactly once (store and dashboard). Stale data is flagged and never partly adjusted.</p></td>
 <td><p>Applying solar 0.8 <strong>twice</strong> to [100, 50] MW still gives [80, 40]. The raw <code class="docutils literal notranslate"><span class="pre">cells</span></code> table is unchanged; adjusted values go to <code class="docutils literal notranslate"><span class="pre">capacity_haircuts/</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_wb6_cell_haircut.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_wb6_notebook_storage.py</span></code></p></td>
-<td><p>The WB6 notebook cells write haircut metadata only to the stores they loaded, and refuse factors that don't match</p></td>
-<td><p>Region AL has solar factor 0.8 and BA has no metadata, so BA gets the notebook fallback noted as &quot;not adjusted&quot;.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_ids.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_ids.py</span></code></p></td>
 <td><p>Cell ID format <code class="docutils literal notranslate"><span class="pre">{Region}_{x}_{y}</span></code> and its side effects. Spatial K-means labels are 1-based, deterministic, and k is capped at the number of rows.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">('British</span> <span class="pre">Columbia',</span> <span class="pre">-123.5,</span> <span class="pre">49.25)</span></code> gives <code class="docutils literal notranslate"><span class="pre">BritishColumbia_-123.5_49.25</span></code>. Two groups of 3 points 10° apart with k=2 give two clean clusters.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cost_bands.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cost_bands.py</span></code></p></td>
 <td><p>Capacity cost bands (<code class="docutils literal notranslate"><span class="pre">RESource.cost_bands.capacity_bands</span></code>): a supply curve is cut into k = min(max_bands, ⌊total ÷ minimum⌋) bands of near-equal capacity; indivisible units (e.g. ERA5 cells made of several pieces) stay whole; bands under the minimum merge into the neighbour of closer cost; a total under the minimum gives no band; bad inputs are rejected</p></td>
 <td><p>Ten units of 100 MW at ten costs give five bands of 200 MW (100 MW minimum, at most five bands). Units of 300, 50 and 300 MW at 10, 20 and 30 USD/MWh give bands [1, 1, 2]: the 50 MW middle band is under the 100 MW minimum and joins the cheaper neighbour on a tie.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_cluster_profiles.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_cluster_profiles.py</span></code></p></td>
 <td><p>Dashboard cluster profiles follow the cluster settings and capacity weights, combine stores only when their hours match, and leave missing values out of hourly weights</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
 <td><p>Clustering runs only when requested, and the CLI and multi-year runs pass that choice through</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
 <td><p>The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
 <td><p>Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes.</p></td>
 <td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_routing.py</span></code></p></td>
+<td><p>Least-cost grid routes go around barriers and high-friction land, slope and tap costs move the connection point, and voltages are read correctly</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_implied_capex.py</span></code></p></td>
+<td><p>The capital cost implied by a tariff inverts the screening LCOE</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_model_costs.py</span></code></p></td>
+<td><p>Annualised costs in the cluster export: capital recovery factor, per-mile to per-km conversion, small clusters dropped, no currency invented in the metadata</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_reality.py</span></code></p></td>
+<td><p>Reality checks: plants in excluded cells are flagged, road distance and grid capacity are read with units and time zones, and files without a CRS are refused</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_tenures.py</span></code></p></td>
+<td><p>The share of a cell under Crown land tenures counts overlapping tenures once</p></td>
+<td><p>Two tenures covering 0–500 m and 250–750 m of a 1 km² cell give a share of <strong>0.75</strong>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -581,6 +597,18 @@ ignores. They wait for a maintainer decision and are not collected
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_weather_map.py</span></code></p></td>
 <td><p>Annual maps: circular mean for wind direction, NaN handling, fixed colour scales</p></td>
 <td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cutout_time_axis.py</span></code></p></td>
+<td><p>A cached cutout whose hours don't match the region's UTC window is rejected</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_windspeed_cells.py</span></code></p></td>
+<td><p>Each cell gets the mean wind speed of its own ERA5 pixel, and a cell off the grid gets NaN</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_climate_projection.py</span></code></p></td>
+<td><p>Climate-model change factors: monthly ratios, members without data dropped, corner cases chosen from the ensemble, only wind is scaled</p></td>
+<td><p>Annual changes of −3, −1, 0, 1 and 4 % give low, mid and high members at −3, 0 and 4 %.</p></td>
 </tr>
 </tbody>
 </table>
@@ -660,6 +688,18 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>Packaged legends and mappings exist and can't be addressed with path traversal</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">legend_file(&quot;../secret.csv&quot;)</span></code> raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_gwa_fallback.py</span></code></p></td>
+<td><p>A cell sliver smaller than one GWA pixel takes the value at its representative point</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_custom_land_layers.py</span></code></p></td>
+<td><p>Land layers set in the config: tiles, archives, reclassification, flags and buffers</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_data_manifest.py</span></code></p></td>
+<td><p>The per-run data manifest lists the files used and what depends on them</p></td>
+<td><p>—</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -719,17 +759,32 @@ ignores. They wait for a maintainer decision and are not collected
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_study_output.py</span></code></p></td>
 <td><p>Study outputs are isolated per run and names can't escape the output folder</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_render_citations.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_get_root.py</span></code></p></td>
+<td><p>The workspace root is found in a RESource checkout and in a study repository with <code class="docutils literal notranslate"><span class="pre">models/RESource</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_render_citations.py</span></code></p></td>
 <td><p>Study-note citations render as numbered Vancouver links in order of first citation, re-runs are stable (ranges read back from hidden keys), and locators or unknown keys are rejected</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_notebooks.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_notebooks.py</span></code></p></td>
 <td><p>Notebooks that git can see live in <code class="docutils literal notranslate"><span class="pre">notebooks/</span></code>, are valid JSON with at least one cell, and workflow notebooks don't use <code class="docutils literal notranslate"><span class="pre">sys.path</span></code> or <code class="docutils literal notranslate"><span class="pre">%cd</span></code> hacks</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_google_drive.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_google_drive.py</span></code></p></td>
 <td><p>Mounted-Drive lookups refuse ambiguous names and paths outside the mount</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
 <td><p>Package metadata and entry points are installed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_quality.py</span></code></p></td>
+<td><p>The Quality tab flags impossible values and existing plants in unlikely cells</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_layer_stack.py</span></code></p></td>
+<td><p>The oblique layer-stack figure keeps rasters and vectors aligned and north correct</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_pack_figures.py</span></code></p></td>
+<td><p>Figures for an exported pack are written without a store</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_zotero_sync.py</span></code></p></td>
+<td><p>DOIs are extracted, normalised and matched to library items</p></td>
 </tr>
 </tbody>
 </table>

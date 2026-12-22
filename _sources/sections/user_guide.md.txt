@@ -7,6 +7,7 @@ Configuration, modelling assumptions, data sources and the methods behind each w
 
 ../notes/config
 ../notes/assumptions
+../notes/grid_routing
 ../notes/data
 ../notes/learning
 ../notes/wind_bias_correction
