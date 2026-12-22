@@ -1,146 +1,90 @@
-# =============================================================================
-# Python artifacts
-# =============================================================================
-__pycache__/
-**/__pycache__/
-*.py[cod]
-*.pyo
-*.egg-info/
-.venv/
-dist/
-build/
-# =============================================================================
-# IDE and tools
-# =============================================================================
-.vscode/
-.snakemake/
-.github/
+# Order matters: a later "!" rule re-includes a file matched by an earlier rule.
+# Personal, machine-specific excludes belong in .git/info/exclude, not here.
 
-# =============================================================================
-# Build and generated docs
-# =============================================================================
+# --- Python -------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# --- Test and lint output -----------------------------------------------------
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+# --- Editors, notebooks and operating system ----------------------------------
+.vscode/
+.idea/
+.ipynb_checkpoints/
+.DS_Store
+*:Zone.Identifier
+*.*.Identifier
+
+# --- GitHub (only the funding file is published) ------------------------------
+.github/*
+!.github/FUNDING.yml
+
+# --- Credentials (README and *.example.yaml are tracked) ----------------------
+.env
+credentials/*
+!credentials/README.md
+!credentials/*.example.yaml
+
+# --- Documentation builds -----------------------------------------------------
 docs/_build/
 docs/build/
 docs/*.html
 .doctrees/
 
-
-# =============================================================================
-# Data — downloaded sources
-# =============================================================================
-# Personal credentials (templates and README remain tracked)
-credentials/coders_api.yaml
-credentials/gdrive.yaml
-credentials/edh_api.yaml
-credentials/zotero_api.yaml
-credentials/clc_api.json
-
-# 1. Ignore everything inside the top-level directory
-data/downloaded_data/*
-
-# 2. Un-ignore the specific directory you want to track
-!data/downloaded_data/OEDB/
-
-# =============================================================================
-# Data — processed and stored
-# =============================================================================
-data/store/
-data/test_data/
-data/downloaded_data/_pending_deletion/
-tests/_pending_deletion/
-data/*.xlsx
-data/processed_data/
-data/processed_data/*.csv
-data/processed_data/lands/
-data/processed_data/regions/*.geojson
-data/processed_data/EU_DEM/
-data/downloaded_data/worldpop
-data/processed_data/*.geojson
-notebooks/Publication_resources_EGY360/data/
-
-data/processed_data/*/*.csv
-# =============================================================================
-# Results
-# =============================================================================
-results/
-
-# HDF stores and datasets stay local rather than being committed.
+# --- Data formats, ignored by default -----------------------------------------
+*.csv
 *.h5
 *.hdf5
 *.hdf
 *.he5
+/*/*.geojson
+/*/*.png
+/*/*.tif
+data/*.xlsx
 
-# =============================================================================
-# Generated reports (see docs/examples/ for a tracked showcase sample)
-# =============================================================================
-reports/
-
-# =============================================================================
-# Notebooks
-# =============================================================================
-notebooks/vis/
-notebooks/*.tif
-
-# =============================================================================
-# Temporary / scratch directories
-# =============================================================================
+# --- Data folders -------------------------------------------------------------
+data/store/
+data/test_data/
 data/tmp/
-archive/
-cache/
-ui/
+data/downloaded_data/**
+data/processed_data/**
+notebooks/Publication_resources_EGY360/data/*
+
+# --- Workflow outputs, logs and scratch ---------------------------------------
+results/
+reports/
 vis/
-AB_temp_analysis/
-Lines_BC.png
-
-# =============================================================================
-# Legacy ROD analysis artifacts are quarantined under cleanup_review/.
-# =============================================================================
-cluster_temp
-runtime_log.txt
-
-# Run logs live outside results/ (see RESource.cli.RUN_LOG_DIR)
+cache/
 /logs/
-
-# -------------------
-# Wildcards
-# ------------
-*/*.tif
-*/*.png
-*.csv
-*/*.geojson
-*/*.csv
-cleanup_review
-
-_pending_deletion/CODERS/data-pull/old-2022/demand/
-*.*.Identifier
-_pending_deletion
-OnTheGoTools
-# Packaged source assets are tracked despite the *.csv wildcard
-!src/RESource/assets/mappings/*.csv
-!src/RESource/assets/legends/*.csv
-# Study documents are built locally (pandoc/LibreOffice) and not tracked
-studies/**/*.docx
-studies/**/*.pdf
-notebooks/studies_*/**/*.docx
-notebooks/studies_*/**/*.pdf
-
-# Study notebooks keep their generated outputs next to them (results/ holds workflow
-# outputs only); see RESource.study.create_study_output
+runtime_log.txt
 notebooks/*/outputs/
 
-# Study note deliverable CSVs are tracked so the note can link them
-!notebooks/studies_*/manuscripts/*/clusters/*.csv
-!notebooks/studies_*/manuscripts/*/clusters/**/*.csv
-!notebooks/studies_*/manuscripts/*/stats/*.csv
-!notebooks/studies_*/technical_note/clusters/*.csv
-!notebooks/studies_*/technical_note/clusters/**/*.csv
-!notebooks/studies_*/technical_note/stats/*.csv
+# --- Superseded material kept locally -----------------------------------------
+archive/
+_pending_deletion/
+!notebooks/archive/
 
-
-# Study folders stay local until release is decided (2026-12-16)
+# --- Studies live in their own VRE_studies_* repositories ---------------------
 studies/
+notebooks/studies_*/
 
-# Test coverage output
-.coverage
-.coverage.*
-htmlcov/
+# --- Tracked exceptions: small inputs shipped with the tool -------------------
+!src/RESource/assets/**/*.csv
+!data/downloaded_data/**/
+!data/downloaded_data/NREL/ATB/ATBe.parquet
+!data/downloaded_data/OEDB/*.yaml
+!data/processed_data/**/
+!data/processed_data/GAEZ/BC/exclusion_2017.tif
+!data/processed_data/GAEZ/BC/slpmed05.tif
+!data/processed_data/regions/gadm41_Canada_L2_BC.geojson
+!data/processed_data/wind/land_based_wind_T3_cost_moderate_NREL_ATB2024.csv
+!notebooks/Publication_resources_EGY360/data/haircuts_BC.csv
