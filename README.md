@@ -175,19 +175,19 @@ RESource reads its keys from these places:
 to run RESource.
 
 > [!TIP]
-> **Several projects sharing the same keys? We suggest [Claviger](https://github.com/eliasinul/Claviger).**
+> **Several projects sharing the same keys? We suggest [el_claviger](https://github.com/eliasinul/Claviger).**
 > It keeps API keys and solver licences (such as Gurobi, for models that use RESource outputs) in
 > one local folder, links them into each project and can make an encrypted backup.
-> Claviger is optional, and its repository is private, so the link opens only for people with access.
+> el_claviger is optional, and its repository is public.
 
-With Claviger cloned next to RESource and your keys saved in it, run:
+With el_claviger cloned next to RESource and your keys saved in it, run:
 
 ```bash
 cd ../Claviger
-./claviger.py status                  # which keys are present and private
-./claviger.py link edh ../RESource    # link the Earth Data Hub key into credentials/
-./claviger.py link coders ../RESource # Canadian runs only
-./claviger.py leaks ../RESource       # check tracked files for your keys before you push (not the Git history)
+./el_claviger.py status                  # which keys are present and private
+./el_claviger.py link edh ../RESource    # link the Earth Data Hub key into credentials/
+./el_claviger.py link coders ../RESource # Canadian runs only
+./el_claviger.py leaks ../RESource       # check tracked files for your keys before you push (not the Git history)
 ```
 
 If a key has been committed, revoke it at the provider and create a new one. Deleting the file is
