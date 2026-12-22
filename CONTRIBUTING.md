@@ -74,7 +74,7 @@ as review evidence, but should be committed only when they are documentation ass
 ## Research and licensing
 
 Methodological work should cite the RESource publication:
-<https://doi.org/10.1016/j.energy.2026.100077>. Contributors must have the right to
+<https://doi.org/10.1016/j.energ.2026.100077>. Contributors must have the right to
 submit their code and data. Preserve third-party copyright and license notices and
 do not copy code from a source whose license is unknown or incompatible.
 
