@@ -36,7 +36,7 @@ def test_cell_id_mutates_region_names_in_input() -> None:
 def test_cell_id_collides_when_names_differ_only_by_spaces() -> None:
     """Toy: 'New Brunswick' and 'NewBrunswick' at the same x, y give one ID.
 
-    Region names should therefore come from one boundary dataset (AGENTS.md).
+    Region names should therefore come from one boundary dataset.
     """
     cells = pd.DataFrame(
         {"Region": ["New Brunswick", "NewBrunswick"], "x": [1.0, 1.0], "y": [2, 2]}

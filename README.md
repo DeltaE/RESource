@@ -293,4 +293,3 @@ before running it.
 - **[Contributing](CONTRIBUTING.md)** - Development setup, standards, and pull-request expectations
 - **[Developer deployment](docs/source/notes/deployment.md)** - Package and documentation release procedure
 - **[Development pipeline](docs/source/notes/development_pipeline.md)** - Active and planned methodological work
-- **[AI agent agreement](AGENTS.md)** - Safe regional-adaptation workflow for coding agents

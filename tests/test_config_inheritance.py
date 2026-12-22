@@ -90,7 +90,7 @@ def test_wb6_baseline_config_initializes_parser(tmp_path, monkeypatch) -> None:
 # --------------------------------------------------------------------------------------
 # Every scenario under config/<ISO3>/scenarios/ is resolved (extends + deep merge) and
 # compared with a reviewed JSON snapshot in tests/fixtures/config_snapshots/.  This is
-# the "public API" contract from AGENTS.md: any change to a CRS, threshold, buffer,
+# the "public API" contract (scientific assumptions and data provenance): any change to a CRS, threshold, buffer,
 # data source, etc. shows up as a readable key-level diff instead of an opaque hash.
 #
 # Intentional change?  Review the diff, then regenerate and commit the snapshots:
