@@ -122,6 +122,8 @@ def prepare_era5_cutout(
     """
     if cutout.prepared or cutout_is_prepared(cutout):
         return
+    # atlite does not create the folder and fails on a new machine without it.
+    Path(cutout.path).parent.mkdir(parents=True, exist_ok=True)
     module = str(cutout.module[0] if isinstance(cutout.module, list) else cutout.module)
     if module == EDH_MODULE:
         api_key = load_edh_api_key(edh_credentials_path)

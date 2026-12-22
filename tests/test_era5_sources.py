@@ -200,3 +200,11 @@ def test_last_source_error_is_raised(tmp_path, key_file, monkeypatch):
 
     with pytest.raises(RuntimeError, match="CDS rejected"):
         prepare_with_fallback(opener, BOTH, edh_credentials_path=key_file)
+
+
+@pytest.mark.parametrize("module", ["era5-edh", "era5"])
+def test_prepare_creates_missing_cutout_folder(module, tmp_path, key_file, cds_calls):
+    cutout = FakeCutout(module)
+    cutout.path = tmp_path / "cutout" / "Country" / "R1_2024.nc"
+    prepare_era5_cutout(cutout, edh_credentials_path=key_file)
+    assert cutout.path.parent.is_dir()
