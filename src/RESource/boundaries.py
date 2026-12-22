@@ -6,6 +6,7 @@ from pathlib import Path
 import geopandas as gpd
 import pygadm
 import requests
+import shapely
 
 import RESource.utility as utils
 
@@ -28,6 +29,35 @@ if not getattr(pygadm.session, "_resource_timeout_patched", False):
 
     pygadm.session.request = _pygadm_request_with_timeout
     pygadm.session._resource_timeout_patched = True
+
+
+def remove_areas(region: gpd.GeoDataFrame, path: str | Path) -> gpd.GeoDataFrame:
+    """The region without the areas in ``path``, e.g. islands GADM gives to the wrong region.
+
+    Only shapes that meet an area are changed. Specks under about 1 m wide, left by
+    reprojection, are dropped, and so are rows with nothing left.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"admin_boundary.GADM.remove_areas: {path} not found")
+    areas = gpd.read_parquet(path) if path.suffix == ".parquet" else gpd.read_file(path)
+    cut = areas.to_crs(region.crs).geometry.union_all()
+    hit = region.geometry.intersects(cut)
+    if not hit.any():
+        raise ValueError(f"admin_boundary.GADM.remove_areas: {path} does not overlap the region")
+    speck = 1e-5  # degrees
+    region = region.copy()
+    region.loc[hit, "geometry"] = [
+        shapely.MultiPolygon(
+            [
+                part
+                for part in shapely.get_parts(shapely.make_valid(geom).difference(cut))
+                if part.geom_type == "Polygon" and not part.buffer(-speck).is_empty
+            ]
+        )
+        for geom in region.geometry[hit]
+    ]
+    return region[~region.geometry.is_empty].reset_index(drop=True)
 
 
 @dataclass
@@ -365,6 +395,11 @@ class GADMBoundaries(AttributesParser):
                 utils.print_update(
                     level=PRINT_LEVEL_BASE + 1,
                     message=f"{__name__}| GADM data for {self.region_name} saved to {self.region_file}.",
+                )
+            # The saved region file keeps the GADM shapes; the correction applies on every load.
+            if self.gadm_config.get("remove_areas"):
+                self.boundary_region = remove_areas(
+                    self.boundary_region, self.gadm_config["remove_areas"]
                 )
             return self.boundary_region
         else:

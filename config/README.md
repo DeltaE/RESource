@@ -55,7 +55,7 @@ data *is*, not where it happens to come from:
 
 | Category | Contains | Was (legacy) |
 | --- | --- | --- |
-| `admin_boundary` | `GADM` | top-level `GADM` |
+| `admin_boundary` | `GADM` (its optional `remove_areas` names a vector file of areas to take out of the region, normally set under `region_overrides`) | top-level `GADM` |
 | `weather` | `cutout`, `GWA` | top-level `cutout`, `GWA` |
 | `technology` | `annual_technology_baseline` (NREL ATB source), `resource_specs.<solar\|wind\|bess>` (per-resource cost/sizing model) | top-level `NREL.ATB`, `capacity_disaggregation` |
 | `infrastructure` | `OSM`, `CODERS`, `transmission`, `routing` | top-level `OSM_data`, `CODERS`, `transmission` |
