@@ -157,6 +157,42 @@ reusable output format.
 from RESource.RESources import RESources_builder
 ```
 
+### 🔑 API keys and licences
+
+> [!IMPORTANT]
+> **Never commit a key.** Keep keys and licence files out of code, notebooks, saved notebook
+> output, configuration files and logs. Git ignores the real files in `credentials/`.
+
+RESource reads its keys from these places:
+
+| Service | Used for | Where RESource looks | When you need it |
+|---|---|---|---|
+| [Earth Data Hub](https://earthdatahub.destine.eu/) | ERA5 weather cutouts | `credentials/edh_api.yaml` or `EARTHDATAHUB_API_KEY` | Creating a cutout with the default source, `era5-edh` |
+| [Copernicus CDS](https://cds.climate.copernicus.eu/how-to-api) | ERA5 weather cutouts | `~/.cdsapirc` | Only with `weather.cutout.module: era5` |
+| CODERS | Canadian grid data | `credentials/coders_api.yaml` | Canadian runs; without a key, grid nodes come from OpenStreetMap |
+
+**Setting up by hand:** follow the [credentials guide](credentials/README.md). This is all you need
+to run RESource.
+
+> [!TIP]
+> **Several projects sharing the same keys? We suggest [Claviger](https://github.com/eliasinul/Claviger).**
+> It keeps API keys and solver licences (such as Gurobi, for models that use RESource outputs) in
+> one local folder, links them into each project and can make an encrypted backup.
+> Claviger is optional, and its repository is private, so the link opens only for people with access.
+
+With Claviger cloned next to RESource and your keys saved in it, run:
+
+```bash
+cd ../Claviger
+./claviger.py status                  # which keys are present and private
+./claviger.py link edh ../RESource    # link the Earth Data Hub key into credentials/
+./claviger.py link coders ../RESource # Canadian runs only
+./claviger.py leaks ../RESource       # check tracked files for your keys before you push (not the Git history)
+```
+
+If a key has been committed, revoke it at the provider and create a new one. Deleting the file is
+not enough, because the key stays in the Git history.
+
 ### Enhanced Analysis Pipeline
 
 The installed `resource` command provides flexible region selection with colored output:
