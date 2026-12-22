@@ -138,6 +138,35 @@ adding or renaming a config field.
 | --- | --- | --- |
 | `source_res_meters` | meters | Native resolution of the source raster |
 | `target_res_meters` | meters | Resolution the raster is resampled to before use |
+| `source` | URL | Single file downloaded to `root/raster` when missing |
+| `tiles` | list | URLs, or `{url, file}` pairs, of tiles mosaicked over each region's bounding box (zips are unpacked) to `root/<raster stem>_<region>.tif`; `tile_dir` (default `tiles`), `bands` (1-based) and `bbox_pad` (CRS units) are optional |
+| `reclass` | `[[low, high, class], ...]` | Right-open bins to uint8 classes before `class_inclusion`/`class_exclusion`; `high: null` = no upper bound; unmatched and nodata → 255 |
+| `buffer` | meters, or `{resource: m}` | Exclusion buffer (also read from inside `class_exclusion`, the GAEZ convention); ignored for inclusion layers |
+| `legends` | path | CSV `class,description,color` used by the land-analytics maps |
+
+### Keys shared by `custom_land_layers.rasters[]` and `.vectors[]`
+
+| Key | Values | Notes |
+| --- | --- | --- |
+| `resources` | e.g. `[solar]` | Layer applies only to these resource types (default: all) |
+| `role` | `exclusion` (default), `flag` | Flag layers are kept out of the excluder and reported per cell with `RESource.land_analytics.class_share_by_cell` |
+| `stepwise_plot_title` | text | Title in the stepwise availability plot |
+
+### `custom_land_layers.vectors[]`
+
+| Key | Unit | Notes |
+| --- | --- | --- |
+| `parquet` / `geojson` | path under `root` | File read by the layer |
+| `source` + `archive_glob` | URL, glob | Build the file from a zip (nested zips allowed) when missing, reading every file matching the glob, e.g. WDPA `*polygons.shp` |
+| `where` | pandas query | Feature filter, e.g. `"STATUS in ['Designated', 'Inscribed']"` |
+| `buffer` | meters, or `{resource: m}` | Exclusion buffer |
+
+### `filters.<resource>.vector_buffers[]`
+
+Each item is keyed by `conserved_lands` or by any key of `infrastructure.OSM.data_keys`
+(e.g. `aeroway`, `highway`, `railway`, `power`). `buffer_mapping_key_buffers` gives the
+buffer in meters per tag value. With `only_mapped: true`, features whose tag value has no
+buffer are dropped instead of being excluded unbuffered.
 
 ### Top-level
 

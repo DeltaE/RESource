@@ -174,6 +174,24 @@ BV_CAN_LC_FRICTION: dict[int, float] = {
     19: ANALYST_CAN_LC_FRICTION[19],  # snow and ice: not B&V
 }
 
+# ESA WorldCover 2021 v200 class -> B&V terrain type (analyst mapping, used where neither
+# CORINE nor a national land cover exists, e.g. Bangladesh). WorldCover tree cover (10)
+# includes village homestead trees, so "forested" overstates friction there; record this
+# as a limitation. Mangroves (95) take the forested value, the larger of forest/wetland.
+BV_WORLDCOVER_FRICTION: dict[int, float] = {
+    10: _B["forested"],  # tree cover
+    20: _B["scrub_flat"],  # shrubland
+    30: _B["scrub_flat"],  # grassland
+    40: _B["farmland"],  # cropland
+    50: _B["urban"],  # built-up
+    60: _B["desert"],  # bare / sparse vegetation
+    70: ANALYST_CLC_FRICTION[34],  # snow and ice: not B&V
+    80: ANALYST_CLC_FRICTION[41],  # permanent water bodies: not B&V
+    90: _B["wetland"],  # herbaceous wetland
+    95: _B["forested"],  # mangroves
+    100: _B["scrub_flat"],  # moss and lichen
+}
+
 DEFAULT_CLC_FRICTION = BV_CLC_FRICTION
 DEFAULT_CAN_LC_FRICTION = BV_CAN_LC_FRICTION
 
@@ -247,6 +265,8 @@ def read_store(store: Path) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame]:
         cells = s["cells"]
         if "/lines" in s.keys():  # OSM grid (e.g. WB6)
             grid = s["lines"]
+            if "voltage" not in grid:  # stores that kept no voltage tag (e.g. Bangladesh):
+                grid = grid.assign(voltage=np.nan)  # lines drop out, substations stay
         else:  # node list only (e.g. CODERS substations in Canadian runs)
             grid = s["substations"].assign(power="substation", voltage=np.nan)
     return _to_gdf(cells), _to_gdf(grid)

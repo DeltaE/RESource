@@ -150,3 +150,31 @@ def test_slope_multiplier_classes_a_tilted_plane(tmp_path, grade, expected) -> N
     at = rasterio.Affine(1000, 0, 2000, 0, -1000, n * res - 2000)
     m = slope_multiplier(dem, at, "EPSG:3035", (10, 10), RoutingConfig())
     assert np.allclose(m[1:-1, 1:-1], expected)
+
+
+def test_store_without_voltage_keeps_substations_only(tmp_path) -> None:
+    """A store whose OSM lines carry no voltage tag (Bangladesh) routes to substations."""
+    from shapely.geometry import Point
+
+    from RESource.grid_routing import read_store
+
+    cells = pd.DataFrame({"x": [0.0], "y": [0.0], "geometry": [Point(0, 0).wkt]}, index=["c"])
+    lines = pd.DataFrame(
+        {
+            "power": ["line", "substation"],
+            "geometry": [LineString([(0, 0), (1, 1)]).wkt, Point(1, 1).wkt],
+        }
+    )
+    store = tmp_path / "s.h5"
+    with pd.HDFStore(store, "w") as s:
+        s["cells"], s["lines"] = cells, lines
+    _, grid = read_store(store)
+    assert list(select_targets(grid, RoutingConfig())["power"]) == ["substation"]
+
+
+def test_worldcover_friction_uses_bv_values() -> None:
+    from RESource.grid_routing import BV_TERRAIN, BV_WORLDCOVER_FRICTION
+
+    assert BV_WORLDCOVER_FRICTION[40] == BV_TERRAIN["farmland"]
+    assert BV_WORLDCOVER_FRICTION[10] == BV_TERRAIN["forested"]
+    assert set(BV_WORLDCOVER_FRICTION) == {10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100}

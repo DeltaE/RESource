@@ -230,3 +230,32 @@ def run_land_analytics(
         land_container.region_boundary,
         version,
     )
+
+
+def class_share_by_cell(raster: str | Path, cells: gpd.GeoDataFrame, codes: list[int]) -> pd.Series:
+    """Share (0-1) of each cell's valid pixels whose class is in ``codes``.
+
+    Reports ``role: flag`` custom layers (e.g. flood-depth or water-recurrence
+    classes) against model cells instead of excluding them. Pixel centres decide
+    membership; nodata pixels are ignored; cells with no valid pixel get NaN.
+    """
+    shares = pd.Series(np.nan, index=cells.index, dtype="float64")
+    with rasterio.open(raster) as src:
+        nodata = src.nodata
+        for idx, geom in cells.to_crs(src.crs).geometry.items():
+            if geom is None or geom.is_empty:
+                continue
+            win = rasterio.windows.from_bounds(*geom.bounds, transform=src.transform)
+            win = win.round_offsets().round_lengths()
+            arr = src.read(
+                1, window=win, boundless=True, fill_value=nodata if nodata is not None else 0
+            )
+            if arr.size == 0:
+                continue
+            inside = geometry_mask(
+                [geom], out_shape=arr.shape, transform=src.window_transform(win), invert=True
+            )
+            valid = inside & (arr != nodata) if nodata is not None else inside
+            if valid.any():
+                shares[idx] = np.isin(arr[valid], codes).mean()
+    return shares

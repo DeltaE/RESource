@@ -204,6 +204,7 @@ def plot_layer_stack(
     figsize: tuple[float, float] = (7.5, 7.5),
     dpi: int = 150,
     fontsize: float = 9.0,
+    panel_fontsize: float | None = None,
 ) -> tuple[plt.Figure, plt.Axes]:
     """Draw the layer stack. See the module docstring.
 
@@ -226,6 +227,8 @@ def plot_layer_stack(
         Share of a sheet's height hidden by the sheet above (0 = no overlap).
     shadow
         Grey offset under each sheet (off by default: RESource figures use none).
+    panel_fontsize
+        Font size of the exclusion-map labels and legend (default ``fontsize + 1``).
     """
     sheet = SheetTransform(tuple(outline.total_bounds), rotate_deg, squash).fit(outline)
     small = SheetTransform(tuple(outline.total_bounds), rotate_deg, panel_squash).fit(outline)
@@ -309,6 +312,7 @@ def plot_layer_stack(
         px = -0.16 - pw  # column right edge leaves room for the bracket label
         x_min = px - 0.02
         rights, mids = [], []
+        pfs = fontsize + 1 if panel_fontsize is None else panel_fontsize
         for j, panel in enumerate(exclusions):
             py = top_y - (j + 1) * step + 0.005
             tf = dict(scale=scale, dx=px, dy=py)
@@ -335,7 +339,7 @@ def plot_layer_stack(
                 (px, b[3] + 0.008),
                 ha="left",
                 va="bottom",
-                fontsize=fontsize + 1,
+                fontsize=pfs,
                 linespacing=1.0,
                 zorder=200,
             )
@@ -360,7 +364,7 @@ def plot_layer_stack(
             rotation=90,
             ha="left",
             va="center",
-            fontsize=fontsize + 3,
+            fontsize=pfs + 2,
             zorder=200,
         )
         ly = top_y - n * step - 0.02
@@ -372,7 +376,7 @@ def plot_layer_stack(
             (px + 0.03, ly),
             ha="left",
             va="center",
-            fontsize=fontsize + 1,
+            fontsize=pfs,
             zorder=200,
         )
 

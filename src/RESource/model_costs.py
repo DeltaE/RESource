@@ -120,6 +120,40 @@ def capital_recovery_factor(rate: float, years: float | np.ndarray) -> np.ndarra
     return rate * growth / (growth - 1.0)
 
 
+def implied_capex_from_tariff(
+    tariff_usd_per_mwh: float,
+    capacity_factor: np.ndarray,
+    grid_capex_per_mw: np.ndarray,
+    fom_musd_per_mw: float,
+    rate: float,
+    years: float,
+    weights: np.ndarray | None = None,
+    vom_musd_per_mwh: float = 0.0,
+) -> float:
+    """Technology CAPEX (million USD/MW) at which the screening LCOE matches a tariff.
+
+    Inverts the cell screening LCOE used in scoring,
+    ``LCOE_i = ((capex + g_i) * CRF + fom) / (8760 * CF_i) + vom``, so that the
+    ``weights``-weighted mean LCOE over cells equals ``tariff_usd_per_mwh``. ``g_i`` is
+    the grid-connection cost per MW of a typical build. Use it to calibrate a
+    configuration's ``resource_specs.<tech>.capex`` to observed auction prices; the
+    result is an all-in proxy (land, development cost and margin included), not an
+    equipment price.
+    """
+    cf = np.asarray(capacity_factor, dtype=float)
+    g = np.asarray(grid_capex_per_mw, dtype=float)
+    w = np.ones_like(cf) if weights is None else np.asarray(weights, dtype=float)
+    ok = (cf > 0) & (w > 0)
+    cf, g, w = cf[ok], g[ok], w[ok]
+    if not len(cf):
+        raise ValueError("No cells with positive capacity factor and weight.")
+    crf = float(capital_recovery_factor(rate, years))
+    energy = 8760.0 * cf  # MWh per MW-year
+    target = (tariff_usd_per_mwh / 1e6 - vom_musd_per_mwh) * w.sum()
+    fixed = (w * (g * crf + fom_musd_per_mw) / energy).sum()
+    return (target - fixed) / (crf * (w / energy).sum())
+
+
 def add_model_cost_columns(
     clusters: pd.DataFrame,
     discount_rate: float,

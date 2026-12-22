@@ -128,11 +128,16 @@ def copdem30_urls_from_boundary(boundary_file: Path) -> list[str]:
     return urls
 
 
-def download_tiles(urls: list[str], out_dir: Path) -> list[Path]:
-    """Download tiles; skip 403/404 (e.g., ocean-only tiles); continue on errors."""
+def download_tiles(urls: list[str | tuple[str, str]], out_dir: Path) -> list[Path]:
+    """Download tiles; skip 403/404 (e.g., ocean-only tiles); continue on errors.
+
+    Each entry is a URL, or a ``(url, filename)`` pair for services whose URL does not
+    end in the file name (e.g. Dataverse ``/api/access/datafile/<id>``).
+    """
     paths: list[Path] = []
-    for url in urls:
-        fname = _safe_name(url)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for entry in urls:
+        url, fname = (entry, _safe_name(entry)) if isinstance(entry, str) else tuple(entry)
         out_path = out_dir / fname
         if out_path.exists():
             paths.append(out_path)
@@ -185,10 +190,26 @@ def _have_gdal_cli() -> bool:
     return which("gdalbuildvrt") is not None and which("gdal_translate") is not None
 
 
-def gdal_mosaic(tifs: list[Path], out_path: Path) -> Path:
-    """Streaming mosaic using gdalbuildvrt + gdal_translate (fast, low RAM)."""
+def gdal_mosaic(
+    tifs: list[Path],
+    out_path: Path,
+    bounds: tuple[float, float, float, float] | None = None,
+    bands: list[int] | None = None,
+) -> Path:
+    """Streaming mosaic using gdalbuildvrt + gdal_translate (fast, low RAM).
+
+    ``bounds`` (minx, miny, maxx, maxy, in the tiles' CRS) crops the output, so a
+    region can be cut from large global tiles without writing the full mosaic.
+    ``bands`` (1-based) keeps only those bands.
+    """
     vrt_path = out_path.with_suffix(".vrt")
     tif_list = [str(t) for t in tifs]
+    extra: list[str] = []
+    if bounds is not None:
+        minx, miny, maxx, maxy = bounds
+        extra += ["-projwin", str(minx), str(maxy), str(maxx), str(miny)]
+    for b in bands or []:
+        extra += ["-b", str(b)]
     # Build VRT
     subprocess.run(
         ["gdalbuildvrt", str(vrt_path)] + tif_list,
@@ -203,6 +224,7 @@ def gdal_mosaic(tifs: list[Path], out_path: Path) -> Path:
             "COMPRESS=LZW",
             "-co",
             "BIGTIFF=YES",
+            *extra,
             str(vrt_path),
             str(out_path),
         ],
@@ -217,14 +239,20 @@ def gdal_mosaic(tifs: list[Path], out_path: Path) -> Path:
 
 
 # ---------- Fallback in-memory mosaic ----------
-def rasterio_mosaic(tifs: list[Path], out_path: Path) -> Path:
-    """In-memory mosaic with rasterio.merge (slower, high RAM)."""
+def rasterio_mosaic(
+    tifs: list[Path],
+    out_path: Path,
+    bounds: tuple[float, float, float, float] | None = None,
+    bands: list[int] | None = None,
+) -> Path:
+    """In-memory mosaic with rasterio.merge (slower, high RAM); same options as gdal_mosaic."""
     srcs = [rasterio.open(str(t)) for t in tifs]
-    mosaic_data, mosaic_transform = rio_merge(srcs)
+    mosaic_data, mosaic_transform = rio_merge(srcs, bounds=bounds, indexes=bands)
     profile = srcs[0].profile.copy()
     for s in srcs:
         s.close()
     profile.update(
+        count=mosaic_data.shape[0],
         height=mosaic_data.shape[1],
         width=mosaic_data.shape[2],
         transform=mosaic_transform,

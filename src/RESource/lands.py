@@ -806,6 +806,30 @@ class LandContainer(AttributesParser):
             self.get_custom_land_layers()
         )  # INHERITED METHOD from AttributesParser
 
+    def _select_custom_layers(self, items: list[dict], kind: str) -> list[dict]:
+        """Copy and filter custom layers for this resource type.
+
+        Drops layers whose ``resources`` list excludes the current resource type, and
+        ``role: flag`` layers (prepared and reported, not excluded; see
+        :func:`RESource.land_analytics.class_share_by_cell`). Items are copied so
+        per-region paths set later never leak into the shared config.
+        """
+        selected = []
+        for item in items:
+            cfg = dict(item)
+            if not layer_applies_to(cfg, self.resource_type):
+                continue
+            if is_flag_layer(cfg):
+                utils.print_update(
+                    level=PRINT_LEVEL_BASE + 2,
+                    message=f"{__name__}| {kind} layer '{cfg.get('name')}' is a flag layer; not excluded.",
+                )
+                continue
+            if kind == "vector":
+                cfg["buffer"] = resolve_buffer(cfg.get("buffer"), self.resource_type)
+            selected.append(cfg)
+        return selected
+
     def set_excluder(self):
         raster_configs, vector_configs = self.get_layers()
 
@@ -1003,20 +1027,18 @@ class LandContainer(AttributesParser):
                 level=PRINT_LEVEL_BASE + 2,
                 message=f"{__name__}| Found {len(custom_raster_configs)} custom raster layers in config for {self.region_name}.",
             )
+            custom_raster_configs = self._select_custom_layers(custom_raster_configs, "raster")
             for custom_raster_config_item in custom_raster_configs:
-                custom_raster_path = (
-                    Path(custom_raster_config_item["root"]) / custom_raster_config_item["raster"]
-                )
-                utils.fetch_file_if_missing(
-                    custom_raster_config_item.get("source", ""),
-                    custom_raster_path,
-                    description=custom_raster_config_item.get("name"),
+                source_path = prepare_custom_raster_source(
+                    custom_raster_config_item, self.region_boundary, self.region_short_code
                 )
                 custom_raster_config_item["filepath"] = clip_to_boundary_and_resample_raster(
                     in_raster_config=custom_raster_config_item,
                     boundary_name=self.region_short_code,
                     boundary=self.region_boundary,
                     CRS_meters=self.crs_m,
+                    source_raster_path=source_path,
+                    target_res_meters=custom_raster_config_item.get("target_res_meters", 100),
                 )
 
             # Merge raster_configs and CLC_raster_config into a single list
@@ -1036,6 +1058,8 @@ class LandContainer(AttributesParser):
         for vector_config_item in vector_configs:
             # vector_config_item is a dictionary
             vector_name = list(vector_config_item.keys())[0]
+            # Never reuse features loaded for another region from the shared config.
+            vector_config_item[vector_name].pop("gdf", None)
             utils.print_update(
                 level=PRINT_LEVEL_BASE + 2,
                 message=f"{__name__}| Loading {vector_name} areas for {self.region_name}",
@@ -1066,21 +1090,36 @@ class LandContainer(AttributesParser):
                     "Excluding Regional Conservation Areas"
                 )
 
-            elif vector_name == "aeroway":
-                # Load vector geometries from OSM
-                vector_gdf = self.osm_data.get_osm_layer(
-                    vector_name
-                )  # INHERITED METHOD from OSMData
-                if vector_gdf.empty:
+            elif vector_name in self.osm_data.data_keys:
+                # Any OSM data key configured under infrastructure.OSM.data_keys
+                # (e.g. aeroway, highway, railway, power) can be a buffered exclusion.
+                vector_gdf = self.osm_data.get_osm_layer(vector_name)
+                if vector_gdf is None or vector_gdf.empty:
                     utils.print_update(
                         level=PRINT_LEVEL_BASE + 1,
                         message=f"{__name__}| No {vector_name} data found for {self.region_name}. Skipping.",
                         alert=True,
                     )
                     continue
-                vector_config_item[vector_name]["stepwise_plot_title"] = (
-                    "Excluding Regional Aeroways"
+                vector_config_item[vector_name].setdefault(
+                    "stepwise_plot_title", f"Excluding buffered OSM {vector_name}"
                 )
+                if vector_config_item[vector_name].get("only_mapped", False):
+                    # Keep only tag values that have a buffer in the mapping, so e.g.
+                    # 'power' can buffer lines without excluding every tagged pole.
+                    mapping = (
+                        vector_config_item[vector_name].get("buffer_mapping_key_buffers") or {}
+                    )
+                    key = vector_config_item[vector_name].get("buffer_mapping_key", vector_name)
+                    vector_gdf = vector_gdf[vector_gdf[key].isin(list(mapping))]
+                    if vector_gdf.empty:
+                        continue
+            else:
+                utils.print_warning(
+                    f"{__name__}| filters vector '{vector_name}' is neither 'conserved_lands' "
+                    "nor a key of infrastructure.OSM.data_keys. Skipping."
+                )
+                continue
 
             # Apply buffer to the vector geometries
             utils.print_update(
@@ -1126,7 +1165,8 @@ class LandContainer(AttributesParser):
                 vector_config_item[vector_name]["area_comparison"] = vector_area_comparison
 
         # We want to flat list of dictionaries without vector_name in the keys
-        vector_configs = [list(d.values())[0] for d in vector_configs]
+        # Layers skipped above (no features in this region) carry no 'gdf'.
+        vector_configs = [v for d in vector_configs if "gdf" in (v := list(d.values())[0])]
 
         # --- Custom vector layers from config (GeoJSON / Parquet) ---
         # --- Custom vector layers from config (GeoJSON / Parquet) ---
@@ -1143,6 +1183,9 @@ class LandContainer(AttributesParser):
                 message=f"{__name__}| Found {len(raw_custom_vector_configs)} custom vector layers for {self.region_name}.",
             )
 
+            raw_custom_vector_configs = self._select_custom_layers(
+                raw_custom_vector_configs, "vector"
+            )
             for custom_cfg in raw_custom_vector_configs:
                 name = custom_cfg.get("name", "Unnamed")
                 if custom_cfg.get("provider") == "government_conservation":
@@ -1181,6 +1224,157 @@ class LandContainer(AttributesParser):
         utils.print_update(level=PRINT_LEVEL_BASE + 3, message=f"{__name__}|✓ Vector Layers Loaded")
 
         return raster_configs, vector_configs
+
+
+# --------------------------------------------------------------------------- custom layers
+# Keys shared by custom_land_layers.rasters / .vectors (see config/README.md):
+#   resources: [solar, wind]   layer applies only to these resource types (default all)
+#   role: exclusion | flag     flag layers are prepared and reported, not excluded
+#   buffer: m | {resource: m}  exclusion buffer
+NODATA_CLASS = 255
+
+
+def layer_applies_to(cfg: dict, resource_type: str) -> bool:
+    """True if the layer applies to ``resource_type`` (no ``resources`` key = all)."""
+    res = cfg.get("resources")
+    return res is None or resource_type in res
+
+
+def is_flag_layer(cfg: dict) -> bool:
+    """True for ``role: flag`` layers (reported, not excluded)."""
+    role = cfg.get("role", "exclusion")
+    if role not in ("exclusion", "flag"):
+        raise ValueError(f"Layer {cfg.get('name')!r}: role must be 'exclusion' or 'flag'.")
+    return role == "flag"
+
+
+def resolve_buffer(value, resource_type: str) -> float:
+    """A buffer is a number (metres) or a ``{resource: metres}`` mapping."""
+    if value is None:
+        return 0.0
+    if isinstance(value, dict):
+        return float(value.get(resource_type, 0) or 0)
+    return float(value)
+
+
+def reclassify(values: np.ndarray, rules: list, nodata=None) -> np.ndarray:
+    """Map values to uint8 classes with right-open bins ``[low, high, class]``.
+
+    ``high`` may be ``None`` (no upper bound); the first matching rule wins. Values
+    matching no rule, ``nodata`` and NaN become 255.
+    """
+    arr = np.asarray(values, dtype="float64")
+    out = np.full(arr.shape, NODATA_CLASS, dtype="uint8")
+    valid = np.isfinite(arr)
+    if nodata is not None:
+        valid &= arr != nodata
+    for low, high, cls in rules:
+        if not 0 <= int(cls) < NODATA_CLASS:
+            raise ValueError(f"class {cls} must lie in 0..254")
+        sel = valid & (arr >= float(low)) & (out == NODATA_CLASS)
+        if high is not None:
+            sel &= arr < float(high)
+        out[sel] = int(cls)
+    return out
+
+
+def reclassify_raster(in_path: Path, out_path: Path, rules: list, band: int = 1) -> Path:
+    """Block-wise :func:`reclassify` of one band into a uint8 class GeoTIFF."""
+    if out_path.exists():
+        return out_path
+    with rasterio.open(in_path) as src:
+        profile = src.profile.copy()
+        profile.update(
+            count=1,
+            dtype="uint8",
+            nodata=NODATA_CLASS,
+            compress="deflate",
+            tiled=True,
+            blockxsize=256,
+            blockysize=256,
+            BIGTIFF="IF_SAFER",
+        )
+        with rasterio.open(out_path, "w", **profile) as dst:
+            for _, win in src.block_windows(band):
+                dst.write(reclassify(src.read(band, window=win), rules, src.nodata), 1, window=win)
+    return out_path
+
+
+def prepare_custom_raster_source(cfg: dict, boundary: gpd.GeoDataFrame, region_code: str) -> Path:
+    """Return the raster file a custom raster layer reads, building it when missing.
+
+    * ``source`` (URL): downloaded to ``root/raster`` (unchanged behaviour).
+    * ``tiles`` (list of URLs or ``{url, file}``): tiles are downloaded and mosaicked
+      over the region's bounding box with the existing :mod:`RESource.eu_dem_pipeline`
+      helpers, to ``root/<raster stem>_<region>.tif``. ``bands`` keeps given bands.
+    * ``reclass`` (list of ``[low, high, class]``): the result is reclassified to
+      uint8 classes, so ``class_inclusion``/``class_exclusion`` codes apply.
+    """
+    from RESource import eu_dem_pipeline as tiles_io
+
+    root = Path(cfg["root"])
+    path = root / cfg["raster"]
+    tiles = cfg.get("tiles")
+    if tiles:
+        path = path.with_name(f"{path.stem}_{region_code}.tif")
+        if not path.exists():
+            entries = [t if isinstance(t, str) else (t["url"], t["file"]) for t in tiles]
+            files = tiles_io.download_tiles(entries, root / cfg.get("tile_dir", "tiles"))
+            tifs = tiles_io.extract_if_zip(files, root / cfg.get("tile_dir", "tiles"))
+            if not tifs:
+                raise FileNotFoundError(f"No tiles available for layer {cfg.get('name')!r}")
+            with rasterio.open(tifs[0]) as t0:
+                tile_crs = t0.crs
+            pad = float(cfg.get("bbox_pad", 0.05 if tile_crs.is_geographic else 5000))
+            minx, miny, maxx, maxy = boundary.to_crs(tile_crs).total_bounds
+            bounds = (minx - pad, miny - pad, maxx + pad, maxy + pad)
+            mosaic = tiles_io.gdal_mosaic if tiles_io._have_gdal_cli() else tiles_io.rasterio_mosaic
+            mosaic(tifs, path, bounds=bounds, bands=cfg.get("bands"))
+    elif cfg.get("source"):
+        utils.fetch_file_if_missing(cfg["source"], path, description=cfg.get("name"))
+    if cfg.get("reclass"):
+        path = reclassify_raster(path, path.with_name(f"{path.stem}_classes.tif"), cfg["reclass"])
+    return path
+
+
+def _prepare_vector_from_archive_if_missing(cfg: dict) -> None:
+    """Build a custom vector layer's parquet/geojson from a zipped source when missing.
+
+    Generic form of the ALR preparation above, for any provider that ships a zip
+    (possibly of nested zips) of vector files, e.g. a Protected Planet WDPA country
+    download. Keys: ``source`` (zip URL), ``archive_glob`` (files to read, e.g.
+    ``"*polygons.shp"``) and the target ``parquet`` or ``geojson``.
+    """
+    pattern = cfg.get("archive_glob")
+    source = cfg.get("source")
+    if not pattern or not source:
+        return
+    root = Path(cfg["root"])
+    target = root / (cfg.get("parquet") or cfg["geojson"])
+    if target.exists():
+        return
+    archive = utils.fetch_file_if_missing(
+        source, root / Path(source.split("?")[0]).name, description=cfg.get("name")
+    )
+    extract_dir = root / f"{archive.stem}_extracted"
+    if not extract_dir.exists():
+        utils.extract_from_zip(archive, extract_dir)
+        for inner in sorted(extract_dir.glob("*.zip")):  # nested parts (WDPA)
+            utils.extract_from_zip(inner, extract_dir / inner.stem)
+    files = sorted(extract_dir.rglob(pattern))
+    if not files:
+        raise FileNotFoundError(f"No '{pattern}' in {archive} for layer {cfg.get('name')!r}")
+    frames = [gpd.read_file(f) for f in files]
+    gdf = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=frames[0].crs)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.suffix == ".parquet":
+        gdf.to_parquet(target)
+    else:
+        gdf.to_file(target, driver="GeoJSON")
+    utils.print_update(
+        level=PRINT_LEVEL_BASE + 2,
+        message=f"{__name__}| Built {target} from {len(files)} file(s) in {archive.name}",
+    )
 
 
 @staticmethod
@@ -1345,6 +1539,7 @@ def load_custom_vector_layer(vector_cfg: dict):
         )
 
     _prepare_alr_geojson_if_missing(vector_cfg)
+    _prepare_vector_from_archive_if_missing(vector_cfg)
 
     # Prefer Parquet if available
     gdf = None
@@ -1372,11 +1567,16 @@ def load_custom_vector_layer(vector_cfg: dict):
         else:
             gdf = gdf.to_crs(crs_str)
 
+    where = vector_cfg.get("where")
+    if where:
+        gdf = gdf.query(where, engine="python")
+
     vector_cfg["filepath"] = str(source_path)
     vector_cfg["gdf"] = gdf
-    # vector_cfg["stepwise_plot_title"] = f"Excluding {vector_cfg.get('name', 'Custom Layer')}"
     _verb = "Restricting to" if vector_cfg.get("invert", False) else "Excluding"
-    vector_cfg["stepwise_plot_title"] = f"{_verb} {...}"
+    vector_cfg["stepwise_plot_title"] = vector_cfg.get(
+        "stepwise_plot_title", f"{_verb} {vector_cfg.get('name', 'Custom Layer')}"
+    )
 
     utils.print_update(
         level=PRINT_LEVEL_BASE + 2,
@@ -1423,7 +1623,7 @@ def add_and_plot_exclusion_layer(
     """
     if is_raster:
         t0 = time.perf_counter()
-        excluder.add_raster(filepath, codes, invert=invert)
+        excluder.add_raster(filepath, codes, buffer=buffer, invert=invert)
         utils.print_info(
             f"add_raster took {time.perf_counter() - t0:.1f}s ({Path(str(filepath)).name})"
         )
@@ -1631,6 +1831,7 @@ def load_layers_to_excluder(
             is_raster=True,
             filepath=ensure_uint8_raster(r["filepath"]),
             codes=codes,
+            buffer=_raster_buffer(r, resource_type),
             disregard_other_layers=disregard_other_layers,
             plot=plot_layer_impacts,
         )
@@ -1709,6 +1910,21 @@ def load_layers_to_excluder(
         return None
     else:
         return excluder_with_layers
+
+
+def _raster_buffer(r: dict, resource_type: str) -> float:
+    """Buffer (m) for a raster layer.
+
+    Read from ``buffer`` at the layer level, or nested in ``class_exclusion`` /
+    ``class_inclusion`` (the GAEZ convention). Either a number or ``{resource: m}``.
+    A buffer grows the excluded area, so it is ignored for inclusion layers.
+    """
+    if r.get("class_inclusion") and resource_type in r["class_inclusion"]:
+        return 0.0
+    value = r.get("buffer")
+    if value is None:
+        value = (r.get("class_exclusion") or {}).get("buffer")
+    return resolve_buffer(value, resource_type)
 
 
 @staticmethod
@@ -1912,7 +2128,11 @@ def clip_to_boundary_and_resample_raster(
 
         # --- Clip ---
         if clip_to_geom:
-            geoms = [g for g in gdf.geometry if g.is_valid and not g.is_empty]
+            # Reprojection can make a valid boundary invalid (e.g. Rajshahi in EPSG:32646);
+            # repair instead of dropping it, which left nothing to clip with.
+            geoms = [g for g in gdf.geometry.make_valid() if g is not None and not g.is_empty]
+            if not geoms:
+                raise ValueError(f"Boundary for {boundary_name} has no usable geometry.")
             out_image, out_transform = mask(vrt, geoms, crop=True)
         else:
             window = rasterio.windows.from_bounds(*gdf.total_bounds, transform=vrt.transform)
