@@ -63,5 +63,5 @@ def build_dashboard(output: Path = DEFAULT_OUTPUT) -> Path:
     html = template.render(py_modules_json=json.dumps(modules), logos_json=logos_json)
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(html, encoding="utf-8")
+    output.write_text(html.rstrip("\n") + "\n", encoding="utf-8")  # one final newline, as pre-commit wants
     return output
