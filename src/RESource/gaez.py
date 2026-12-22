@@ -565,7 +565,7 @@ class GAEZRasterProcessor(AttributesParser):
         with ZipFile(archive_path, "r") as zip_ref:
             archive_members = set(zip_ref.namelist())
             requested_members = [
-                str(Path(raster_type["zip_extract_direct"]) / raster_type["raster"])
+                (Path(raster_type["zip_extract_direct"]) / raster_type["raster"]).as_posix()
                 for raster_type in raster_types
             ]
             missing_members = [
@@ -580,7 +580,7 @@ class GAEZRasterProcessor(AttributesParser):
             for raster_type in raster_types:
                 raster_file = raster_type["raster"]
                 zip_direct = raster_type["zip_extract_direct"]
-                file_inside_zip = str(Path(zip_direct) / raster_file)  # Ensure it's a single string
+                file_inside_zip = (Path(zip_direct) / raster_file).as_posix()  # ZIP names use "/"
 
                 zip_ref.extract(file_inside_zip, path=extraction_root)
                 utils.print_update(

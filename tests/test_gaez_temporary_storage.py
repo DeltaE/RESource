@@ -1,6 +1,6 @@
 """Tests for the GAEZ source, processed-output, and temporary lifecycles."""
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from types import SimpleNamespace
 from zipfile import ZipFile
 
@@ -114,6 +114,18 @@ def test_archive_members_are_validated_before_extraction(tmp_path: Path) -> None
         processor.__extract_rasters__(archive, extraction_root, raster_types)
 
     assert not extraction_root.exists()
+
+
+def test_archive_members_are_found_with_windows_paths(tmp_path: Path, monkeypatch) -> None:
+    archive = tmp_path / "LR.zip"
+    with ZipFile(archive, "w") as zip_ref:
+        zip_ref.writestr("LR/excl/raster.tif", b"data")
+    monkeypatch.setattr("RESource.gaez.Path", PureWindowsPath)
+
+    raster_types = [{"zip_extract_direct": "LR/excl", "raster": "raster.tif"}]
+    _processor(tmp_path).__extract_rasters__(archive, tmp_path / "out", raster_types)
+
+    assert (tmp_path / "out/LR/excl/raster.tif").read_bytes() == b"data"
 
 
 def test_direct_and_archive_rasters_are_clipped_at_source_resolution(
