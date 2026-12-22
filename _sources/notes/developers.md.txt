@@ -3,8 +3,7 @@
 The canonical contribution policy is
 [`CONTRIBUTING.md`](https://github.com/DeltaE/RESource/blob/main/CONTRIBUTING.md).
 It defines repository boundaries, hooks, scientific-change requirements, validation,
-and pull-request expectations. AI coding agents must also follow the root
-[`AGENTS.md`](https://github.com/DeltaE/RESource/blob/main/AGENTS.md).
+and pull-request expectations. AI coding agents follow the same policy.
 
 RESource is a published research tool. Changes should preserve traceability to
 the methodology described at
