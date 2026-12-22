@@ -14,7 +14,8 @@ notebook cell.
 
 ## BC weather-resource variability and droughts
 
-`post_processing/BC_weather_drought.ipynb` analyzes the 2005–2024 BC annual
+`notebooks/studies_Canada/BC_weather_drought.ipynb` in
+[VRE_studies_Canada](https://github.com/eliasinul/VRE_studies_Canada) analyzes the 2005–2024 BC annual
 cutouts, including joint low wind and solar resource days, event durations,
 seasonality, threshold sensitivity and an interactive animation. It needs the
 GADM BC boundary in `data/processed_data/regions/` and all 20 annual files under
@@ -22,12 +23,12 @@ GADM BC boundary in `data/processed_data/regions/` and all 20 annual files under
 missing year or incompatible field. The cutouts can be acquired with
 `resource-cutout-multiyear`; review the download requirements first.
 
-From the repository root, after installing the notebook extra, create a new
+From the root of the Canada study repository, after installing the notebook extra, create a new
 portable HTML report (the output must not already exist):
 
 ```bash
 uv run python -m RESource.analytics.weather_report \
-  notebooks/post_processing/BC_weather_drought.ipynb \
+  notebooks/studies_Canada/BC_weather_drought.ipynb \
   --output results/Studies/BC_ERA5_weather_years/weather_2005_2024_new.html
 ```
 
@@ -71,8 +72,6 @@ This folder holds samples only. Study notebooks live in the study repositories:
 
 - `workflows/`: end-to-end runs for Canada and the Western Balkans.
 - `explore_store.ipynb`: open a results store and plot from it.
-- `post_processing/`: samples of work on finished runs:
-  - `BC_weather_drought.ipynb`: variability and resource droughts from ERA5.
 - `Publication_resources_EGY360/`: figures and sensitivity analysis of the
   [published BC paper](https://doi.org/10.1016/j.energ.2026.100077), also kept in the
   Canada study repository.
