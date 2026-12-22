@@ -1,7 +1,10 @@
 """CLI entrypoint for building the standalone RESource dashboard.
 
 Usage:
-    resource-dash [--out RESource_dash.html]
+    resource-dash [--out dash/RESource_dash.html]
+
+The default output is ``dash/RESource_dash.html`` in the repository root, or in
+the current folder when run from a study repository.
 
 Writes a single, self-contained HTML file with no baked-in data: open it in
 a browser, pick a ``.h5`` store file (e.g. from ``results/...``) with the

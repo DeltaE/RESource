@@ -92,7 +92,7 @@ For an interactive browser dashboard, install the `dash` extra and build it:
 
 ```bash
 uv sync --locked --extra dash
-uv run resource-dash --out RESource_dash.html
+uv run resource-dash   # writes dash/RESource_dash.html
 ```
 
 <video src="https://github.com/DeltaE/RESource/raw/main/docs/source/_static/videos/RESource_Dash_showcase_30s.mp4" controls width="600"></video>

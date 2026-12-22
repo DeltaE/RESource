@@ -710,7 +710,7 @@ calibrated to regional costs before it is compared with auction results.
    LCOE ≤ 100 USD/MWh for solar and ≤ 130 USD/MWh for wind, up to five wind cost bands of
    near-equal capacity, each of at least 100 MW). It saves the resulting clusters and their hourly profiles in each
    country store.
-2. **Open the dash.** Open [`RESource_dash.html`](../../../RESource_dash.html) (repository root) in a web browser and load
+2. **Open the dash.** Open [`dash/RESource_dash.html`](../../../dash/RESource_dash.html) in a web browser and load
    the six stores with the file picker:
    `results/WesternBalkanRegions/<code>/VRElow_2025_20261215/resources_WesternBalkanRegions_<code>_VRElow_2025_20261215.h5`
    (`AL BA XK ME MK RS`).

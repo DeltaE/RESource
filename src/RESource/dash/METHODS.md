@@ -253,7 +253,7 @@ read from the store) for the dash's Config tab.
 
 | Function | Purpose |
 |---|---|
-| `build.build_dashboard(output)` | Reads the 4 inlined modules' source as text, renders `templates/RESource_dash.html.j2` with them JSON-embedded, writes one self-contained HTML file. |
+| `build.build_dashboard(output)` | Reads the 4 inlined modules' source as text, renders `templates/RESource_dash.html.j2` with them JSON-embedded, writes one self-contained HTML file (default `dash/RESource_dash.html`, creating the folder if needed). |
 | `cli.main()` / `cli.entrypoint()` | `resource-dash [--out FILE]` CLI wrapper around `build_dashboard`. |
 
 ---

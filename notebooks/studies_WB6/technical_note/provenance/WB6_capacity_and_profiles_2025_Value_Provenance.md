@@ -34,7 +34,7 @@ same Python (`RESource.dash.store_summary.summarize_store`, under Pyodide) that
 `scripts/wb6_dash_check.py` runs on the command line, so what the dash shows can be
 checked without a browser.
 
-1. **Build and open.** `uv sync --locked --extra dash && uv run resource-dash --out RESource_dash.html`,
+1. **Build and open.** `uv sync --locked --extra dash && uv run resource-dash --out dash/RESource_dash.html`,
    then open the file in a browser.
 2. **Load the six stores** with the file picker:
    `results/WesternBalkanRegions/<code>/VRElow_2025_20261215/resources_WesternBalkanRegions_<code>_VRElow_2025_20261215.h5`

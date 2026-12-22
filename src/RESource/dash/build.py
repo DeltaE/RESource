@@ -20,7 +20,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from RESource import utility as utils
 
-DEFAULT_OUTPUT = utils.get_root() / "RESource_dash.html"
+DEFAULT_OUTPUT = utils.get_root() / "dash" / "RESource_dash.html"
 
 _PY_MODULES = (
     "store_reader.py",
@@ -52,5 +52,6 @@ def build_dashboard(output: Path = DEFAULT_OUTPUT) -> Path:
     template = _template_env().get_template("RESource_dash.html.j2")
     html = template.render(py_modules_json=json.dumps(modules))
     output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(html, encoding="utf-8")
     return output
