@@ -218,6 +218,10 @@ class RoutingConfig:
     resolution_m: float = 500.0  # analysis pixel size (CORINE resampled by mode)
     min_line_voltage_v: float = 110_000.0  # lines below this are not connection targets
     include_substations: bool = True
+    # A substation on a pixel without land cover or inside a barrier connects at the nearest
+    # passable pixel up to this far away; the extra leg is priced as open land. Farther ones
+    # are left out and listed in the metadata. ANALYST ASSUMPTION.
+    max_target_shift_km: float = 5.0
     unknown_friction: float = 1.5  # CLC code missing from the table (assumption)
     # land-cover class code -> friction multiplier (CORINE by default; see
     # DEFAULT_CAN_LC_FRICTION for the Canada land cover)
@@ -599,6 +603,36 @@ def rasterize_targets(targets: gpd.GeoDataFrame, surface: Surface) -> np.ndarray
     )
 
 
+def place_targets(
+    targets: gpd.GeoDataFrame, surface: Surface, max_shift_km: float
+) -> gpd.GeoDataFrame:
+    """Targets in the surface CRS, with unusable substations moved to a passable pixel.
+
+    Adds ``shift_km``: 0 for a target that stays, the distance moved, or nan for a
+    substation left out because no passable pixel lies within ``max_shift_km``. Moved rows
+    come first, so ``rasterize_targets`` lets a substation that really stands there win.
+    """
+    t = targets.to_crs(surface.crs).assign(shift_km=0.0)
+    passable = np.isfinite(surface.friction)
+    if not passable.any():
+        return t
+    seen = np.unique(rasterize_targets(t, surface)[passable]) - 1
+    at = t[t["power"].eq("substation") & ~t["target_id"].isin(seen) & t.geometry.notna()]
+    if at.empty:
+        return t
+    x, y = at.geometry.centroid.x.to_numpy(), at.geometry.centroid.y.to_numpy()
+    cols, rows = ~surface.transform * (x, y)
+    rows, cols = np.floor(rows).astype(int), np.floor(cols).astype(int)
+    r, c, moved_px = _snap(surface, rows, cols)
+    px, py = surface.transform * (c + 0.5, r + 0.5)
+    # not moved: another target on the same passable pixel hides it, which is harmless
+    km = np.where(moved_px > 0, np.hypot(px - x, py - y) / 1000, 0.0)
+    near = (km > 0) & (km <= max_shift_km)
+    t.loc[at.index, "shift_km"] = np.where(km <= max_shift_km, km, np.nan)
+    t.loc[at.index[near], t.geometry.name] = gpd.points_from_xy(px[near], py[near])
+    return t.iloc[np.argsort(~(t["shift_km"] > 0).to_numpy(), kind="stable")]
+
+
 @dataclass
 class RouteField:
     cost_m: np.ndarray  # friction-weighted accumulated cost to grid (m-equivalent)
@@ -738,11 +772,15 @@ def route_cells(
 ) -> tuple[pd.DataFrame, gpd.GeoDataFrame]:
     """Route every cell centroid to the grid; return (table, route lines)."""
     res = cfg.resolution_m
-    seeds = rasterize_targets(targets, surface)
+    placed = place_targets(targets, surface, cfg.max_target_shift_km)
+    seeds = rasterize_targets(placed, surface)
+    shift_km = placed.set_index("target_id")["shift_km"]
     seed_power = targets.set_index("target_id")["power"]
     tap_m = cfg.tap_cost_musd / cfg.tap_line_cost_musd_per_km * 1000
     is_line_px = np.isin(seeds - 1, seed_power.index[seed_power.isin(["line", "cable"])])
     seed_cost = np.where((seeds > 0) & is_line_px, tap_m, 0.0)
+    for tid, km in shift_km[shift_km > 0].items():
+        seed_cost[seeds == tid + 1] = km * 1000
     field_ = route_field(surface, seeds, res, seed_cost)
 
     pts = gpd.GeoSeries(
@@ -779,8 +817,9 @@ def route_cells(
             paths.append(LineString(xy) if len(xy) > 1 else None)
         else:
             paths.append(None)
-    out["routed_length_km"] = lengths
     out["routed_target_id"] = target_ids
+    out["target_shift_km"] = out["routed_target_id"].map(shift_km).fillna(0.0)
+    out["routed_length_km"] = np.array(lengths) + out["target_shift_km"]
     tmeta = targets.set_index("target_id")
     out["routed_target_power"] = out["routed_target_id"].map(tmeta["power"])
     out["routed_target_voltage_v"] = out["routed_target_id"].map(tmeta["voltage_v"])
@@ -799,6 +838,8 @@ def route_cells(
     out["straight_km"] = nearest["d_m"] / 1000
     out["straight_target_id"] = nearest["target_id"]
     tgeom = tgt.set_index("target_id").geometry
+    for i in np.flatnonzero(out["target_shift_km"] > 0):  # the line ends at the substation itself
+        ends[i] = tgeom[target_ids[i]].centroid
     near_pt = [
         shapely.shortest_line(pt, tgeom[tid]).coords[-1]
         for pt, tid in zip(pts, nearest["target_id"], strict=True)
@@ -920,6 +961,9 @@ def run(
             f"{' or substations' if cfg.include_substations else ''})"
         )
     table, routes = route_cells(cells, targets, surface, cfg, techs)
+    shift = place_targets(targets, surface, cfg.max_target_shift_km).set_index("target_id")[
+        "shift_km"
+    ]
 
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
@@ -939,6 +983,8 @@ def run(
         "n_cells": int(len(table)),
         "n_targets": int(len(targets)),
         "targets_by_type": targets["power"].value_counts().to_dict(),
+        "targets_moved_km": {int(i): round(km, 3) for i, km in shift[shift > 0].items()},
+        "targets_left_out": [int(i) for i in shift.index[shift.isna()]],
         "extra_lines": int(0 if extra_lines is None else len(extra_lines)),
         "n_unrouted": int(table["routed_length_km"].isna().sum()),
         "n_beyond_max_connection": (

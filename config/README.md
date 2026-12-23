@@ -153,6 +153,7 @@ the clusters do not change. Method and limits: `docs/source/notes/grid_routing.m
 | `resolution_m` | meters | Pixel size of the routing grid (default 500) |
 | `min_line_voltage_kv` | kV | Lines below this are not connection targets (default 110) |
 | `include_substations` | true / false | Default true |
+| `max_target_shift_km` | km | A substation on an unusable pixel connects at the nearest passable one up to this far away (default 5); farther ones are left out with a warning |
 | `tap_cost_musd` | M$ | Fixed cost of connecting to a line between substations (default 0) |
 | `max_connection_km` | km | Cells with a longer route, or none, get `beyond_max_connection = True`; no cell is removed |
 | `dem_path` | path | Elevation raster for the slope term; `{region}` allowed |

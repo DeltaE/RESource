@@ -2880,7 +2880,9 @@ RD.ch = (function () {
       if (!end) return `${head}${bar}<span>route</span><span>none: cut off from every target</span></div>`;
       const rows = c.split.map(([k, m, km, eq]) => { const over = d.overlays.filter((o, b) => m >> b & 1).map((o) => `${o.name} x${o.factor}`), cl = d.classes[k]; return `<tr><td><i class="rt-sw" style="background:${cl?.color || '#999999'}"></i>${esc(cl?.label || k)}${over.length ? `<br><b>${esc(over.join(' and '))}</b>` : ''}</td><td class="r">${F.n(km, 1)}</td><td class="r">${+(eq / km).toFixed(2)}</td><td class="r">${F.n(eq, 1)}</td></tr>`; });
       if (c.snap_km > 0) rows.push(`<tr><td>Shift of the start to land</td><td class="r">${F.n(c.snap_km, 1)}</td><td class="r">1</td><td class="r">${F.n(c.snap_km, 1)}</td></tr>`);
-      const sum = c.split.reduce((x, r) => x + r[3], c.snap_km), floored = Math.abs(sum - c.routed_cost_equiv_km) > 0.05;
+      const shift = c.target_shift_km || 0;
+      if (shift > 0) rows.push(`<tr><td>Last leg to the substation</td><td class="r">${F.n(shift, 1)}</td><td class="r">1</td><td class="r">${F.n(shift, 1)}</td></tr>`);
+      const sum = c.split.reduce((x, r) => x + r[3], c.snap_km + shift), floored = Math.abs(sum - c.routed_cost_equiv_km) > 0.05;
       return `${head}${bar}<span>route</span><span>${F.n(c.routed_length_km, 1)} km to ${esc(end.name)}</span><span>priced as</span><span>${F.n(c.routed_cost_equiv_km, 1)} km of open land</span>${fin(c['lcoe_routed_' + t]) ? `<span>LCOE</span><span>${F.n(c['lcoe_straight_' + t], 1)} straight, ${F.n(c['lcoe_routed_' + t], 1)} routed ${esc(unit)}</span>` : ''}</div>
         <table class="t rt-t"><thead><tr><th>Along the route</th><th class="r">km</th><th class="r">factor</th><th class="r">priced km</th></tr></thead><tbody>${rows.join('')}</tbody></table>${floored ? '<div class="small muted">The stored length is raised to the straight-line distance, so the rows add up to less.</div>' : ''}`;
     },

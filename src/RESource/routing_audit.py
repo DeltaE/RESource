@@ -112,13 +112,13 @@ def price_routes(
 def expected_table(table: pd.DataFrame, total: pd.DataFrame) -> pd.DataFrame:
     """Routed length and cost (km) that the priced routes imply for the stored table.
 
-    Adds the snap distance and the straight-line floor the way ``route_cells`` does. A
+    Adds the shifts of start and target and the straight-line floor as ``route_cells`` does. A
     routed cell without a line starts on a grid pixel, so its route has no length.
     """
     out = total[["km", "equiv_km"]].reindex(table.index)
     routed = table["routed_length_km"].notna()
     out[routed] = out[routed].fillna(0.0)
-    out = out.add(table["snap_km"], axis=0)
+    out = out.add(table["snap_km"] + table.get("target_shift_km", 0.0), axis=0)
     factor = (out["equiv_km"] / out["km"]).where(out["km"] > 0, 1.0)
     short = out["km"] < table["straight_km"]
     out.loc[short, "km"] = table["straight_km"]
@@ -187,6 +187,14 @@ def run_checks(table, total, seeds, counts, meta, overlap, pixel_m) -> list[dict
         out.append(
             _check("pixel", f"Pixels measure {pixel_m[0]:.1f} x {pixel_m[1]:.1f} m, not {res:g} m",
                    "warn", "Route lengths use the nominal size.")
+        )  # fmt: skip
+    if (left_out := meta.get("targets_left_out")) is not None:  # absent in older runs
+        n = len(meta["targets_moved_km"])
+        out.append(
+            _check("targets", f"{len(left_out)} substations are left out of the routing",
+                   "warn" if left_out else "ok",
+                   f"{n} others stand on an unusable pixel and connect at the nearest passable one; "
+                   "that leg is added at open-land cost.")
         )  # fmt: skip
     lost = table.index[~routed]
     out.append(
@@ -371,16 +379,17 @@ def build_audit(run_dir: Path, rules: Sequence[gr.VectorRule] | None = None) -> 
             base.friction
         )
         overlay = rule.multiplier is not None
+        title = Path(rule.name).stem  # a layer may be named by its file path
         if overlay:
             bit = sum(r.multiplier is not None for r in rules[:i])
             mask |= hit.astype("uint8") << bit
             covered += hit
             color, name = (
                 OVERLAY_COLORS[bit % len(OVERLAY_COLORS)],
-                f"{rule.name} (x{rule.multiplier:g})",
+                f"{title} (x{rule.multiplier:g})",
             )
         else:
-            color, name = BARRIER_COLOR, f"{rule.name} (barrier)"
+            color, name = BARRIER_COLOR, f"{title} (barrier)"
         rasters.append({
             "id": f"layer{i}", "name": name, "kind": "overlay" if overlay else "barrier",
             "legend": [{"code": 1, "label": name, "color": color, "pixels": int(hit.sum())}],
@@ -396,7 +405,9 @@ def build_audit(run_dir: Path, rules: Sequence[gr.VectorRule] | None = None) -> 
     ]
     t = surface.transform
     checks = run_checks(
-        table, total, gr.rasterize_targets(targets, surface), counts, meta,
+        table, total,
+        gr.rasterize_targets(gr.place_targets(targets, surface, cfg.max_target_shift_km), surface),
+        counts, meta,
         int((covered > 1).sum()), (abs(t.a), abs(t.e)),
     )  # fmt: skip
 
@@ -415,6 +426,8 @@ def build_audit(run_dir: Path, rules: Sequence[gr.VectorRule] | None = None) -> 
         "routed_target_id", "straight_target_id",
         *[c for c in table if c.startswith(("lcoe_routed_", "lcoe_straight_", "grid_cost_routed_"))],
     ]  # fmt: skip
+    if "target_shift_km" in table:
+        keep.append("target_shift_km")
     records = json.loads(table[keep].round(4).to_json(orient="index"))
     for i, (cell, rec) in enumerate(records.items()):
         rec["start"] = [float(cells["x"].iat[i]), float(cells["y"].iat[i])]
@@ -425,7 +438,7 @@ def build_audit(run_dir: Path, rules: Sequence[gr.VectorRule] | None = None) -> 
     return {
         "format": FORMAT, "version": VERSION, "store": store.name, "region": meta.get("region"),
         "crs": surface.crs, "resolution_m": cfg.resolution_m, "bounds": web.bounds,
-        "overlays": [{"name": r.name, "factor": r.multiplier} for r in overlays],
+        "overlays": [{"name": Path(r.name).stem, "factor": r.multiplier} for r in overlays],
         "classes": land, "rasters": rasters, "checks": checks, "cells": records,
         "targets": {
             int(i): {"name": str(n), "kind": str(k), "at": at}

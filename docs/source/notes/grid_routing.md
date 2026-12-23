@@ -88,6 +88,10 @@ and gridfinder. A multiplier on a single unit cost keeps the link to the store's
   route therefore weighs a nearby line tap against a farther substation.
 * Where a substation and a line share a pixel, the substation wins (no tap).
 * Cell centroids on nodata snap to the nearest valid pixel; the snap distance is added.
+* A substation on nodata or inside a barrier connects at the nearest passable pixel, up to
+  `max_target_shift_km` away (default 5 km, an assumption). That leg is added at open-land
+  cost and reported as `target_shift_km`. Substations farther away are left out, with a
+  warning. `route_on_cost_layer` and `shared_network` do not move targets yet.
 
 *Rationale:* one search for every cell is far cheaper than one search per cell. A
 virtual source is the standard way to give targets different entry costs.

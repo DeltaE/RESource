@@ -282,3 +282,44 @@ def test_land_cover_name_may_leave_out_the_crs(tmp_path) -> None:
     tagged = tmp_path / "lc_R1_100m_EPSG32633.tif"
     _raster(tagged, np.full((3, 3), 15))
     assert _land_cover_file(configured, "R1", CRS) == tagged
+
+
+def test_substation_on_an_unusable_pixel_connects_at_the_nearest_one(region, tmp_path) -> None:
+    """The only substation (column 10) stands on nodata, 1 km east of the land.
+
+    9 km of route plus the 1 km last leg = 10 km. With a limit of 0.5 km it is left out,
+    and the second one, on land 10 km north-east of the cell, takes over.
+    """
+    classes = np.full((11, 11), 15)
+    classes[:, 10] = 0
+    _raster(tmp_path / "lc_R1.tif", classes)
+    row, meta, files = region()
+    assert row["target_shift_km"] == pytest.approx(1.0, abs=0.01)
+    assert row["routed_length_km"] == pytest.approx(10.0, abs=0.02)
+    assert row["routed_cost_equiv_km"] == pytest.approx(10.0, abs=0.02)
+    assert not row["node_changed"]  # it is still the nearest substation
+    assert list(meta["targets_moved_km"]) == ["0"] and meta["targets_left_out"] == []
+    audit = json.loads(files["audit"].read_text())
+    assert not [c for c in audit["checks"] if c["status"] in ("warn", "crit")]
+
+    subs = pd.DataFrame(
+        {"node_code": ["S", "T"], "geometry": [_km(10.5, 5.5).wkt, _km(9.5, 10.5).wkt]}
+    )
+    subs.to_hdf(region.store, key="substations")
+    row, meta, files = region({"max_target_shift_km": 0.5})
+    assert row["routed_target_id"] == 1 and meta["targets_left_out"] == [0]
+    audit = json.loads(files["audit"].read_text())
+    assert {c["id"]: c["status"] for c in audit["checks"]}["targets"] == "warn"
+
+
+def test_a_moved_substation_does_not_replace_one_that_stands_there(region, tmp_path) -> None:
+    classes = np.full((11, 11), 15)
+    classes[:, 10] = 0
+    _raster(tmp_path / "lc_R1.tif", classes)
+    subs = pd.DataFrame(
+        {"node_code": ["T", "S"], "geometry": [_km(9.5, 5.5).wkt, _km(10.5, 5.5).wkt]}
+    )
+    subs.to_hdf(region.store, key="substations")
+    row, _, _ = region()
+    assert row["routed_target_id"] == 0 and row["target_shift_km"] == 0
+    assert row["routed_length_km"] == pytest.approx(9.0, abs=0.02)

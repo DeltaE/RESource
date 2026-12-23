@@ -8,6 +8,7 @@ this module knows no region by name.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -29,6 +30,7 @@ _KEYS = _REQUIRED | {
     "resolution_m",
     "min_line_voltage_kv",
     "include_substations",
+    "max_target_shift_km",
     "tap_cost_musd",
     "max_connection_km",
     "dem_path",
@@ -197,6 +199,9 @@ def run_routing(builder, settings: dict) -> dict[str, Path]:
         min_line_voltage_v=1000
         * float(settings.get("min_line_voltage_kv", gr.RoutingConfig.min_line_voltage_v / 1000)),
         include_substations=settings.get("include_substations", True),
+        max_target_shift_km=float(
+            settings.get("max_target_shift_km", gr.RoutingConfig.max_target_shift_km)
+        ),
         clc_friction=dict(FRICTION_TABLES[settings["friction_table"]]),
         discount_rate=builder.discount_rate,
         tap_cost_musd=tap_cost,
@@ -253,5 +258,17 @@ def run_routing(builder, settings: dict) -> dict[str, Path]:
             "layers_not_in_region": not_here,
         },
     )
+    meta = json.loads(paths["meta"].read_text(encoding="utf-8"))
+    if moved := meta["targets_moved_km"]:
+        utils.print_update(
+            level=2,
+            message=f"{__name__}| {len(moved)} substation(s) on an unusable pixel connect at the "
+            f"nearest passable one, up to {max(moved.values()):.1f} km away.",
+        )
+    if left_out := meta["targets_left_out"]:
+        utils.print_warning(
+            f"{__name__}| {len(left_out)} substation(s) left out: no passable pixel within "
+            f"{cfg.max_target_shift_km:g} km (target ids {left_out})."
+        )
     paths["audit"] = write_audit(Path(builder.results_save_to), rules)
     return paths
