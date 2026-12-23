@@ -87,6 +87,27 @@ imports from the deprecated `RES` namespace.
 7. Preserve third-party notices. Do not change the repository license without an
    explicit maintainer decision and completed provenance review.
 
+## Website theme
+
+The documentation website has one agreed look: frosted glass panels over a tinted backdrop.
+Keep it when you add or change pages. Change the look itself only when the maintainer asks.
+
+1. **Files.** `docs/source/_static/css/glass.css` holds the glass theme and
+   `js/bar-icons.js` the top bar icons; only this website loads them. `css/resource.css` and
+   `js/resource.js` are shared with the study websites through the submodule, so a change
+   there changes those sites too.
+2. **Colours.** Use the `--rs-*` variables. Do not write new solid white or solid dark
+   backgrounds into pages or components; use `--rs-glass` with an `--rs-edge` border.
+3. **Top bar.** Tabs are rounded and have an icon before the name; the current tab is filled.
+   Buttons on the right are plain line icons. A new tab needs an entry in `bar-icons.js`,
+   drawn on a 24 by 24 grid with a 1.75 stroke.
+4. **Backdrop.** `brand/backdrop.svg` stays faint and behind the content. The Studies page
+   shows the world map instead and is navy in both modes.
+5. **Studies page.** The map spans the full window, hovering a region shows a short tip, and
+   clicking it opens a card that links to the study website. On phones the cards are listed.
+6. **Check.** Build the site and look at the home page, one text page with a table, and the
+   Studies page, in light and dark mode and at phone width, before committing.
+
 ## Using RESource for another region
 
 Treat regional adaptation as a staged, auditable workflow:

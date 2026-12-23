@@ -144,8 +144,12 @@ html_sidebars = {"index": [], "sections/testing": [], "sections/studies": []}
 html_css_files = [
     "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
     "css/resource.css",
+    "css/glass.css",
 ]
-html_js_files = [("js/resource.js", {"defer": "defer"})]
+html_js_files = [
+    ("js/resource.js", {"defer": "defer"}),
+    ("js/bar-icons.js", {"defer": "defer"}),
+]
 
 html_static_path = ["_static"]
 
@@ -295,7 +299,8 @@ def _test_stats():
         text = path.read_text(encoding="utf-8")
         tree = ast.parse(text)
         functions += sum(
-            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_")
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name.startswith("test_")
             for node in ast.walk(tree)
         )
         strict_xfail += len(re.findall(r"xfail\([^)]*strict\s*=\s*True", text))
