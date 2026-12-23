@@ -1,7 +1,7 @@
-/* Glass theme for the RESource website: a fixed tinted backdrop with frosted panels on it.
-   Loaded after resource.css by docs/source/conf.py only. The study websites share resource.css
-   but not this file, so they keep their own look. The Studies page sets its own navy backdrop
-   in resource.css, which takes precedence over the rules here. */
+/* Glass theme: a fixed tinted backdrop with frosted panels on it. Loaded after resource.css.
+   The study websites load this file too, through the submodule. Tints are mixed from the
+   --rs-* palette, so each study keeps its own colours, set in its website/theme.css.
+   The Studies page sets its own navy backdrop in resource.css, which takes precedence. */
 
 html[data-theme="light"] {
   --rs-art: 0.22;
@@ -12,28 +12,28 @@ html[data-theme="light"] {
   --rs-bar: rgba(255, 255, 255, 0.5);
   --rs-muted: #45586c;
   --rs-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --rs-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px rgba(8, 47, 82, 0.1);
-  --rs-glow-1: rgba(147, 194, 227, 0.75);
-  --rs-glow-2: rgba(120, 200, 180, 0.5);
-  --rs-glow-3: rgba(168, 208, 124, 0.42);
+  --rs-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 10px 30px color-mix(in srgb, var(--rs-navy-deep) 10%, transparent);
+  --rs-glow-1: color-mix(in srgb, var(--rs-sky) 75%, transparent);
+  --rs-glow-2: color-mix(in srgb, var(--rs-teal) 30%, transparent);
+  --rs-glow-3: color-mix(in srgb, var(--rs-sage) 42%, transparent);
 }
 html[data-theme="dark"] {
   --rs-art: 0.2;
-  --rs-page: #082f52;
+  --rs-page: var(--rs-navy-deep);
   --rs-glass: rgba(255, 255, 255, 0.08);
   --rs-glass-strong: rgba(255, 255, 255, 0.1);
   --rs-glass-line: rgba(255, 255, 255, 0.18);
   --rs-edge: rgba(255, 255, 255, 0.2);
-  --rs-bar: rgba(20, 62, 100, 0.45);
+  --rs-bar: color-mix(in srgb, color-mix(in srgb, var(--rs-navy) 55%, var(--rs-navy-deep)) 45%, transparent);
   --rs-muted: #b7c9da;
   --rs-shine: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   --rs-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px rgba(0, 0, 0, 0.2);
-  --rs-glow-1: rgba(147, 194, 227, 0.26);
-  --rs-glow-2: rgba(28, 138, 120, 0.34);
-  --rs-glow-3: rgba(13, 76, 129, 0.75);
+  --rs-glow-1: color-mix(in srgb, var(--rs-sky) 26%, transparent);
+  --rs-glow-2: color-mix(in srgb, var(--rs-teal) 34%, transparent);
+  --rs-glow-3: color-mix(in srgb, var(--rs-navy) 75%, transparent);
   --pst-color-text-muted: #b7c9da;
-  --pst-color-surface: #0f3d66;
-  --pst-color-on-background: #0d3558;
+  --pst-color-surface: color-mix(in srgb, var(--rs-navy) 45%, var(--rs-navy-deep));
+  --pst-color-on-background: color-mix(in srgb, var(--rs-navy) 20%, var(--rs-navy-deep));
 }
 
 /* Backdrop: fixed, so it stays put while the panels scroll over it. */
@@ -50,6 +50,7 @@ body::before {
 body:not(:has(.rs-studies))::after {
   content: ""; position: fixed; inset: auto 0 0; height: min(60vh, 32rem); z-index: -1; pointer-events: none;
   background: url("../brand/backdrop.svg") bottom center / max(100%, 62rem) auto no-repeat; opacity: var(--rs-art);
+  filter: var(--rs-art-hue, none); /* the drawing is navy; study sites turn it to their own colour */
 }
 html[data-theme="dark"] body::after { filter: brightness(0) invert(1); }
 .bd-container, .bd-main, .bd-content, .bd-article-container, .bd-footer, .bd-footer-content { background: transparent; }
@@ -58,7 +59,7 @@ html[data-theme="dark"] body::after { filter: brightness(0) invert(1); }
 .bd-header {
   background: var(--rs-bar) !important;
   backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  border-bottom-color: var(--rs-edge); box-shadow: var(--rs-shine), 0 8px 28px rgba(8, 47, 82, 0.1) !important;
+  border-bottom-color: var(--rs-edge); box-shadow: var(--rs-shine), 0 8px 28px color-mix(in srgb, var(--rs-navy-deep) 10%, transparent) !important;
 }
 
 /* Rounded tabs with an icon (js/bar-icons.js) */
@@ -105,7 +106,7 @@ html[data-theme="light"] .rs-moon, html[data-theme="dark"] .rs-sun { display: no
 /* Panels */
 .bd-sidebar-secondary .sidebar-secondary-items, .admonition, div.admonition, .rs-card, .rs-stats, .rs-footer-card,
 .prev-next-area a.left-prev, .prev-next-area a.right-next, .bd-content .pst-scrollable-table-container,
-.bd-content .sd-card, .bd-content details {
+.bd-content .sd-card, .bd-content details.sd-dropdown {
   background-color: var(--rs-glass); border: 1px solid var(--rs-edge); box-shadow: var(--rs-shadow);
   backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
 }
@@ -133,6 +134,9 @@ html[data-theme="light"] .rs-moon, html[data-theme="dark"] .rs-sun { display: no
 /* Teal text is too dark on the navy backdrop. */
 html[data-theme="dark"] :is(.rs-n, .rs-present-go, .rs-pub-kicker, .rs-pub-link) { color: var(--rs-sage); }
 
+/* The theme gives links in tables a colour of its own; keep them in the palette. */
+html[data-theme] { --pst-color-link-higher-contrast: var(--pst-color-link); }
+
 /* Table rows and quotes: tints instead of solid fills. */
 .bd-content table.table :is(thead, tbody) tr { background: transparent !important; }
 .bd-content table.table tbody tr:nth-child(odd) { background: color-mix(in srgb, var(--rs-navy) 5%, transparent) !important; }
@@ -148,8 +152,8 @@ html[data-theme="dark"] .bd-content table.table tbody tr:nth-child(odd) { backgr
 .rs-hero::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(600px 300px at 80% 25%, rgba(241, 210, 79, 0.22), transparent 70%),
-    radial-gradient(700px 420px at 12% 90%, rgba(59, 181, 74, 0.3), transparent 70%),
+    radial-gradient(600px 300px at 80% 25%, color-mix(in srgb, var(--rs-gold) 22%, transparent), transparent 70%),
+    radial-gradient(700px 420px at 12% 90%, color-mix(in srgb, var(--rs-hero-glow, var(--rs-green)) 30%, transparent), transparent 70%),
     linear-gradient(135deg, var(--rs-navy-deep) 0%, var(--rs-navy) 45%, var(--rs-teal) 100%);
   -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent); mask-image: linear-gradient(to bottom, #000 80%, transparent);
 }
@@ -157,5 +161,5 @@ html[data-theme="dark"] .bd-content table.table tbody tr:nth-child(odd) { backgr
 /* Solid panels for readers who ask their system for less transparency. */
 @media (prefers-reduced-transparency: reduce) {
   html[data-theme="light"] { --rs-glass: #f7fafa; --rs-glass-strong: #ffffff; --rs-bar: #f7fafa; }
-  html[data-theme="dark"] { --rs-glass: #143f66; --rs-glass-strong: #174670; --rs-bar: #0d3558; }
+  html[data-theme="dark"] { --rs-glass: var(--pst-color-surface); --rs-glass-strong: var(--pst-color-surface); --rs-bar: var(--pst-color-on-background); }
 }
