@@ -159,7 +159,7 @@ the clusters do not change. Method and limits: `docs/source/notes/grid_routing.m
 | `dem_path` | path | Elevation raster for the slope term; `{region}` allowed |
 | `lines` | `coders` or path | Lines added to the grid features in the store: the CODERS `transmission_lines` table (straight segments between substations, so positions are approximate) or an OSM power GeoJSON |
 | `barriers` | list of layer references | Pixels no route may cross |
-| `overlays` | list of layer references with `multiplier` and `reason` | Friction inside the shapes is multiplied: above 1 to discourage, below 1 to prefer |
+| `overlays` | list of layer references with `multiplier` and `reason` | Friction inside the shapes is multiplied: above 1 to discourage, below 1 to prefer. Where overlays overlap, the highest multiplier applies |
 
 A layer reference is the name of a `custom_land_layers.vectors` entry or a file path. In
 its mapping form it also takes `where` (pandas query), `buffer_m` and `reason`. The siting

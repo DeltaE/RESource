@@ -171,6 +171,18 @@ def test_overlay_scales_the_cost_not_the_length(region, tmp_path) -> None:
         assert row["routed_cost_equiv_km"] == pytest.approx(10 * multiplier, abs=0.03)
 
 
+@pytest.mark.parametrize(("first", "second", "expected"), [(5, 5, 5), (2, 3, 3), (3, 0.5, 3)])
+def test_overlapping_overlays_use_the_higher_factor(
+    region, tmp_path, first, second, expected
+) -> None:
+    """Two overlays cover everything: 10 km cost 10 x the higher factor, not the product."""
+    zones = [_layer(tmp_path / f"{n}.gpkg", _box(0, 0, 11, 11)) for n in "ab"]
+    refs = [{"layer": z, "multiplier": m} for z, m in zip(zones, (first, second), strict=True)]
+    for overlays in (refs, refs[::-1]):  # the order must not matter
+        row, _, _ = region({"overlays": overlays})
+        assert row["routed_cost_equiv_km"] == pytest.approx(10 * expected, abs=0.03)
+
+
 def test_route_stays_on_the_land_cover(region, tmp_path) -> None:
     """Nodata between cell and substation (a bay) is walked around, never crossed."""
     classes = np.full((11, 11), 15)

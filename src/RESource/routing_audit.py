@@ -180,8 +180,8 @@ def run_checks(table, total, seeds, counts, meta, overlap, pixel_m) -> list[dict
     )
     if overlap:
         out.append(
-            _check("overlap", f"{overlap:,} pixels lie under more than one overlay", "warn",
-                   "Their multipliers are multiplied with each other, for example 5 x 5 = 25.")
+            _check("overlap", f"{overlap:,} pixels lie under more than one overlay", "info",
+                   "The highest multiplier applies there; they are not multiplied with each other.")
         )  # fmt: skip
     if max(abs(p - res) for p in pixel_m) > 0.001 * res:
         out.append(

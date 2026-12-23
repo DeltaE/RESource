@@ -254,6 +254,7 @@ class RoutingConfig:
     barrier_paths: tuple[str, ...] = ()
     # Friction overlays: (vector file, multiplier). Inside the shapes the pixel friction
     # is multiplied, e.g. 0.8 along an existing right-of-way or 3.0 in a sensitive zone.
+    # Where overlays overlap, the highest multiplier applies.
     # Multipliers are ANALYST ASSUMPTIONS and are written to the run metadata.
     friction_overlays: tuple[tuple[str, float], ...] = ()
     # Node headroom (see RESource.grid_capacity): targets whose known headroom is below
@@ -412,22 +413,24 @@ def apply_vector_layers(
 
     ``rules`` adds loaded layers to both groups; barriers always win over overlays.
 
-    Overlays multiply friction inside their shapes (applied in order). Barriers set it to
+    Overlays multiply friction inside their shapes; where several overlap, only the highest
+    multiplier counts, so a shared border is not charged twice. Barriers set it to
     nan (impassable), the same convention as nodata. Returns the new surface and pixel
     counts for the run metadata.
     """
     fr = surface.friction.copy()
+    factor = np.full(fr.shape, np.nan)  # highest overlay multiplier; nan = no overlay
     report: dict = {"overlays": [], "barriers": []}
     for path, mult in cfg.friction_overlays:
         m = _rasterize_vector(path, surface) & np.isfinite(fr)
-        fr[m] *= float(mult)
+        factor[m] = np.fmax(factor[m], float(mult))
         report["overlays"].append({"path": path, "multiplier": float(mult), "pixels": int(m.sum())})
     for rule in sorted(rules, key=lambda r: r.multiplier is None):  # overlays first
         m = _rasterize_features(rule.features, surface, rule.buffer_m) & np.isfinite(fr)
         if rule.multiplier is None:
             fr[m] = np.nan
         else:
-            fr[m] *= float(rule.multiplier)
+            factor[m] = np.fmax(factor[m], float(rule.multiplier))
         entry = {k: v for k, v in vars(rule).items() if k != "features"}
         kind = "barriers" if rule.multiplier is None else "overlays"
         report[kind].append({**entry, "n_features": len(rule.features), "pixels": int(m.sum())})
@@ -435,6 +438,7 @@ def apply_vector_layers(
         m = _rasterize_vector(path, surface) & np.isfinite(fr)
         fr[m] = np.nan
         report["barriers"].append({"path": path, "pixels": int(m.sum())})
+    fr *= np.where(np.isnan(factor), 1.0, factor)
     return Surface(friction=fr, transform=surface.transform, crs=surface.crs), report
 
 
