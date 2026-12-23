@@ -93,9 +93,9 @@ The documentation website has one agreed look: frosted glass panels over a tinte
 Keep it when you add or change pages. Change the look itself only when the maintainer asks.
 
 1. **Files.** `docs/source/_static/css/glass.css` holds the glass theme and
-   `js/bar-icons.js` the top bar icons; only this website loads them. `css/resource.css` and
-   `js/resource.js` are shared with the study websites through the submodule, so a change
-   there changes those sites too.
+   `js/bar-icons.js` the top bar icons. The study websites load both, and `css/resource.css`
+   and `js/resource.js`, through the submodule, so a change here changes those sites too once
+   their pin moves. Each study sets only its own colours, in its `website/theme.css`.
 2. **Colours.** Use the `--rs-*` variables. Do not write new solid white or solid dark
    backgrounds into pages or components; use `--rs-glass` with an `--rs-edge` border.
 3. **Top bar.** Tabs are rounded and have an icon before the name; the current tab is filled.
