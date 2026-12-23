@@ -12,11 +12,11 @@ RESource store and never changes it unless asked (`--write-store`). It was appli
 Western Balkan countries (WB6, CORINE 2018) and to British Columbia (BC, Canada Land Cover
 2020). Terrain multipliers and the tap cost come from Black & Veatch (2014), and slope
 from the Copernicus DEM GLO-90. In WB6 routing adds a median 3–11 USD/MWh to wind screening
-LCOE. In BC, routing to substations only adds a median 119 USD/MWh, split about equally
-between slope and forest. Adding OSM transmission lines as targets halves the median spur
-(97 → 48 km), but routed LCOE stays above the store's straight-line value (+24 USD/MWh with
-a 6.18 M$ line tap). The values for water, and the
-split between route cost and connection cost are the main open items (Section 8).
+LCOE. In BC, routing to substations only adds a median 74 USD/MWh, about half of it from
+slope. Adding OSM transmission lines as targets halves the median spur (97 → 48 km), but
+routed LCOE stays above the store's straight-line value (+16 USD/MWh with a 6.18 M$ line
+tap). The glacier value and the split between route cost and connection cost are the main
+open items (Sections 4.1 and 8).
 
 ## Use as a pipeline step
 
@@ -219,15 +219,17 @@ measured cost.
 ## 5. Results summary
 
 All results use the B&V multipliers and the slope term (re-executed 15 December 2026).
-Values without slope (B&V land cover only) are in brackets.
+Values without slope (B&V land cover only) are in brackets. BC rows: store
+`PYPSA_BC_2025_V5_2025_20261216`, water friction 10, rerun 22 December 2026; bracketed BC values
+are from the earlier store and water 5, not rerun.
 
 | Case | Median routed / straight km | Median friction | Wind ΔLCOE median (p90), USD/MWh | Ranking |
 |---|---|---|---|---|
 | WB6, OSM lines + substations | 5–7 / 4–6 | 1.43–1.70 [1.02–1.10] | +3.0 to +11.0 (23–39), routed − straight [+1.0 to +4.9] | Wind ρ ≥ 0.96; solar ρ 0.84–0.98 |
-| BC, substations only | 97 / 87 [103 / 87] | 1.85 [1.33] | +119 (+362), routed − straight [+67 (+215)] | ρ ≥ 0.99; 88 % (wind) / 91 % (solar) of cheapest 20 % kept |
-| BC, + OSM lines, tap 0 | 48 / 46 [52 / 46] | | +21 (+187), routed − store [+0.5] | 86 % of cells tap a line |
-| BC, + OSM lines, tap 6.18 M$ (B&V) | 48 / 46 | | +24 (+190), routed − store [+3.1] | 84 % tap a line |
-| BC, + OSM lines, tap 20 M$ | 48 / 46 | | +29 (+195), routed − store [+8.3] | 78 % tap a line |
+| BC, substations only | 97 / 87 [103 / 87] | 1.85 [1.33] | +74 (+224), routed − straight [+67 (+215)] | ρ ≥ 0.99; 87 % (wind) / 90 % (solar) of cheapest 20 % kept |
+| BC, + OSM lines, tap 0 | 48 / 44 [52 / 46] | | +14 (+115), routed − store [+0.5] | 86 % of cells tap a line |
+| BC, + OSM lines, tap 6.18 M$ (B&V) | 48 / 44 | | +16 (+119), routed − store [+3.1] | 83 % tap a line |
+| BC, + OSM lines, tap 20 M$ | 48 / 44 | | +22 (+126), routed − store [+8.3] | 78 % tap a line |
 
 **Slope.** Measured at 100 m, most of both regions falls in the B&V mountain class: the
 median slope multiplier is 1.71 in BC (66 % of pixels above 1.6) and 1.60–1.74 in WB6 (50 %
@@ -237,7 +239,8 @@ the detour factor *falls* with slope (BC median 1.14 → 1.09) while the cost pe
 
 **Slope scale.** Slope was also measured at 250 m and 500 m (script
 `studies/_shared/scripts/grid_routing_slope_scale.py` in the WB6 and Canada study repositories; outputs in
-`outputs/grid_routing/slope_scale/`):
+`outputs/grid_routing/slope_scale/`). The BC rows come from the earlier store with water 5 and
+were not rerun; the BC table above has the current values:
 
 | Region | Mountain share 100 / 250 / 500 m | Wind ΔLCOE median, 100 / 250 / 500 m (USD/MWh) | Spearman ρ vs 100 m |
 |---|---|---|---|
@@ -257,9 +260,9 @@ cheapest fifth. The 100 m setting is kept as the default; it is the most conserv
 cost) of the three.
 
 **Sensitivity.** The friction sweep scales land-cover multipliers only. With land cover
-ignored (*k* = 0) the BC premium is +62 USD/MWh, which is the slope term alone; forest ×2
-gives +164, ×0.5 gives +87. The tap cost matters less than terrain: going from 0 to 20 M$
-adds 8 USD/MWh at the median.
+ignored (*k* = 0) the BC premium is +39 USD/MWh, which is the slope term alone; forest ×2
+gives +105, ×0.5 gives +55. Water ×2 (20) adds 1 USD/MWh at the median and ×0.5 (5) removes
+1. The tap cost matters less than terrain: going from 0 to 20 M$ adds 8 USD/MWh at the median.
 
 Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.
