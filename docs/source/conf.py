@@ -266,6 +266,12 @@ def skip_nodoc_members(app, what, name, obj, skip, options):
     return False
 
 
+def _single_home_title(app, pagename, templatename, context, doctree):
+    """Show the site name once in the home page's browser tab, not "NAME — NAME"."""
+    if pagename == app.config.root_doc:
+        context["docstitle"] = ""  # the theme appends this to the page title
+
+
 def setup(app):
     """
     Set up the Sphinx application with custom event handlers.
@@ -274,6 +280,7 @@ def setup(app):
     app.connect("autodoc-skip-member", skip_nodoc_members)
     app.connect("source-read", _inject_test_stats)
     app.connect("source-read", _inject_maps)
+    app.connect("html-page-context", _single_home_title)
 
     return {
         "version": "1.0",
