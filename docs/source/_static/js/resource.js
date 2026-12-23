@@ -43,6 +43,60 @@
     window.addEventListener("resize", bleed, { passive: true });
   }
 
+  // Studies page: full-window atlas, hover tip, click opens the study card.
+  var atlas = document.querySelector(".rs-studies .rs-atlas");
+  if (atlas) {
+    atlas.classList.add("rs-full");
+    var stretch = function () {
+      atlas.style.marginLeft = "0px";
+      var left = atlas.parentElement.getBoundingClientRect().left;
+      atlas.style.width = doc.clientWidth + "px";
+      atlas.style.marginLeft = -left + "px";
+    };
+    stretch();
+    window.addEventListener("resize", stretch, { passive: true });
+
+    var tip = document.createElement("div");
+    tip.className = "rs-tip";
+    tip.setAttribute("aria-hidden", "true");
+    atlas.appendChild(tip);
+    var cardFor = function (spot) {
+      var land = [].find.call(spot.classList, function (c) { return c.indexOf("rs-land-") === 0; });
+      return land && atlas.querySelector(".rs-mapcard." + land);
+    };
+    var open = null;
+    var close = function () { if (open) { open.classList.remove("rs-open"); open = null; } };
+    atlas.querySelectorAll(".rs-mapcard").forEach(function (card) {
+      var x = document.createElement("button");
+      x.className = "rs-card-x"; x.type = "button"; x.setAttribute("aria-label", "Close"); x.textContent = "×";
+      x.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); close(); });
+      card.prepend(x);
+    });
+    atlas.querySelectorAll("a.rs-spot").forEach(function (spot) {
+      var card = cardFor(spot);
+      if (!card) return;
+      spot.addEventListener("mousemove", function (e) {
+        if (open) return;
+        var r = atlas.getBoundingClientRect();
+        tip.innerHTML = "<b>" + card.querySelector("b").textContent + "</b>" +
+          card.querySelector("p").textContent + "<br><span>Click for details</span>";
+        tip.style.left = e.clientX - r.left + "px";
+        tip.style.top = e.clientY - r.top + "px";
+        tip.classList.add("rs-on");
+      });
+      spot.addEventListener("mouseleave", function () { tip.classList.remove("rs-on"); });
+      spot.addEventListener("click", function (e) {
+        e.preventDefault(); e.stopPropagation();
+        tip.classList.remove("rs-on");
+        if (open === card) return close();
+        close(); card.classList.add("rs-open"); open = card;
+        card.focus({ preventScroll: true });
+      });
+    });
+    atlas.addEventListener("click", function (e) { if (open && !open.contains(e.target)) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  }
+
   // Gentle scroll reveal for landing-page cards, skipped under reduced motion.
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (isLanding && !reduce && "IntersectionObserver" in window) {

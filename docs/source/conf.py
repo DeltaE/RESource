@@ -115,6 +115,7 @@ html_theme_options = {
     "secondary_sidebar_items": {
         "**": ["page-toc", "edit-this-page", "sourcelink"],
         "index": [],
+        "sections/studies": [],
     },
     "use_edit_page_button": True,
     "back_to_top_button": True,
@@ -139,7 +140,7 @@ html_context = {
     "doc_path": "docs/source",
     "default_mode": "light",
 }
-html_sidebars = {"index": [], "sections/testing": []}
+html_sidebars = {"index": [], "sections/testing": [], "sections/studies": []}
 html_css_files = [
     "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
     "css/resource.css",
