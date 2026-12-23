@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notes/step_cache';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -529,7 +531,7 @@ subset invalidates that step and all downstream steps whose inputs depend on it.
 <td><p><code class="docutils literal notranslate"><span class="pre">OSM_data</span></code>, <code class="docutils literal notranslate"><span class="pre">region_mapping</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_disaggregation</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cell_capacity</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">custom_land_layers</span></code>, <code class="docutils literal notranslate"><span class="pre">CORINE</span></code>, <code class="docutils literal notranslate"><span class="pre">GAEZ</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_disaggregation</span></code>, <code class="docutils literal notranslate"><span class="pre">region_mapping</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">custom_land_layers</span></code>, <code class="docutils literal notranslate"><span class="pre">CORINE</span></code>, <code class="docutils literal notranslate"><span class="pre">GAEZ</span></code>, <code class="docutils literal notranslate"><span class="pre">capacity_disaggregation</span></code>, <code class="docutils literal notranslate"><span class="pre">region_mapping</span></code>, <code class="docutils literal notranslate"><span class="pre">default_CRS</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">weather_data</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cutout</span></code>, <code class="docutils literal notranslate"><span class="pre">weather_year</span></code>, <code class="docutils literal notranslate"><span class="pre">region_mapping</span></code></p></td>
@@ -546,9 +548,16 @@ subset invalidates that step and all downstream steps whose inputs depend on it.
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">clustering</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">capacity_disaggregation</span></code>, <code class="docutils literal notranslate"><span class="pre">region_mapping</span></code></p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">routing</span></code></p></td>
+<td><p>all sections above (it reads the finished cells table)</p></td>
+</tr>
 </tbody>
 </table>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">infrastructure.routing</span></code> is left out of the hashes of the other steps, so a routing rule
+reruns the routing step only. The hashes use the configuration after <code class="docutils literal notranslate"><span class="pre">region_overrides</span></code>. The routing hash also includes the values of the named <code class="docutils literal notranslate"><span class="pre">friction_table</span></code>, so a change to
+those values in <code class="docutils literal notranslate"><span class="pre">grid_routing.py</span></code> reruns routing; the first run after this change reroutes every
+store once.</p>
 <blockquote>
 <div><p><strong>Note:</strong> Downstream invalidation is not automatic. If you change a grid parameter
 and want scoring to reflect the new geometry, either pass <code class="docutils literal notranslate"><span class="pre">clean_store=True</span></code> to

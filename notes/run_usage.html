@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notes/run_usage';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -465,6 +467,9 @@ configuration is processed.</p>
 <p><code class="docutils literal notranslate"><span class="pre">--cluster</span></code>
 : Run the optional clustering and capacity-budgeted top-site selection, and
 export cluster CSVs. Without this flag the workflow stops after cell scoring.</p>
+<p><code class="docutils literal notranslate"><span class="pre">--route</span></code>
+: Route every cell to the grid after scoring, as set in <code class="docutils literal notranslate"><span class="pre">infrastructure.routing</span></code>. Also on
+when that section has <code class="docutils literal notranslate"><span class="pre">enabled:</span> <span class="pre">true</span></code>. It runs once per region, after the last technology.</p>
 </section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">#</a></h2>
@@ -516,9 +521,10 @@ does not delete UV, CDS, temporary-file or downloaded-data caches.</p>
 <p>The standard single-year <code class="docutils literal notranslate"><span class="pre">resource</span> <span class="pre">CONFIG</span> <span class="pre">--year</span> <span class="pre">YEAR</span></code> workflow uses the same
 memory-release task immediately before ERA5/CDS preparation.</p>
 <p>The ERA5 source is selected by <code class="docutils literal notranslate"><span class="pre">weather.cutout.module</span></code>: <code class="docutils literal notranslate"><span class="pre">era5-edh</span></code> (Earth Data
-Hub, the default in all base configs, no request queue) or <code class="docutils literal notranslate"><span class="pre">era5</span></code> (Copernicus CDS
-API). There is no automatic fallback between them; see <code class="docutils literal notranslate"><span class="pre">credentials/README.md</span></code> for
-the EDH account and key.</p>
+Hub, no request queue) or <code class="docutils literal notranslate"><span class="pre">era5</span></code> (Copernicus CDS API). The base configs list both,
+<code class="docutils literal notranslate"><span class="pre">[era5-edh,</span> <span class="pre">era5]</span></code>: Earth Data Hub first, CDS as the fallback, with a warning when
+it is used. One name alone allows no fallback. See <code class="docutils literal notranslate"><span class="pre">credentials/README.md</span></code> for the
+EDH account and key.</p>
 <p>CDS preparation requests months and weather features sequentially within each
 process, and retries CDS queue-limit errors with a bounded delay. This does not
 coordinate separate RESource processes or other requests on the same CDS account.

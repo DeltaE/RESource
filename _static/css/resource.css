@@ -73,69 +73,49 @@ body {
     var(--rs-page);
 }
 
-/* ---------- Header: frosted bar with clean tabs ---------- */
+/* ---------- Header: one quiet line of text links ---------- */
+:root { --pst-header-height: 3.4rem; }
+.bd-header .bd-header__inner { padding-block: 0; min-height: var(--pst-header-height); }
+.bd-header .navbar-header-items__start { margin-right: 1.6rem; }
+.bd-header .navbar-brand, .bd-header .navbar-item { height: auto; padding-block: 0.3rem; }
+.bd-header .pst-navbar-icon:hover, .bd-header .navbar-icon-links a:hover { box-shadow: none; border-color: transparent; }
+.bd-header .pst-navbar-icon::before, .bd-header .navbar-icon-links a::before { display: none; }
 .bd-header {
-  background: var(--rs-glass) !important;
-  backdrop-filter: saturate(1.5) blur(14px);
-  -webkit-backdrop-filter: saturate(1.5) blur(14px);
+  background: color-mix(in srgb, var(--rs-page) 88%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--rs-glass-line);
   box-shadow: none;
 }
-.navbar-brand .title { font-weight: 700; letter-spacing: -0.01em; color: var(--rs-ink); }
-.navbar-brand img { height: 34px; }
-/* Pill tabs; resource.js puts a .rs-tab-ico in front of each label. */
-.bd-header ul.navbar-nav { gap: 0.2rem; }
+.navbar-brand .title { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; color: var(--rs-ink); }
+.navbar-brand img { height: 26px; }
+.bd-header ul.navbar-nav { gap: 1.4rem; }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link,
 .bd-sidebar-primary .bd-navbar-elements .nav-link {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 0.35rem 0.9rem 0.35rem 0.6rem;
-  font-weight: 550;
+  padding: 0.3rem 0;
+  font-size: 0.93rem;
+  font-weight: 500;
   white-space: nowrap;
-  color: var(--rs-ink);
+  color: var(--rs-muted);
   text-decoration: none;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  transition: color 0.2s;
 }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link::before,
 .bd-header ul.navbar-nav > li.nav-item > .nav-link:hover::before { display: none; }
-.rs-tab-ico {
-  --rs-tab: var(--rs-navy);
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-right: 0.45rem;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--rs-tab) 12%, transparent);
-  color: var(--rs-tab);
-  transition: transform 0.25s, background 0.2s, color 0.2s;
-}
-.rs-tab-ico svg { width: 15px; height: 15px; }
-html[data-theme="dark"] .rs-tab-ico { --rs-tab: var(--rs-sky); }
-/* Links from a study website to the tool keep the RESource colours. */
-.rs-tab-tool { --rs-navy: #0d4c81; --rs-teal: #1c8a78; --rs-sky: #93c2e3; }
 .bd-header ul.navbar-nav > li.nav-item > .nav-link:hover,
-.bd-sidebar-primary .bd-navbar-elements .nav-link:hover {
-  background: color-mix(in srgb, var(--rs-teal) 12%, transparent);
-  color: var(--rs-ink);
-  text-decoration: none;
-}
-.nav-link:hover > .rs-tab-ico { transform: translateY(-2px) rotate(-6deg); background: var(--rs-navy); color: #fff; }
+.bd-sidebar-primary .bd-navbar-elements .nav-link:hover { color: var(--rs-ink); text-decoration: none; }
 .bd-header ul.navbar-nav > li.nav-item.current > .nav-link,
-.bd-sidebar-primary .bd-navbar-elements li.current > .nav-link {
-  /* The gradient stops short of full teal so that white text keeps its contrast. */
-  background: linear-gradient(135deg, var(--rs-navy), var(--rs-teal) 130%);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--rs-teal) 35%, transparent);
-  color: #fff;
-}
-.nav-item.current > .nav-link > .rs-tab-ico { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.bd-sidebar-primary .bd-navbar-elements li.current > .nav-link { color: var(--rs-ink); font-weight: 650; }
+.bd-header ul.navbar-nav > li.nav-item.current > .nav-link { box-shadow: 0 2px 0 var(--rs-teal); }
+.bd-header .nav-external::after { font-size: 0.65em; opacity: 0.6; }
 /* On small screens the tabs open in a dialog, which needs a solid background to be readable. */
 dialog#pst-primary-sidebar-modal, dialog#pst-secondary-sidebar-modal { background: var(--rs-page); }
+/* The logos look the same on every site and in both themes: no study colours, no dark-mode dimming.
+   The Delta E+ mark is white, so it always sits on the same navy tile. */
+html[data-theme] img:is([src*="delta-e.png"], [src*="resource-mark.svg"], [src*="resource-morph.svg"]) { filter: none; }
+html[data-theme] img[src*="delta-e.png"] { background: #082f52 !important; } /* the theme sets white in dark mode */
 .navbar-icon-links img.icon-link-image {
   height: 30px; width: 30px; padding: 3px; border-radius: 8px;
-  background: var(--rs-navy-deep); /* the Delta E+ mark is light, so give it a dark tile */
 }
 
 /* Search: pill button and frosted dialog. */
@@ -420,7 +400,7 @@ html[data-theme="dark"] .rs-pub {
   border-radius: var(--rs-radius); background: var(--rs-glass); border: 1px solid var(--rs-glass-line);
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
-.rs-footer-card img { width: 44px; height: 44px; border-radius: 10px; }
+.rs-footer-card img { width: 44px; height: 44px; padding: 4px; border-radius: 10px; }
 .rs-footer-card p { margin: 0; font-size: 0.9rem; color: var(--rs-muted); }
 
 /* ---------- Region maps ----------
@@ -469,8 +449,8 @@ html[data-theme="dark"] .rs-pub {
 .rs-spot > path { fill: var(--rs-spot); transition: fill 0.2s ease; }
 .rs-spot > path.rs-dim { fill-opacity: 0.42; }
 .rs-spot:hover > path, .rs-spot:focus-visible > path { fill: #ffffff; }
-.rs-callout path { fill: none; stroke: #ffffff; stroke-opacity: 0.75; stroke-width: 2; }
-.rs-callout text { font: 600 26px/1 var(--pst-font-family-base); fill: #ffffff; }
+.rs-callout path { fill: none; stroke: #ffffff; stroke-opacity: 0.6; stroke-width: 1.2; }
+.rs-callout text { font: 600 11px/1 var(--pst-font-family-base); fill: #ffffff; }
 .rs-spot:hover text, .rs-spot:focus-visible text { text-decoration: underline; }
 @keyframes rs-pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(2); opacity: 0; } }
 .rs-pulse {
@@ -500,7 +480,7 @@ a.rs-card.rs-mapcard { padding: 0; overflow: hidden; display: flex; flex-directi
 .rs-atlas.rs-full {
   position: relative; display: grid; place-items: center; margin: 1rem 0 0;
   height: calc(100vh - var(--pst-header-height, 4rem)); min-height: 26rem;
-  padding: 1.5rem 2rem; border-radius: 0; box-shadow: none; background: var(--rs-navy-deep);
+  padding: 1.5rem 2rem; border-radius: 0; box-shadow: none; background: none;
 }
 /* Let the atlas pass the content column's clipping, as the landing hero does. */
 body:has(.rs-studies) { overflow-x: clip; }
@@ -514,7 +494,7 @@ body:has(.rs-studies) article.bd-article > section { overflow: visible !importan
 body:has(.rs-studies) .bd-container__inner { max-width: none; }
 .rs-atlas.rs-full > .rs-world { width: 100%; height: 100%; max-height: 100%; }
 .rs-atlas.rs-full > .rs-grid {
-  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none;
+  position: absolute; inset: 0; display: grid; grid-template-columns: 1fr; place-items: center; margin: 0; pointer-events: none;
 }
 .rs-atlas.rs-full .rs-mapcard {
   grid-area: 1 / 1; width: min(22rem, 86vw); opacity: 0; visibility: hidden;
@@ -561,7 +541,7 @@ body:has(.rs-studies) .bd-container__inner { max-width: none; }
 @media (max-width: 560px) {
   .rs-grid-4, .rs-grid-3 { grid-template-columns: 1fr; }
   .rs-atlas { padding: 1rem 0.6rem; }
-  .rs-callout { display: none; } /* too small to read; the cards below name the regions */
+  .rs-callout { display: none; } /* too small to read; the cards name the regions */
 }
 @media (prefers-reduced-motion: reduce) {
   .rs-hero-copy > *, .rs-replay, .rs-hero .rs-unit, .rs-hero .rs-map-names { animation: none; }
@@ -571,4 +551,72 @@ body:has(.rs-studies) .bd-container__inner { max-width: none; }
   .rs-card, .rs-cta, .rs-tip { transition: none; }
   .rs-tab-ico { transition: none; }
   .nav-link:hover > .rs-tab-ico { transform: none; }
+}
+
+/* Studies page: one fixed navy backdrop behind the whole page, with glass panels on it. */
+body:has(.rs-studies) {
+  --rs-pane: rgba(255, 255, 255, 0.08); --rs-pane-line: rgba(255, 255, 255, 0.2);
+  background: var(--rs-navy-deep) !important;
+}
+body:has(.rs-studies)::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vw 50vh at 12% 0%, rgba(147, 194, 227, 0.26), transparent 70%),
+    radial-gradient(55vw 60vh at 95% 30%, rgba(28, 138, 120, 0.34), transparent 70%),
+    radial-gradient(60vw 55vh at 35% 105%, rgba(13, 76, 129, 0.75), transparent 70%),
+    var(--rs-navy-deep);
+}
+body:has(.rs-studies) .bd-container,
+body:has(.rs-studies) .bd-main,
+body:has(.rs-studies) .bd-content,
+body:has(.rs-studies) .bd-article-container,
+body:has(.rs-studies) .bd-footer,
+body:has(.rs-studies) .bd-footer-content,
+body:has(.rs-studies) .bd-footer-article { background: transparent !important; border-color: transparent !important; }
+body:has(.rs-studies) .bd-article,
+body:has(.rs-studies) .bd-footer { color: rgba(255, 255, 255, 0.88); }
+body:has(.rs-studies) .bd-article h1,
+body:has(.rs-studies) .bd-article h2,
+body:has(.rs-studies) .bd-breadcrumbs,
+body:has(.rs-studies) .bd-breadcrumbs a { color: #ffffff !important; }
+body:has(.rs-studies) .bd-article a:not(.rs-card):not(.rs-spot) { color: #9fd3ff; }
+body:has(.rs-studies) .bd-article .admonition {
+  background: var(--rs-pane); border: 1px solid var(--rs-pane-line); border-radius: 16px; overflow: hidden; color: #ffffff;
+  backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 32px rgba(0, 0, 0, 0.18);
+}
+body:has(.rs-studies) .bd-article .admonition > .admonition-title {
+  background: rgba(255, 255, 255, 0.1); color: #ffffff;
+}
+body:has(.rs-studies) .rs-map-note { color: rgba(255, 255, 255, 0.6); }
+body:has(.rs-studies) .prev-next-area a {
+  background: var(--rs-pane) !important; border: 1px solid var(--rs-pane-line) !important; color: #ffffff !important;
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+body:has(.rs-studies) .prev-next-area a :is(p, i) { color: #ffffff !important; }
+body:has(.rs-studies) .bd-footer a { color: #9fd3ff; }
+body:has(.rs-studies) .bd-header {
+  background: rgba(20, 62, 100, 0.45) !important; border-color: var(--rs-pane-line) !important;
+  backdrop-filter: blur(18px) saturate(1.4) !important; -webkit-backdrop-filter: blur(18px) saturate(1.4) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 28px rgba(0, 0, 0, 0.18) !important;
+}
+body:has(.rs-studies) .bd-header :is(.nav-link, .navbar-brand, .navbar-brand p, .btn, .pst-navbar-icon, .theme-switch, svg, i) { color: #ffffff !important; }
+.rs-atlas.rs-full .rs-mapcard {
+  background: rgba(14, 50, 85, 0.6); border-color: rgba(255, 255, 255, 0.26); color: #ffffff !important; outline-color: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+.rs-atlas.rs-full .rs-mapcard:focus { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35); }
+.rs-atlas.rs-full .rs-mapcard-art { opacity: 0.88; }
+.rs-tip { background: rgba(14, 50, 85, 0.6); border: 1px solid rgba(255, 255, 255, 0.24); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.rs-atlas.rs-full .rs-mapcard p { color: rgba(255, 255, 255, 0.78); }
+.rs-atlas.rs-full .rs-mapcard-go { color: #9fd3ff; }
+.rs-atlas.rs-full .rs-card-x { background: rgba(0, 0, 0, 0.35); color: #ffffff; }
+@media (max-width: 960px) { .rs-callout text { font-size: 16px; } }
+/* Phones: regions are too small to tap, so the cards are listed under the map. */
+@media (max-width: 560px) {
+  .rs-atlas.rs-full { height: auto; min-height: 0; padding: 1rem; }
+  .rs-atlas.rs-full > .rs-world { height: auto; }
+  .rs-atlas.rs-full > .rs-grid { position: static; width: 100%; gap: 1rem; margin-top: 1rem; pointer-events: auto; }
+  .rs-atlas.rs-full .rs-mapcard { grid-area: auto; width: 100%; opacity: 1; visibility: visible; transform: none; }
+  .rs-card-x { display: none; }
 }

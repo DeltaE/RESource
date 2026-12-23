@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notes/config';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -489,9 +491,33 @@ can explicitly append entries with <code class="docutils literal notranslate"><s
 <span class="w">      </span><span class="nt">geojson</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">policy.geojson</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">$update</span></code> changes one item of a list by its <code class="docutils literal notranslate"><span class="pre">name</span></code> and keeps the rest; an unknown name is
+an error:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">custom_land_layers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">vectors</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">$update</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">regional_policy_layer</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="nv">flag</span><span class="p p-Indicator">}</span>
+</pre></div>
+</div>
 <p>Top-level keys not declared by the base, incompatible mapping/value types, missing
 base files, and inheritance cycles are rejected. Relative <code class="docutils literal notranslate"><span class="pre">extends</span></code> paths resolve
 from the declaring file.</p>
+</section>
+<section id="rules-for-one-region">
+<h3>Rules for one region<a class="headerlink" href="#rules-for-one-region" title="Link to this heading">#</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">region_overrides.&lt;region</span> <span class="pre">code&gt;</span></code> holds a partial configuration that is merged for that
+region only, with the same rules. A custom land layer with <code class="docutils literal notranslate"><span class="pre">regions:</span> <span class="pre">[R1,</span> <span class="pre">R2]</span></code> is used only
+in those regions. Optional grid routing is set in <code class="docutils literal notranslate"><span class="pre">infrastructure.routing</span></code>, so a regional
+routing rule is an override of that section. All keys and an example are in
+<a class="reference external" href="https://github.com/DeltaE/RESource/blob/main/config/README.md"><code class="docutils literal notranslate"><span class="pre">config/README.md</span></code></a>.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">region_overrides</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">R1</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">infrastructure</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">routing</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">barriers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">layer</span><span class="p">:</span><span class="w"> </span><span class="nv">r1_heritage_zone</span><span class="p p-Indicator">,</span><span class="nt"> reason</span><span class="p">:</span><span class="w"> </span><span class="nv">no new lines in the zone</span><span class="p p-Indicator">}</span>
+</pre></div>
+</div>
 <p>Inspect configuration resolution without running a workflow:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>resource<span class="w"> </span>config/CAN/scenarios/policy_1.yaml<span class="w"> </span>--show-config
 resource<span class="w"> </span>config/CAN/scenarios/policy_1.yaml<span class="w"> </span>--show-overrides
@@ -1161,6 +1187,7 @@ ignored repository scratch directory and are never installed as final inputs.</p
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#overview">Overview</a><ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#base-and-scenario-inheritance">Base and scenario inheritance</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#rules-for-one-region">Rules for one region</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#table-of-contents">Table of Contents</a></li>

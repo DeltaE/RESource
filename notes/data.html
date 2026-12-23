@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notes/data';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -543,6 +545,7 @@ Available data tables include: generators, substations, transmission_lines, hydr
 <li><p>⚙️ <strong>Supply_chain_mode</strong>: API-based data retrieval with local caching</p>
 <ul>
 <li><p>Grid-connection analysis uses CODERS substations when credentials and API data are available. If CODERS cannot be used, RESource falls back to transmission lines from OpenStreetMap (OSM); OSM coverage is crowd-sourced and is not equivalent to the CODERS facility-level data. OSM-derived distances use an approximate 111.32 km-per-degree conversion, so review the data source and distance assumptions when interpreting results.</p></li>
+<li><p>Without an API key, the tables saved by an earlier download (<code class="docutils literal notranslate"><span class="pre">data/downloaded_data/CODERS/network/*.pkl</span></code>) are used and the log gives their date. OSM is the fallback only when there is neither a key nor a saved table.</p></li>
 <li><p>📋 <strong>Instruction</strong>:</p>
 <ol class="arabic simple">
 <li><p><strong>API Key Setup</strong>: Create <code class="docutils literal notranslate"><span class="pre">coders_api.yaml</span></code> config file with the structure below:</p></li>

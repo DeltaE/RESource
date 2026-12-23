@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'notes/grid_routing';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -461,11 +463,21 @@ RESource store and never changes it unless asked (<code class="docutils literal 
 Western Balkan countries (WB6, CORINE 2018) and to British Columbia (BC, Canada Land Cover
 2020). Terrain multipliers and the tap cost come from Black &amp; Veatch (2014), and slope
 from the Copernicus DEM GLO-90. In WB6 routing adds a median 3–11 USD/MWh to wind screening
-LCOE. In BC, routing to substations only adds a median 119 USD/MWh, split about equally
-between slope and forest. Adding OSM transmission lines as targets halves the median spur
-(97 → 48 km), but routed LCOE stays above the store's straight-line value (+24 USD/MWh with
-a 6.18 M$ line tap). The values for water, and the
-split between route cost and connection cost are the main open items (Section 8).</p>
+LCOE. In BC, routing to substations only adds a median 74 USD/MWh, about half of it from
+slope. Adding OSM transmission lines as targets halves the median spur (97 → 48 km), but
+routed LCOE stays above the store's straight-line value (+16 USD/MWh with a 6.18 M$ line
+tap). The glacier value and the split between route cost and connection cost are the main
+open items (Sections 4.1 and 8).</p>
+</section>
+<section id="use-as-a-pipeline-step">
+<h2>Use as a pipeline step<a class="headerlink" href="#use-as-a-pipeline-step" title="Link to this heading">#</a></h2>
+<p>Routing also runs inside the workflow, after scoring, when <code class="docutils literal notranslate"><span class="pre">infrastructure.routing.enabled</span></code>
+is true or the CLI gets <code class="docutils literal notranslate"><span class="pre">--route</span></code>. Barriers and overlays are set in the configuration, per
+region through <code class="docutils literal notranslate"><span class="pre">region_overrides</span></code>; the keys are listed in <code class="docutils literal notranslate"><span class="pre">config/README.md</span></code>. The analysis
+grid uses the region's <code class="docutils literal notranslate"><span class="pre">CRS_meters</span></code>. The standalone command keeps the CRS of its land-cover
+raster (EPSG:3035 for CORINE).</p>
+<p>A cell whose centroid lies off the land cover or inside a barrier starts at the nearest
+passable pixel. That straight leg is part of the length and is reported as <code class="docutils literal notranslate"><span class="pre">snap_km</span></code>.</p>
 </section>
 <section id="purpose">
 <h2>1. Purpose<a class="headerlink" href="#purpose" title="Link to this heading">#</a></h2>
@@ -562,6 +574,10 @@ The link cost is 0 for substations and the <strong>tap cost</strong> for line pi
 route therefore weighs a nearby line tap against a farther substation.</p></li>
 <li><p>Where a substation and a line share a pixel, the substation wins (no tap).</p></li>
 <li><p>Cell centroids on nodata snap to the nearest valid pixel; the snap distance is added.</p></li>
+<li><p>A substation on nodata or inside a barrier connects at the nearest passable pixel, up to
+<code class="docutils literal notranslate"><span class="pre">max_target_shift_km</span></code> away (default 5 km, an assumption). That leg is added at open-land
+cost and reported as <code class="docutils literal notranslate"><span class="pre">target_shift_km</span></code>. Substations farther away are left out, with a
+warning. <code class="docutils literal notranslate"><span class="pre">route_on_cost_layer</span></code> and <code class="docutils literal notranslate"><span class="pre">shared_network</span></code> do not move targets yet.</p></li>
 </ul>
 <p><em>Rationale:</em> one search for every cell is far cheaper than one search per cell. A
 virtual source is the standard way to give targets different entry costs.</p>
@@ -664,32 +680,37 @@ first.</p></li>
 <td><p>Black &amp; Veatch (2014), Table 2-5, WECC column</p></td>
 <td><p><strong>Sourced.</strong> Mapping of land-cover classes to B&amp;V types is an analyst choice</p></td>
 </tr>
-<tr class="row-even"><td><p>Friction, classes not in B&amp;V</p></td>
-<td><p>water 5, sea 20, glaciers / snow and ice 10, airports 10</p></td>
+<tr class="row-even"><td><p>Friction, water</p></td>
+<td><p>5 (inland water), 20 (sea)</p></td>
 <td><p>analyst</p></td>
-<td><p><strong>Unsourced</strong></p></td>
+<td><p><strong>Below the only published value found:</strong> NREL reVX sets every open-water cell to 10 (<code class="docutils literal notranslate"><span class="pre">WATER_MULT</span></code>, Section 4.1). No source for a separate sea value</p></td>
 </tr>
-<tr class="row-odd"><td><p>Tap cost (B6)</p></td>
+<tr class="row-odd"><td><p>Friction, glaciers / snow and ice, airports</p></td>
+<td><p>10</p></td>
+<td><p>analyst</p></td>
+<td><p><strong>Unsourced.</strong> No routing tool or cost guide reviewed gives one; reVX leaves perennial ice at 1 (Section 4.1)</p></td>
+</tr>
+<tr class="row-even"><td><p>Tap cost (B6)</p></td>
 <td><p>6.18 M$ central; swept 0–20 M$</p></td>
 <td><p>derived from B&amp;V (2014), Table 4-6: 230 kV substation base 1.706 M$ + 3 ring-bus line positions × 1.493 M$ (2014 USD)</p></td>
 <td><p>Three-position layout is an analyst design assumption</p></td>
 </tr>
-<tr class="row-even"><td><p>DEM (A10 WB6, B7 BC)</p></td>
+<tr class="row-odd"><td><p>DEM (A10 WB6, B7 BC)</p></td>
 <td><p>Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea)</p></td>
 <td><p>AWS Open Data <code class="docutils literal notranslate"><span class="pre">copernicus-dem-90m</span></code>, retrieved 15 December 2026; manifest <code class="docutils literal notranslate"><span class="pre">studies/_shared/manifests/dem/cop_dem_90.json</span></code> in the WB6 and Canada study repositories</p></td>
 <td><p>Copernicus DEM licence (free); terms not yet copied into the manifest</p></td>
 </tr>
-<tr class="row-odd"><td><p>Slope scale and combination rule</p></td>
+<tr class="row-even"><td><p>Slope scale and combination rule</p></td>
 <td><p>100 m slope, mean multiplier per pixel, max with land cover</p></td>
 <td><p>analyst choice</p></td>
 <td><p>Tested at 100, 250, 500 m: median premium changes ≤ 18 %, ranking unchanged</p></td>
 </tr>
-<tr class="row-even"><td><p>Analysis pixel</p></td>
+<tr class="row-odd"><td><p>Analysis pixel</p></td>
 <td><p>500 m (WB6), 1 km (BC)</p></td>
 <td><p>runtime and memory choice</p></td>
 <td><p>Sensitivity not tested</p></td>
 </tr>
-<tr class="row-odd"><td><p>Analysis CRS</p></td>
+<tr class="row-even"><td><p>Analysis CRS</p></td>
 <td><p>EPSG:3035 (WB6), EPSG:3005 (BC)</p></td>
 <td><p>equal-area CRS of each land-cover raster</p></td>
 <td><p>Standard</p></td>
@@ -704,19 +725,77 @@ from its 2012 edition. The previous analyst values (forest 1.5, wetland 4, urban
 are kept in the module as <code class="docutils literal notranslate"><span class="pre">ANALYST_CLC_FRICTION</span></code> and <code class="docutils literal notranslate"><span class="pre">ANALYST_CAN_LC_FRICTION</span></code> for
 comparison.</p>
 <p>Other reference points:</p>
-<ul class="simple">
-<li><p>SWITCH-WECC uses multipliers normalised so that existing lines average 1.50. reVX applies
-multipliers by slope and land use on about 90 m cells, but its values were not found.</p></li>
-<li><p>BC Hydro interconnection studies give project-specific network costs: 4.3 M$ (Elko, 2016),
-29 M$ (Long Lake, with a new 138 kV switching station), and 62–115 M$ for 2024–2025
-studies (Class 5 estimates, accuracy as wide as +150 %/−50 %). These include network
-upgrades beyond the tap, so the 6.18 M$ B&amp;V value is a lower bound for a BC connection.</p></li>
+<ul>
+<li><p>SWITCH-WECC uses multipliers normalised so that existing lines average 1.50. reVX
+multipliers are given in Section 4.1.</p></li>
+<li><p>BC Hydro system impact studies (SIS) give non-binding estimates of the network upgrade cost
+for each project, in CAD:</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<thead>
+<tr class="row-odd"><th class="head"><p>Project</p></th>
+<th class="head"><p>Report</p></th>
+<th class="head"><p>Size, POI</p></th>
+<th class="head"><p>Scope</p></th>
+<th class="head"><p>Network upgrade cost</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Long Lake Hydro</p></td>
+<td><p>ASP2010-T053, August 2010</p></td>
+<td><p>34.2 MW, new 138 kV switching station on 1L381</p></td>
+<td><p>switching station, protection, 3 MVAr capacitor</p></td>
+<td><p>29.0 M$</p></td>
+</tr>
+<tr class="row-odd"><td><p>Queue 9b (name redacted)</p></td>
+<td><p>TGI 2025-08 SIS, 20 August 2025</p></td>
+<td><p>197.2 MW (189.3 MW injection), new 230 kV switching station on 2L154</p></td>
+<td><p>switching station, re-termination of 2L154</p></td>
+<td><p>76.8 M$ (+100 %/−35 %)</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Both were read from the PDFs on 22 December 2026. Two earlier figures, 4.3 M$ (Elko, 2016)
+and 62–115 M$ for 2024–2025 studies, were not checked again and are <strong>[SOURCE NEEDED]</strong>.
+The estimates include work beyond the tap, so the 6.18 M$ B&amp;V value is a lower bound for
+a BC connection. In 2025 dollars the Queue 9b tap costs about 12 times the B&amp;V value,
+before currency and inflation adjustment.</p>
+</li>
 </ul>
+<section id="published-water-wetland-and-ice-multipliers">
+<h3>4.1 Published water, wetland and ice multipliers<a class="headerlink" href="#published-water-wetland-and-ice-multipliers" title="Link to this heading">#</a></h3>
+<p>NREL reVX (<code class="docutils literal notranslate"><span class="pre">NatLabRockies/reVX</span></code>, read 22 December 2026, <code class="docutils literal notranslate"><span class="pre">main</span></code> at commit <code class="docutils literal notranslate"><span class="pre">c920d2a</span></code>) is the only
+routing tool found that publishes a water value:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">config/constants.py</span></code>: <code class="docutils literal notranslate"><span class="pre">WATER_MULT</span> <span class="pre">=</span> <span class="pre">10.0</span></code> for NLCD class 11 (open water). In
+<code class="docutils literal notranslate"><span class="pre">layers/dry_cost_creator.py</span></code> it is set last and replaces land use and slope. The comment
+explains why: this avoids &quot;super high multipliers at water body boundaries next to steep
+slopes&quot;.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">config/iso_multipliers.json</span></code>, wetland: TEPPC (WECC) 1.2, MISO 1.8, Southeast 1.33,
+SCE 2. The TEPPC set equals B&amp;V Table 2-5 (forest 2.25, urban 1.59, slope 1.4 above 2 % and
+1.75 above 8 %).</p></li>
+<li><p>Perennial ice and snow (NLCD 12) and barren land have no class in <code class="docutils literal notranslate"><span class="pre">land_use_classes.json</span></code>.
+<code class="docutils literal notranslate"><span class="pre">_compute_land_use_mult</span></code> leaves such cells at 1 (&quot;Land classes without specified
+multipliers are left a 1&quot;).</p></li>
+<li><p>reVX <strong>multiplies</strong> land use by slope. This add-on takes the <strong>maximum</strong> of the two
+(Section 3.1), which is lower on steep forest.</p></li>
+</ul>
+<p>PNNL geopath's example configuration uses the same B&amp;V values (wetland 1.2, forest 2.25,
+barren 1.05) and sets water and perennial ice to 1. It is a quick-start example for a window
+in the Appalachians, not a calibrated study, so it is not used as a source.</p>
+<p>The MISO Transmission Cost Estimation Guide has a terrain multiplier section (2.4). Its values
+could not be read from the copies found and are not used.</p>
+<p>Consequence: water 5 is half the reVX value, and the glacier value of 10 has no published
+support. reVX sets ice to 1, but that reflects the absence of glaciers from its scope, not a
+measured cost.</p>
+</section>
 </section>
 <section id="results-summary">
 <h2>5. Results summary<a class="headerlink" href="#results-summary" title="Link to this heading">#</a></h2>
 <p>All results use the B&amp;V multipliers and the slope term (re-executed 15 December 2026).
-Values without slope (B&amp;V land cover only) are in brackets.</p>
+Values without slope (B&amp;V land cover only) are in brackets. BC rows: store
+<code class="docutils literal notranslate"><span class="pre">PYPSA_BC_2025_V5_2025_20261216</span></code>, water friction 10, rerun 22 December 2026; bracketed BC values
+are from the earlier store and water 5, not rerun.</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Case</p></th>
@@ -736,25 +815,25 @@ Values without slope (B&amp;V land cover only) are in brackets.</p>
 <tr class="row-odd"><td><p>BC, substations only</p></td>
 <td><p>97 / 87 [103 / 87]</p></td>
 <td><p>1.85 [1.33]</p></td>
-<td><p>+119 (+362), routed − straight [+67 (+215)]</p></td>
-<td><p>ρ ≥ 0.99; 88 % (wind) / 91 % (solar) of cheapest 20 % kept</p></td>
+<td><p>+74 (+224), routed − straight [+67 (+215)]</p></td>
+<td><p>ρ ≥ 0.99; 87 % (wind) / 90 % (solar) of cheapest 20 % kept</p></td>
 </tr>
 <tr class="row-even"><td><p>BC, + OSM lines, tap 0</p></td>
-<td><p>48 / 46 [52 / 46]</p></td>
+<td><p>48 / 44 [52 / 46]</p></td>
 <td><p></p></td>
-<td><p>+21 (+187), routed − store [+0.5]</p></td>
+<td><p>+14 (+115), routed − store [+0.5]</p></td>
 <td><p>86 % of cells tap a line</p></td>
 </tr>
 <tr class="row-odd"><td><p>BC, + OSM lines, tap 6.18 M$ (B&amp;V)</p></td>
-<td><p>48 / 46</p></td>
+<td><p>48 / 44</p></td>
 <td><p></p></td>
-<td><p>+24 (+190), routed − store [+3.1]</p></td>
-<td><p>84 % tap a line</p></td>
+<td><p>+16 (+119), routed − store [+3.1]</p></td>
+<td><p>83 % tap a line</p></td>
 </tr>
 <tr class="row-even"><td><p>BC, + OSM lines, tap 20 M$</p></td>
-<td><p>48 / 46</p></td>
+<td><p>48 / 44</p></td>
 <td><p></p></td>
-<td><p>+29 (+195), routed − store [+8.3]</p></td>
+<td><p>+22 (+126), routed − store [+8.3]</p></td>
 <td><p>78 % tap a line</p></td>
 </tr>
 </tbody>
@@ -767,7 +846,8 @@ in RS to 82 % in ME). Slope exceeds the land-cover multiplier in 26 % of BC pixe
 the detour factor <em>falls</em> with slope (BC median 1.14 → 1.09) while the cost per km rises.</p>
 <p><strong>Slope scale.</strong> Slope was also measured at 250 m and 500 m (script
 <code class="docutils literal notranslate"><span class="pre">studies/_shared/scripts/grid_routing_slope_scale.py</span></code> in the WB6 and Canada study repositories; outputs in
-<code class="docutils literal notranslate"><span class="pre">outputs/grid_routing/slope_scale/</span></code>):</p>
+<code class="docutils literal notranslate"><span class="pre">outputs/grid_routing/slope_scale/</span></code>). The BC rows come from the earlier store with water 5 and
+were not rerun; the BC table above has the current values:</p>
 <div class="pst-scrollable-table-container"><table class="table">
 <thead>
 <tr class="row-odd"><th class="head"><p>Region</p></th>
@@ -826,11 +906,16 @@ slightly, because routes shift), and at least 90 % of the cheapest fifth of cell
 cheapest fifth. The 100 m setting is kept as the default; it is the most conservative (highest
 cost) of the three.</p>
 <p><strong>Sensitivity.</strong> The friction sweep scales land-cover multipliers only. With land cover
-ignored (<em>k</em> = 0) the BC premium is +62 USD/MWh, which is the slope term alone; forest ×2
-gives +164, ×0.5 gives +87. The tap cost matters less than terrain: going from 0 to 20 M$
-adds 8 USD/MWh at the median.</p>
+ignored (<em>k</em> = 0) the BC premium is +39 USD/MWh, which is the slope term alone; forest ×2
+gives +105, ×0.5 gives +55. Water ×2 (20) adds 1 USD/MWh at the median and ×0.5 (5) removes</p>
+<ol class="arabic simple">
+<li><p>The tap cost matters less than terrain: going from 0 to 20 M$ adds 8 USD/MWh at the median.</p></li>
+</ol>
 <p>Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.</p>
+<p>A BC evidence note with a figure and its explanation is kept in the Canada study repository,
+<code class="docutils literal notranslate"><span class="pre">studies/2026-CAN/technical_note/grid_routing_BC_evidence.md</span></code>. Study results stay outside this
+public repository.</p>
 <p>The notebooks (<code class="docutils literal notranslate"><span class="pre">WB6_grid_routing.ipynb</span></code>, <code class="docutils literal notranslate"><span class="pre">BC_grid_routing.ipynb</span></code>),
 figures and earlier outputs (analyst friction values; B&amp;V without slope) are in the study
 repositories <a class="reference external" href="https://github.com/eliasinul/VRE_studies_WB6">VRE_studies_WB6</a> (<code class="docutils literal notranslate"><span class="pre">notebooks/studies_WB6/</span></code>) and
@@ -864,7 +949,8 @@ WB6 and BC.</p></li>
 <ol class="arabic simple">
 <li><p><strong>The class mapping and the water, snow and ice values are assumptions.</strong> B&amp;V gives
 terrain types, not land-cover classes. It has no class for open water, sea, glaciers or
-airports.</p></li>
+airports. The only published water value found is reVX's 10, twice the value used here
+(Section 4.1). No published glacier value was found.</p></li>
 <li><p><strong>The tap layout is a design assumption.</strong> The tap cost is derived from B&amp;V unit costs for
 a three-position ring bus at 230 kV. BC Hydro project studies are much higher, because
 they include network upgrades.</p></li>
@@ -1023,10 +1109,19 @@ power system using open data. <em>Scientific Data</em> 7, 19.
 <a class="reference external" href="https://rael.berkeley.edu/old_drupal/sites/default/files/SWITCH-WECC_Documentation_October_2013.pdf">https://rael.berkeley.edu/old_drupal/sites/default/files/SWITCH-WECC_Documentation_October_2013.pdf</a></p></li>
 <li><p>Land use trade-offs in decarbonization of electricity generation in the American West
 (Black &amp; Veatch terrain multipliers reported): <a class="reference external" href="https://arxiv.org/pdf/2211.05062">https://arxiv.org/pdf/2211.05062</a></p></li>
-<li><p>BC Hydro interconnection studies, for example Long Lake SIS:
-<a class="reference external" href="https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf">https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf</a>;
-2025 queue 9b SIS:
+<li><p>BC Hydro (2010). <em>Long Lake Hydro Project: Interconnection System Impact Study.</em> Report
+ASP2010-T053, August 2010. Network upgrade estimate 29.0 M$.
+<a class="reference external" href="https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf">https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf</a></p></li>
+<li><p>BC Hydro (2025). <em>Interconnection System Impact Study Report, Queue 9b.</em> Letter dated
+20 August 2025. Network upgrade estimate 76.8 M$, accuracy +100 %/−35 %.
 <a class="reference external" href="https://app.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/2025/tgi-2025-08-queue-9b-system-impact-study.pdf">https://app.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/2025/tgi-2025-08-queue-9b-system-impact-study.pdf</a></p></li>
+<li><p>NREL reVX, least-cost transmission: <code class="docutils literal notranslate"><span class="pre">reVX/least_cost_xmission/config/constants.py</span></code>
+(<code class="docutils literal notranslate"><span class="pre">WATER_MULT</span></code>), <code class="docutils literal notranslate"><span class="pre">config/iso_multipliers.json</span></code>, <code class="docutils literal notranslate"><span class="pre">layers/dry_cost_creator.py</span></code>.
+<a class="github reference external" href="https://github.com/NatLabRockies/reVX">NatLabRockies/reVX</a> (commit <code class="docutils literal notranslate"><span class="pre">c920d2a</span></code>, read 22 December 2026);
+constant documented at
+<a class="reference external" href="https://natlabrockies.github.io/reVX/_autosummary/reVX.least_cost_xmission.config.constants.WATER_MULT.html">https://natlabrockies.github.io/reVX/_autosummary/reVX.least_cost_xmission.config.constants.WATER_MULT.html</a></p></li>
+<li><p>PNNL geopath, example configuration <code class="docutils literal notranslate"><span class="pre">example_data/config.toml</span></code>:
+<a class="github reference external" href="https://github.com/pnnl/geopath">pnnl/geopath</a></p></li>
 </ul>
 </section>
 </section>
@@ -1079,6 +1174,7 @@ power system using open data. <em>Scientific Data</em> 7, 19.
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#abstract">Abstract</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#use-as-a-pipeline-step">Use as a pipeline step</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#purpose">1. Purpose</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#comparable-tools-and-studies">2. Comparable tools and studies</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#method">3. Method</a><ul class="pst-show_toc_level nav section-nav flex-column">
@@ -1090,7 +1186,10 @@ power system using open data. <em>Scientific Data</em> 7, 19.
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sensitivity-and-extensions">3.6 Sensitivity and extensions</a></li>
 </ul>
 </li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs-and-provenance">4. Inputs and provenance</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#inputs-and-provenance">4. Inputs and provenance</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#published-water-wetland-and-ice-multipliers">4.1 Published water, wetland and ice multipliers</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#results-summary">5. Results summary</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#verification">6. Verification</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#limitations">7. Limitations</a></li>

@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'sections/testing';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
@@ -516,51 +518,63 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>The wind CF_low/CF_high filter sets capacity to 0 outside the band and keeps the raw value. The filter is opt-in and idempotent.</p></td>
 <td><p>Band 0.15–1.0 on capacities [5, 6, 7, 8] gives [0, 6, 7, 0]. <code class="docutils literal notranslate"><span class="pre">potential_capacity_wind_unfiltered</span></code> keeps [5, 6, 7, 8], and re-filtering starts from those values.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_capacity_haircut_application.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_system_losses.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">system_losses</span></code> scales every hour and the mean, for wind and solar. A percentage, a negative or a non-number is rejected. A value of 0 keeps existing stores current.</p></td>
+<td><p>Hours [1.0, 0.5, 0.0] with losses of 0.2 give [0.8, 0.4, 0.0].</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_capacity_haircut_application.py</span></code></p></td>
 <td><p>Capacity haircuts are applied exactly once (store and dashboard). Stale data is flagged and never partly adjusted.</p></td>
 <td><p>Applying solar 0.8 <strong>twice</strong> to [100, 50] MW still gives [80, 40]. The raw <code class="docutils literal notranslate"><span class="pre">cells</span></code> table is unchanged; adjusted values go to <code class="docutils literal notranslate"><span class="pre">capacity_haircuts/</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_ids.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cluster_ids.py</span></code></p></td>
 <td><p>Cell ID format <code class="docutils literal notranslate"><span class="pre">{Region}_{x}_{y}</span></code> and its side effects. Spatial K-means labels are 1-based, deterministic, and k is capped at the number of rows.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">('British</span> <span class="pre">Columbia',</span> <span class="pre">-123.5,</span> <span class="pre">49.25)</span></code> gives <code class="docutils literal notranslate"><span class="pre">BritishColumbia_-123.5_49.25</span></code>. Two groups of 3 points 10° apart with k=2 give two clean clusters.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cost_bands.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_cost_bands.py</span></code></p></td>
 <td><p>Capacity cost bands (<code class="docutils literal notranslate"><span class="pre">RESource.cost_bands.capacity_bands</span></code>): a supply curve is cut into k = min(max_bands, ⌊total ÷ minimum⌋) bands of near-equal capacity; indivisible units (e.g. ERA5 cells made of several pieces) stay whole; bands under the minimum merge into the neighbour of closer cost; a total under the minimum gives no band; bad inputs are rejected</p></td>
 <td><p>Ten units of 100 MW at ten costs give five bands of 200 MW (100 MW minimum, at most five bands). Units of 300, 50 and 300 MW at 10, 20 and 30 USD/MWh give bands [1, 1, 2]: the 50 MW middle band is under the 100 MW minimum and joins the cheaper neighbour on a tie.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_cluster_profiles.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_cluster_profiles.py</span></code></p></td>
 <td><p>Dashboard cluster profiles follow the cluster settings and capacity weights, combine stores only when their hours match, and leave missing values out of hourly weights</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_workflow_clustering.py</span></code></p></td>
 <td><p>Clustering runs only when requested, and the CLI and multi-year runs pass that choice through</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_atb_cost_year.py</span></code></p></td>
 <td><p>The NREL ATB cost year comes from config, defaults to the previous behaviour, and must be an integer</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_land_analytics.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_dash_land_analytics.py</span></code></p></td>
 <td><p>Land-class images count only valid pixels inside the boundary. The land version changes when config or region changes.</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_routing.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_routing.py</span></code></p></td>
 <td><p>Least-cost grid routes go around barriers and high-friction land, slope and tap costs move the connection point, and voltages are read correctly</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_implied_capex.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_routing_step.py</span></code></p></td>
+<td><p>Routing set in the config: barriers, buffers and overlays act as declared, a region override applies only there, missing layers stop the run, and existing store tables are unchanged</p></td>
+<td><p>A cell 10 km from the substation routes 10 km. A wall with one gap 5 rows up gives 10√2 = <strong>14.14 km</strong>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_routing_audit.py</span></code></p></td>
+<td><p>The routing audit prices stored routes like the router does, and finds planted errors: wrong cost, length or target, a crossed barrier, a gap, a missing line</p></td>
+<td><p>A 4 km route with its last two pixels at factor 5 costs 1 + 1 + 3 + 5 = 10 km</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_implied_capex.py</span></code></p></td>
 <td><p>The capital cost implied by a tariff inverts the screening LCOE</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_model_costs.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_model_costs.py</span></code></p></td>
 <td><p>Annualised costs in the cluster export: capital recovery factor, per-mile to per-km conversion, small clusters dropped, no currency invented in the metadata</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_reality.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_reality.py</span></code></p></td>
 <td><p>Reality checks: plants in excluded cells are flagged, road distance and grid capacity are read with units and time zones, and files without a CRS are refused</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_tenures.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_audit_tenures.py</span></code></p></td>
 <td><p>The share of a cell under Crown land tenures counts overlapping tenures once</p></td>
 <td><p>Two tenures covering 0–500 m and 250–750 m of a 1 km² cell give a share of <strong>0.75</strong>.</p></td>
 </tr>
@@ -579,8 +593,8 @@ ignores. They wait for a maintainer decision and are not collected
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_sources.py</span></code></p></td>
-<td><p>Exactly one ERA5 source per config (<code class="docutils literal notranslate"><span class="pre">era5</span></code> = CDS or <code class="docutils literal notranslate"><span class="pre">era5-edh</span></code> = Earth Data Hub). There is no silent fallback between them, and the key-loading order is fixed.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">module:</span> <span class="pre">[era5,</span> <span class="pre">era5-edh]</span></code> is rejected.</p></td>
+<td><p>ERA5 sources are tried in the listed order (<code class="docutils literal notranslate"><span class="pre">era5-edh</span></code> = Earth Data Hub, <code class="docutils literal notranslate"><span class="pre">era5</span></code> = CDS). A fallback always warns and never mixes two sources in one file. A single name allows no fallback, and the key-loading order is fixed.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">module:</span> <span class="pre">[era5-edh,</span> <span class="pre">era5]</span></code> with no key warns and uses CDS.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_retry.py</span></code></p></td>
 <td><p>Temporary CDS queue-limit errors are retried. Invalid requests are not.</p></td>
@@ -602,11 +616,15 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>A cached cutout whose hours don't match the region's UTC window is rejected</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_windspeed_cells.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_cutout_prepared.py</span></code></p></td>
+<td><p>A complete cutout is recognised as prepared whatever the pandas text type or feature order, and one with a missing feature is not</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_era5_windspeed_cells.py</span></code></p></td>
 <td><p>Each cell gets the mean wind speed of its own ERA5 pixel, and a cell off the grid gets NaN</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_climate_projection.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_climate_projection.py</span></code></p></td>
 <td><p>Climate-model change factors: monthly ratios, members without data dropped, corner cases chosen from the ensemble, only wind is scaled</p></td>
 <td><p>Annual changes of −3, −1, 0, 1 and 4 % give low, mid and high members at −3, 0 and 4 %.</p></td>
 </tr>
@@ -632,45 +650,53 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>Each run records software versions, git state and the turbine model in the store <code class="docutils literal notranslate"><span class="pre">_meta</span></code>; outside git the git fields are empty</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_step_cache.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_region_rules.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">region_overrides</span></code> and layer <code class="docutils literal notranslate"><span class="pre">regions</span></code> change only the named region, reach the parser, the step cache, the provenance and the CLI, and wrong codes are rejected</p></td>
+<td><p>Base appends one rule and the scenario another: the region gets both.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_step_cache.py</span></code></p></td>
 <td><p>A pipeline step is skipped only if its config keys are unchanged <strong>and</strong> its output is in the store</p></td>
 <td><p>Changing the grid resolution from 0.25 to 0.1 forces <code class="docutils literal notranslate"><span class="pre">grid_cells</span></code> to rerun. Toggling a plot-only option doesn't.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_grid_distance.py</span></code></p></td>
 <td><p>Cell-to-grid distances are geodesic, and the connection point lies on the nearest line</p></td>
 <td><p>1° of longitude is 111.3 km at the equator, 102.0 km at Dhaka, 73.1 km at 49°N and 55.8 km at 60°N.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_lands_helpers.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_lands_helpers.py</span></code></p></td>
 <td><p>Vector buffers, conversion of class rasters to uint8 (nodata → 255) and sampling classes at points</p></td>
 <td><p>A 1 km square with a 100 m buffer covers 1.4314 km². int16 nodata −9999 becomes 255, not class 241.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_utility_helpers.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_utility_helpers.py</span></code></p></td>
 <td><p>Cell and site IDs, path creation, pickle and JSON round trips, duration format</p></td>
 <td><p>Regions [A, B, A] give site IDs A_1, A_2, B_1.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_store.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_store.py</span></code></p></td>
 <td><p>Rasters stored in HDF5 keep their CRS, transform and values</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_existing_plants.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_existing_plants.py</span></code></p></td>
 <td><p>Existing-plant lists: names are normalised and empty cells stay empty; unusable rows are rejected with their CSV line number; each store gets only its own region's plants, the table is replaced (or removed for an empty selection) with its source recorded; the CLI reports plants outside the boundary; the dashboard summary reads the table when present</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_browser_reader.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_browser_reader.py</span></code></p></td>
 <td><p>The dashboard's HDF5 reader (no PyTables) returns exactly what <code class="docutils literal notranslate"><span class="pre">pandas.read_hdf</span></code> returns</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_download_utility.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_download_utility.py</span></code></p></td>
 <td><p>Downloads are atomic and skipped when the file exists. Active configs keep custom layers under <code class="docutils literal notranslate"><span class="pre">data/downloaded_data/custom_land_layers/</span></code>.</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_gaez_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gwa_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gadm_storage.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_gaez_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gwa_temporary_storage.py</span></code>, <code class="docutils literal notranslate"><span class="pre">test_gadm_storage.py</span></code></p></td>
 <td><p>Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary.</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_clip_output.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_raster_clip_output.py</span></code></p></td>
 <td><p>Clipped rasters can be written to a separate output directory. Clipping requires a projected CRS and reprojects to the requested regional CRS (regression for the land-cover projection bug).</p></td>
 <td><p>—</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_boundary_remove_areas.py</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">remove_areas</span></code> takes wrongly assigned areas out of a region and leaves the rest unchanged. A missing file, or areas that don't overlap the region, stop the run.</p></td>
+<td><p>Removing two islands from three regions leaves mainland and coast.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_osm_pbf.py</span></code></p></td>
 <td><p>OSM tags are read from a local <code class="docutils literal notranslate"><span class="pre">.pbf</span></code> with exact value matching and boundary clipping</p></td>
@@ -692,11 +718,15 @@ ignores. They wait for a maintainer decision and are not collected
 <td><p>A cell sliver smaller than one GWA pixel takes the value at its representative point</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_custom_land_layers.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_gwa_mapping_bounds.py</span></code></p></td>
+<td><p>Preselecting wind-atlas pixels by bounding box gives exactly the same cell means, including pixels on a cell edge</p></td>
+<td><p>—</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_custom_land_layers.py</span></code></p></td>
 <td><p>Land layers set in the config: tiles, archives, reclassification, flags and buffers</p></td>
 <td><p>—</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_data_manifest.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_data_manifest.py</span></code></p></td>
 <td><p>The per-run data manifest lists the files used and what depends on them</p></td>
 <td><p>—</p></td>
 </tr>
@@ -774,16 +804,19 @@ ignores. They wait for a maintainer decision and are not collected
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_hello_world.py</span></code></p></td>
 <td><p>Package metadata and entry points are installed</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_quality.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_logo.py</span></code></p></td>
+<td><p>The Dash logos are the same files as the website's, and the page can crop them</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_dash_quality.py</span></code></p></td>
 <td><p>The Quality tab flags impossible values and existing plants in unlikely cells</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_layer_stack.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_layer_stack.py</span></code></p></td>
 <td><p>The oblique layer-stack figure keeps rasters and vectors aligned and north correct</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_pack_figures.py</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_pack_figures.py</span></code></p></td>
 <td><p>Figures for an exported pack are written without a store</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">test_zotero_sync.py</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">test_zotero_sync.py</span></code></p></td>
 <td><p>DOIs are extracted, normalised and matched to library items</p></td>
 </tr>
 </tbody>

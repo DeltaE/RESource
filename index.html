@@ -32,7 +32,8 @@
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="_static/css/resource.css?v=3f4c790a" />
+    <link rel="stylesheet" type="text/css" href="_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -46,7 +47,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'index';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="_static/js/resource.js?v=2993934c"></script>
+    <script defer="defer" src="_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
@@ -421,7 +423,7 @@
 <div class="rs-stats">
   <div class="rs-stat"><b>2</b><span>Technologies: solar PV and land-based wind</span></div>
   <div class="rs-stat"><b>Hourly</b><span>ERA5 profiles, wind bias-corrected to GWA</span></div>
-  <div class="rs-stat"><b>372</b><span>Test functions across 68 files</span></div>
+  <div class="rs-stat"><b>430</b><span>Test functions across 76 files</span></div>
   <div class="rs-stat"><b>1 CLI</b><span><code>resource CONFIG --year YEAR</code></span></div>
 </div>
 <h2 class="rs-sec">Explore</h2>
@@ -441,11 +443,11 @@
 the configuration contract and storage, not only "the code runs". The suite runs
 offline, with no credentials, in a temporary directory.</p>
 <div class="rs-grid rs-grid-3">
-  <div class="rs-card rs-static"><span class="rs-tag">19 files</span><b>Science core</b><p>LCOE and capital recovery, capacity from land availability, GWA wind rescaling, CF filters, cluster choice and time zones, each checked against hand-worked toy inputs.</p></div>
-  <div class="rs-card rs-static"><span class="rs-tag">8 files</span><b>Weather (ERA5)</b><p>One ERA5 source per config with no silent fallback, retry only on queue limits, leap-year hour counts, and drought events that never bridge missing days.</p></div>
-  <div class="rs-card rs-static"><span class="rs-tag">21 files</span><b>Data and storage</b><p>Store round trips keep CRS and merge correctly, geodesic grid distances, atomic downloads, and step caching that reruns only when relevant config changes.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">22 files</span><b>Science core</b><p>LCOE and capital recovery, capacity from land availability, GWA wind rescaling, CF filters, cluster choice and time zones, each checked against hand-worked toy inputs.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">9 files</span><b>Weather (ERA5)</b><p>One ERA5 source per config with no silent fallback, retry only on queue limits, leap-year hour counts, and drought events that never bridge missing days.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">24 files</span><b>Data and storage</b><p>Store round trips keep CRS and merge correctly, geodesic grid distances, atomic downloads, and step caching that reruns only when relevant config changes.</p></div>
   <div class="rs-card rs-static"><span class="rs-tag">2 files · 6 snapshots</span><b>Config contract</b><p>Reviewed snapshots of resolved regional configs. Any change shows up as a key-by-key diff before it reaches a result.</p></div>
-  <div class="rs-card rs-static"><span class="rs-tag">18 files</span><b>CLI and reporting</b><p>Exit codes, logging, run folders, provenance and timing reports, notebooks and packaged assets behave the same on every machine.</p></div>
+  <div class="rs-card rs-static"><span class="rs-tag">19 files</span><b>CLI and reporting</b><p>Exit codes, logging, run folders, provenance and timing reports, notebooks and packaged assets behave the same on every machine.</p></div>
   <div class="rs-card rs-static"><span class="rs-tag">Regression guard</span><b>Bugs stay fixed</b><p>Every fixed defect gets a regression test. A known, unfixed defect is written as the correct behaviour and marked strict xfail, so it cannot change silently.</p></div>
 </div>
 <p class="rs-more"><a href="sections/testing.html">Read the full test catalogue →</a></p>

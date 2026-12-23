@@ -76,6 +76,7 @@ RESource uses the [coders](https://github.com/DeltaE/RESource/blob/main/src/RESo
     Available data tables include: generators, substations, transmission_lines, hydro_existing, wind_generators, forecasted_annual_demand
 - ⚙️ **Supply_chain_mode**: API-based data retrieval with local caching
     - Grid-connection analysis uses CODERS substations when credentials and API data are available. If CODERS cannot be used, RESource falls back to transmission lines from OpenStreetMap (OSM); OSM coverage is crowd-sourced and is not equivalent to the CODERS facility-level data. OSM-derived distances use an approximate 111.32 km-per-degree conversion, so review the data source and distance assumptions when interpreting results.
+    - Without an API key, the tables saved by an earlier download (`data/downloaded_data/CODERS/network/*.pkl`) are used and the log gives their date. OSM is the fallback only when there is neither a key nor a saved table.
     - 📋 **Instruction**:
         1. **API Key Setup**: Create `coders_api.yaml` config file with the structure below:
 

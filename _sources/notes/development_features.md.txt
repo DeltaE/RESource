@@ -222,7 +222,7 @@ reproduce).
   for example protected areas or military zones.
 - `friction_overlays`: `(file, multiplier)` pairs that multiply friction inside the
   shapes. Examples are a lower value along existing rights-of-way and a higher value in
-  sensitive zones. Every multiplier is an **analyst assumption** and is written to
+  sensitive zones. Where overlays overlap, the highest multiplier applies. Every multiplier is an **analyst assumption** and is written to
   `routing_meta.json`.
 - `required_headroom_mw` with `headroom=` (see 3.4): nodes whose known headroom is below
   the build size are dropped. Unknown headroom is kept by default and counted in the

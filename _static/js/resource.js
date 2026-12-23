@@ -3,28 +3,30 @@
   "use strict";
   var doc = document.documentElement;
 
-  // Tab icons, matched by label because the theme links the current tab to "#".
-  // The study websites load this file too, so their labels are listed here as well.
-  var tabIcons = {
-    "Get started": '<path d="M12 15.5 8.5 12c1-4.5 4-8.5 11.5-8.5 0 7.5-4 10.5-8 12Z"/><path d="M8.5 12H5l2-3.5 3-.5M12 15.5V19l3.5-2 .5-3M5 15.5c-1.2 1-1.5 4-1.5 5 1 0 4-.3 5-1.5"/><circle cx="15" cy="9" r="1.3"/>',
-    "User guide": '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5v-13ZM20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5v-13Z"/>',
-    "Studies": '<path d="m3 6 6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5V6ZM9 3.5V18M15 6v14.5"/>',
-    "Testing": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 13l2.5 2.5 4.5-5"/>',
-    "Developers": '<path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15"/>',
-    "Overview": '<path d="m3 11 9-7.5 9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>',
-    "RESource tool": '<path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4l8-4.6Z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/>'
-  };
-  tabIcons["All studies"] = tabIcons.Studies;
-  document.querySelectorAll(".bd-navbar-elements .nav-link").forEach(function (link) {
-    var paths = tabIcons[link.textContent.trim()];
-    if (!paths) return;
-    // The theme does not mark a tab for the home page as current, only links it to "#".
-    if (link.getAttribute("href") === "#") link.parentElement.classList.add("current");
-    if (link.classList.contains("nav-external")) link.classList.add("rs-tab-tool");
-    link.insertAdjacentHTML("afterbegin",
-      '<span class="rs-tab-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-      'stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">' + paths + "</svg></span>");
+  // The theme does not mark the home page's tab as current, only links it to "#".
+  document.querySelectorAll('.bd-navbar-elements .nav-link[href="#"]').forEach(function (link) {
+    link.parentElement.classList.add("current");
   });
+
+  // Light/dark switch: one click instead of the theme's menu. The menu's own (hidden) buttons
+  // still do the change, so the theme keeps storing the choice.
+  var switches = document.querySelectorAll(".theme-switch-container");
+  var nextMode = function () { return doc.dataset.theme === "dark" ? "light" : "dark"; };
+  var labelSwitches = function () {
+    switches.forEach(function (box) {
+      box.querySelector(".theme-switch-button").setAttribute("aria-label", "Switch to " + nextMode() + " mode");
+    });
+  };
+  switches.forEach(function (box) {
+    var button = box.querySelector(".theme-switch-button");
+    button.removeAttribute("data-bs-toggle");
+    button.classList.remove("dropdown-toggle");
+    button.addEventListener("click", function () {
+      box.querySelector('.theme-change-button[data-mode="' + nextMode() + '"]').click();
+    });
+  });
+  labelSwitches();
+  new MutationObserver(labelSwitches).observe(doc, { attributes: true, attributeFilter: ["data-theme"] });
 
   var isLanding = !!document.querySelector(".rs-hero");
   if (isLanding) {

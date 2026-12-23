@@ -31,7 +31,8 @@
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/css/resource.css?v=c21ad69b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/resource.css?v=3e62ac8c" />
+    <link rel="stylesheet" type="text/css" href="../../_static/css/glass.css?v=6a98f5bd" />
   
   <!-- So that users can add custom icons -->
   <script defer src="../../_static/scripts/fontawesome.js?digest=90905a2f556bf617f1a9"></script>
@@ -45,7 +46,8 @@
     <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = '_modules/RESource/cli';</script>
     <script>DOCUMENTATION_OPTIONS.search_as_you_type = false;</script>
-    <script defer="defer" src="../../_static/js/resource.js?v=680d697c"></script>
+    <script defer="defer" src="../../_static/js/resource.js?v=e6fc1825"></script>
+    <script defer="defer" src="../../_static/js/bar-icons.js?v=8b4897e3"></script>
     <link rel="icon" href="../../_static/logo_mark.jpg"/>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
@@ -420,7 +422,7 @@
 <span class="sd">RESource — Renewable Energy Resource Analysis Pipeline</span>
 
 <span class="sd">Usage:</span>
-<span class="sd">    resource CONFIG --year YYYY [--regions R1 R2 ...]</span>
+<span class="sd">    resource CONFIG --year YYYY [--regions R1 R2 ...] [--route]</span>
 
 <span class="sd">Arguments:</span>
 <span class="sd">    CONFIG           Path to YAML configuration file (required)</span>
@@ -889,6 +891,12 @@
         <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
         <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Run clustering and export capacity-budgeted top sites (disabled by default)&quot;</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="n">parser</span><span class="o">.</span><span class="n">add_argument</span><span class="p">(</span>
+        <span class="s2">&quot;--route&quot;</span><span class="p">,</span>
+        <span class="n">action</span><span class="o">=</span><span class="s2">&quot;store_true&quot;</span><span class="p">,</span>
+        <span class="n">help</span><span class="o">=</span><span class="s2">&quot;Route cells to the grid after scoring, as set in infrastructure.routing &quot;</span>
+        <span class="s2">&quot;(also on when infrastructure.routing.enabled is true)&quot;</span><span class="p">,</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">parser</span></div>
 
 
@@ -956,17 +964,26 @@
         <span class="n">print_error</span><span class="p">(</span><span class="s2">&quot;✗ &#39;region_mapping&#39; missing from config.&quot;</span><span class="p">)</span>
         <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">RESource.osm_pbf</span><span class="w"> </span><span class="kn">import</span> <span class="n">validate_osm_config</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">RESource.routing_step</span><span class="w"> </span><span class="kn">import</span> <span class="n">routing_settings</span>
 
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">osm_cfg</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;infrastructure&quot;</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;OSM&quot;</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="n">validate_osm_config</span><span class="p">(</span><span class="n">osm_cfg</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">osm_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;source&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;pbf&quot;</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">osm_cfg</span><span class="p">[</span><span class="s2">&quot;pbf_path&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;infrastructure.OSM.pbf_path not found: </span><span class="si">{</span><span class="n">osm_cfg</span><span class="p">[</span><span class="s1">&#39;pbf_path&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-        <span class="n">print_error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✗ </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-        <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">region_configs</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="n">code</span><span class="p">:</span> <span class="n">utils</span><span class="o">.</span><span class="n">resolve_region_config</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">code</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">config</span><span class="p">[</span><span class="s2">&quot;region_mapping&quot;</span><span class="p">]</span>
+    <span class="p">}</span>
+    <span class="k">for</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">args</span><span class="o">.</span><span class="n">regions</span> <span class="ow">or</span> <span class="n">region_configs</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">infrastructure</span> <span class="o">=</span> <span class="n">region_configs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;infrastructure&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="p">{}</span>
+            <span class="n">osm_cfg</span> <span class="o">=</span> <span class="n">infrastructure</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;OSM&quot;</span><span class="p">,</span> <span class="p">{})</span>
+            <span class="n">validate_osm_config</span><span class="p">(</span><span class="n">osm_cfg</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">osm_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;source&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;pbf&quot;</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">Path</span><span class="p">(</span><span class="n">osm_cfg</span><span class="p">[</span><span class="s2">&quot;pbf_path&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;infrastructure.OSM.pbf_path not found: </span><span class="si">{</span><span class="n">osm_cfg</span><span class="p">[</span><span class="s1">&#39;pbf_path&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">routing_settings</span><span class="p">(</span><span class="n">region_configs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">code</span><span class="p">,</span> <span class="n">config</span><span class="p">),</span> <span class="n">force</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">route</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+            <span class="n">print_error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✗ </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+            <span class="n">sys</span><span class="o">.</span><span class="n">exit</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;✗ </span><span class="si">{</span><span class="n">code</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>  <span class="c1"># stderr and exit code 1; print_error only logs here</span>
 
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">show_config</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">regions</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">regions</span><span class="p">)</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>  <span class="c1"># one region: show what its run would use</span>
+            <span class="n">config</span> <span class="o">=</span> <span class="n">region_configs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">regions</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">config</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">args</span><span class="o">.</span><span class="n">show_overrides</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">yaml</span><span class="o">.</span><span class="n">safe_dump</span><span class="p">(</span><span class="n">config_provenance</span><span class="p">,</span> <span class="n">sort_keys</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span> <span class="n">end</span><span class="o">=</span><span class="s2">&quot;&quot;</span><span class="p">)</span>
@@ -1009,6 +1026,9 @@
             <span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">&quot;Starting job region=</span><span class="si">%s</span><span class="s2"> resource=</span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">region</span><span class="p">,</span> <span class="n">resource_type</span><span class="p">)</span>
             <span class="n">t0</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
             <span class="n">builder</span> <span class="o">=</span> <span class="kc">None</span>
+            <span class="c1"># Routing reads both technologies&#39; cells, so it runs once, after the last one.</span>
+            <span class="n">is_last</span> <span class="o">=</span> <span class="n">resource_type</span> <span class="o">==</span> <span class="n">resource_types</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+            <span class="n">route</span> <span class="o">=</span> <span class="p">(</span><span class="n">args</span><span class="o">.</span><span class="n">route</span> <span class="ow">or</span> <span class="kc">None</span><span class="p">)</span> <span class="k">if</span> <span class="n">is_last</span> <span class="k">else</span> <span class="kc">False</span>
             <span class="n">utils</span><span class="o">.</span><span class="n">set_timing_context</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">region</span><span class="si">}</span><span class="s2">/</span><span class="si">{</span><span class="n">resource_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">capture_context</span> <span class="o">=</span> <span class="n">redirect_stdout</span><span class="p">(</span><span class="n">LogStream</span><span class="p">(</span><span class="n">logger</span><span class="p">,</span> <span class="n">logging</span><span class="o">.</span><span class="n">INFO</span><span class="p">))</span>
@@ -1024,6 +1044,7 @@
                         <span class="n">select_top_sites</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">cluster</span><span class="p">,</span>
                         <span class="n">make_clusters</span><span class="o">=</span><span class="n">args</span><span class="o">.</span><span class="n">cluster</span><span class="p">,</span>
                         <span class="n">clean_store</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+                        <span class="n">route</span><span class="o">=</span><span class="n">route</span><span class="p">,</span>
                     <span class="p">)</span>
                 <span class="n">region_store_path</span> <span class="o">=</span> <span class="n">builder</span><span class="o">.</span><span class="n">store</span>
                 <span class="n">elapsed</span> <span class="o">=</span> <span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">()</span> <span class="o">-</span> <span class="n">t0</span><span class="p">)</span><span class="o">.</span><span class="n">total_seconds</span><span class="p">()</span>
@@ -1077,7 +1098,7 @@
             <span class="k">try</span><span class="p">:</span>
                 <span class="n">build_region_aggregated_capacity</span><span class="p">(</span>
                     <span class="n">store_path</span><span class="o">=</span><span class="n">region_store_path</span><span class="p">,</span>
-                    <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+                    <span class="n">config</span><span class="o">=</span><span class="n">region_configs</span><span class="p">[</span><span class="n">region</span><span class="p">],</span>
                     <span class="n">region_short_code</span><span class="o">=</span><span class="n">region</span><span class="p">,</span>
                 <span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
