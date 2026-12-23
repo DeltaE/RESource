@@ -498,10 +498,20 @@ a.rs-card.rs-mapcard { padding: 0; overflow: hidden; display: flex; flex-directi
 /* Full-window atlas: resource.js stretches it to the window edges; hover shows a tip,
    a click opens the study card over the map. */
 .rs-atlas.rs-full {
-  position: relative; display: grid; place-items: center; margin-top: 0.5rem;
+  position: relative; display: grid; place-items: center; margin: 1rem 0 0;
   height: calc(100vh - var(--pst-header-height, 4rem)); min-height: 26rem;
-  padding: 1.5rem 2rem; border-radius: 0; box-shadow: none;
+  padding: 1.5rem 2rem; border-radius: 0; box-shadow: none; background: var(--rs-navy-deep);
 }
+/* Let the atlas pass the content column's clipping, as the landing hero does. */
+body:has(.rs-studies) { overflow-x: clip; }
+body:has(.rs-studies) .bd-container,
+body:has(.rs-studies) .bd-container__inner,
+body:has(.rs-studies) .bd-main,
+body:has(.rs-studies) .bd-content,
+body:has(.rs-studies) .bd-article-container,
+body:has(.rs-studies) article.bd-article,
+body:has(.rs-studies) article.bd-article > section { overflow: visible !important; contain: none; }
+body:has(.rs-studies) .bd-container__inner { max-width: none; }
 .rs-atlas.rs-full > .rs-world { width: 100%; height: 100%; max-height: 100%; }
 .rs-atlas.rs-full > .rs-grid {
   position: absolute; inset: 0; display: grid; place-items: center; margin: 0; pointer-events: none;
