@@ -71,6 +71,7 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_weather_drought.py` | Drought detection drops incomplete days, never bridges a gap of missing days, and uses a separate threshold for each month | Daily values [1, 1, NaN, 1, 1, 10, 10, 10] give two 2-day events, not one 5-day event. |
 | `test_weather_map.py` | Annual maps: circular mean for wind direction, NaN handling, fixed colour scales | — |
 | `test_cutout_time_axis.py` | A cached cutout whose hours don't match the region's UTC window is rejected | — |
+| `test_cutout_prepared.py` | A complete cutout is recognised as prepared whatever the pandas text type or feature order, and one with a missing feature is not | — |
 | `test_era5_windspeed_cells.py` | Each cell gets the mean wind speed of its own ERA5 pixel, and a cell off the grid gets NaN | — |
 | `test_climate_projection.py` | Climate-model change factors: monthly ratios, members without data dropped, corner cases chosen from the ensemble, only wind is scaled | Annual changes of −3, −1, 0, 1 and 4 % give low, mid and high members at −3, 0 and 4 %. |
 
@@ -91,11 +92,13 @@ ignores. They wait for a maintainer decision and are not collected
 | `test_download_utility.py` | Downloads are atomic and skipped when the file exists. Active configs keep custom layers under `data/downloaded_data/custom_land_layers/`. | — |
 | `test_gaez_temporary_storage.py`, `test_gwa_temporary_storage.py`, `test_gadm_storage.py` | Source files are kept, extracted global rasters are temporary, and nothing is created until it is needed. Clipping keeps valid zeros and masks cells outside the boundary. | — |
 | `test_raster_clip_output.py` | Clipped rasters can be written to a separate output directory. Clipping requires a projected CRS and reprojects to the requested regional CRS (regression for the land-cover projection bug). | — |
+| `test_boundary_remove_areas.py` | `remove_areas` takes wrongly assigned areas out of a region and leaves the rest unchanged. A missing file, or areas that don't overlap the region, stop the run. | Removing two islands from three regions leaves mainland and coast. |
 | `test_osm_pbf.py` | OSM tags are read from a local `.pbf` with exact value matching and boundary clipping | — |
 | `test_coders_fallback.py` | Grid nodes: when CODERS credentials or the API are unavailable, the code falls back to OSM. Distances are in km. | Half a degree due south near the equator is 55.29 km. |
 | `test_store_locations.py` | Stores are found under `results/` first, then in legacy locations | — |
 | `test_assets.py` | Packaged legends and mappings exist and can't be addressed with path traversal | `legend_file("../secret.csv")` raises `ValueError`. |
 | `test_gwa_fallback.py` | A cell sliver smaller than one GWA pixel takes the value at its representative point | — |
+| `test_gwa_mapping_bounds.py` | Preselecting wind-atlas pixels by bounding box gives exactly the same cell means, including pixels on a cell edge | — |
 | `test_custom_land_layers.py` | Land layers set in the config: tiles, archives, reclassification, flags and buffers | — |
 | `test_data_manifest.py` | The per-run data manifest lists the files used and what depends on them | — |
 
