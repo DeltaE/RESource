@@ -111,3 +111,14 @@ def test_routing_settings_rerun_only_the_routing_step(store, config) -> None:
     config["infrastructure"]["routing"] = {"enabled": True, "resolution_m": 500}
     cache = StepCache(store, config, "solar")
     assert [cache.is_current(step) for step in steps] == [True, True, False]
+
+
+def test_routing_reruns_when_friction_table_values_change(store, config, monkeypatch) -> None:
+    """The config names the friction table; a change to its values in code must rerun routing."""
+    from RESource import routing_step
+
+    config["infrastructure"] = {"routing": {"enabled": True, "friction_table": "can_lc_bv"}}
+    StepCache(store, config, "solar").mark_done("routing")
+    changed = {**routing_step.FRICTION_TABLES["can_lc_bv"], 18: 99.0}
+    monkeypatch.setitem(routing_step.FRICTION_TABLES, "can_lc_bv", changed)
+    assert not StepCache(store, config, "solar").is_current("routing")

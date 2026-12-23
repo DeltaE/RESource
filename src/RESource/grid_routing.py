@@ -151,6 +151,11 @@ BV_TERRAIN: dict[str, float] = {
 }
 _B = BV_TERRAIN
 
+# Open water: NREL reVX least-cost transmission, reVX/least_cost_xmission/config/constants.py,
+# WATER_MULT = 10.0 for NLCD class 11 (github.com/NatLabRockies/reVX, commit c920d2a, read
+# 22 Dec 2026). Applied to Canada Land Cover only; CORINE and WorldCover keep the analyst 5.
+REVX_WATER_MULT = 10.0
+
 # CORINE 2018 grid code -> B&V terrain type (mapping by class meaning: analyst choice)
 BV_CLC_FRICTION: dict[int, float] = {
     1: _B["urban"],  # continuous urban fabric
@@ -175,7 +180,7 @@ BV_CAN_LC_FRICTION: dict[int, float] = {
     15: _B["farmland"],
     16: _B["desert"],  # barren land
     17: _B["urban"],
-    18: ANALYST_CAN_LC_FRICTION[18],  # water: not B&V
+    18: REVX_WATER_MULT,  # water: not B&V; NREL reVX value
     19: ANALYST_CAN_LC_FRICTION[19],  # snow and ice: not B&V
 }
 

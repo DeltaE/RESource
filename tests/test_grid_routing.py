@@ -178,3 +178,11 @@ def test_worldcover_friction_uses_bv_values() -> None:
     assert BV_WORLDCOVER_FRICTION[40] == BV_TERRAIN["farmland"]
     assert BV_WORLDCOVER_FRICTION[10] == BV_TERRAIN["forested"]
     assert set(BV_WORLDCOVER_FRICTION) == {10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100}
+
+
+def test_can_land_cover_water_uses_revx_value():
+    """Canada Land Cover water (18) takes NREL reVX WATER_MULT = 10; snow and ice stay 10."""
+    from RESource import grid_routing as gr
+
+    assert gr.BV_CAN_LC_FRICTION[18] == pytest.approx(10.0)
+    assert gr.BV_CAN_LC_FRICTION[19] == pytest.approx(10.0)

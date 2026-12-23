@@ -89,7 +89,9 @@ subset invalidates that step and all downstream steps whose inputs depend on it.
 | `routing` | all sections above (it reads the finished cells table) |
 
 `infrastructure.routing` is left out of the hashes of the other steps, so a routing rule
-reruns the routing step only. The hashes use the configuration after `region_overrides`.
+reruns the routing step only. The hashes use the configuration after `region_overrides`. The routing hash also includes the values of the named `friction_table`, so a change to
+those values in `grid_routing.py` reruns routing; the first run after this change reroutes every
+store once.
 
 > **Note:** Downstream invalidation is not automatic. If you change a grid parameter
 > and want scoring to reflect the new geometry, either pass `clean_store=True` to

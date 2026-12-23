@@ -195,6 +195,25 @@ class StepCache:
             subset["infrastructure"] = {
                 k: v for k, v in subset["infrastructure"].items() if k != "routing"
             }
+        # The config only names the friction table; hash its values so a change in code reruns.
+        if step == "routing":
+            routing = (subset.get("infrastructure") or {}).get("routing") or {}
+            if routing.get("friction_table"):
+                from RESource.routing_step import FRICTION_TABLES
+
+                subset["__friction_values__"] = FRICTION_TABLES.get(routing["friction_table"])
+        # No losses equals an absent key, so stores made before the key existed stay current.
+        technology = subset.get("technology")
+        if isinstance(technology, dict) and isinstance(technology.get("resource_specs"), dict):
+            subset["technology"] = {
+                **technology,
+                "resource_specs": {
+                    tech: {k: v for k, v in spec.items() if k != "system_losses" or v}
+                    if isinstance(spec, dict)
+                    else spec
+                    for tech, spec in technology["resource_specs"].items()
+                },
+            }
         # Include resource_type so a config change to turbines only invalidates
         # the affected resource, not both wind and solar.
         subset["__resource_type__"] = self.resource_type

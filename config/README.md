@@ -120,6 +120,7 @@ adding or renaming a config field.
 | `cell_static_CF_tolerance` | fraction (0–1) | Solar-only; capacity-factor homogeneity tolerance within a cell |
 | `cell_capacity_tolerance` | fraction (0–1) | Allowed deviation in cell capacity during disaggregation |
 | `WCSS_tolerance` | fraction (0–1) | Within-cluster sum-of-squares convergence tolerance for clustering |
+| `system_losses` | fraction (0 to below 1) | Share of gross output lost to wakes, downtime, electrical losses and the like. Every hour of the capacity-factor series is multiplied by `1 - system_losses`. Absent or 0: gross output, as before. Example: NREL's [2025 ATB](https://atb.nlr.gov/electricity/2025/Land-Based_Wind) assumes 0.178 for the 2023 market-average land-based turbine. Do not also apply a loss factor downstream |
 | `CF_low` / `CF_high` | fraction (0–1) | Wind-only; valid capacity-factor range used to filter turbine curves |
 
 ### `filters.<solar|wind>`

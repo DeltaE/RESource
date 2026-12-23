@@ -18,6 +18,23 @@ from RESource.tech import OEDBTurbines
 PRINT_LEVEL_BASE = 1
 
 
+def system_losses(spec: dict, resource_type: str) -> float:
+    """Return ``system_losses`` of a resource spec: the share of gross output lost (0 if unset).
+
+    Raises:
+        ValueError: not a number from 0 up to, but not including, 1 (17.8 % is 0.178).
+    """
+    value = spec.get("system_losses")
+    if value is None:
+        return 0.0
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 <= value < 1:
+        raise ValueError(
+            f"technology.resource_specs.{resource_type}.system_losses must be a fraction "
+            f"from 0 to below 1, got {value!r}"
+        )
+    return float(value)
+
+
 @dataclass
 class Timeseries(AttributesParser):
     """
@@ -204,6 +221,15 @@ class Timeseries(AttributesParser):
         # - WIND profile will be stored under same index to generate a synthetic hybrid availability (correlational) profile.
 
         # here, "_CF_ts_df_" will provide same data formate alike .to_pandas() method, just have to use "_CF_ts_df_.PV"  ("solar" or "wind" is the xarray name)
+
+        # Every hour is scaled, so the profiles, their means and the LCOE stay consistent.
+        losses = system_losses(self.resource_disaggregation_config, self.resource_type)
+        if losses:
+            utils.print_update(
+                level=PRINT_LEVEL_BASE + 1,
+                message=f"{__name__}| Reducing {self.resource_type} output by {losses:.1%} system losses",
+            )
+            self._CF_ts_df_ = self._CF_ts_df_ * (1 - losses)
 
         # Step 3: Convert the timeseries data to the appropriate region timezone
         self.CF_ts_df = self.__fix_timezone__(self._CF_ts_df_).tz_localize(None)

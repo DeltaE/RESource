@@ -154,7 +154,8 @@ line. `lcoe_actualCap_<tech>` (cell's own capacity) is reproduced by
 | Substations, BC | CODERS | store; CODERS EULA | Documented |
 | Lines, BC | OSM power lines and cables ≥ 110 kV | local extract `BC_power.geojson` | Completeness not checked against BC Hydro |
 | Friction per class (A1 WB6, B1 BC) | B&V WECC terrain multipliers: farmland and scrub/flat 1.00, desert/barren 1.05, wetland 1.20, suburban 1.27, urban 1.59, forest 2.25 | Black & Veatch (2014), Table 2-5, WECC column | **Sourced.** Mapping of land-cover classes to B&V types is an analyst choice |
-| Friction, classes not in B&V | water 5, sea 20, glaciers / snow and ice 10, airports 10 | analyst | **Unsourced** |
+| Friction, water | 5 (inland water), 20 (sea) | analyst | **Below the only published value found:** NREL reVX sets every open-water cell to 10 (`WATER_MULT`, Section 4.1). No source for a separate sea value |
+| Friction, glaciers / snow and ice, airports | 10 | analyst | **Unsourced.** No routing tool or cost guide reviewed gives one; reVX leaves perennial ice at 1 (Section 4.1) |
 | Tap cost (B6) | 6.18 M$ central; swept 0–20 M$ | derived from B&V (2014), Table 4-6: 230 kV substation base 1.706 M$ + 3 ring-bus line positions × 1.493 M$ (2014 USD) | Three-position layout is an analyst design assumption |
 | DEM (A10 WB6, B7 BC) | Copernicus DEM GLO-90, 1° COG tiles, EGM2008; WB6 71 of 72 tiles, BC 328 of 420 (the rest are open sea) | AWS Open Data `copernicus-dem-90m`, retrieved 15 December 2026; manifest `studies/_shared/manifests/dem/cop_dem_90.json` in the WB6 and Canada study repositories | Copernicus DEM licence (free); terms not yet copied into the manifest |
 | Slope scale and combination rule | 100 m slope, mean multiplier per pixel, max with land cover | analyst choice | Tested at 100, 250, 500 m: median premium changes ≤ 18 %, ranking unchanged |
@@ -170,12 +171,50 @@ comparison.
 
 Other reference points:
 
-* SWITCH-WECC uses multipliers normalised so that existing lines average 1.50. reVX applies
-  multipliers by slope and land use on about 90 m cells, but its values were not found.
-* BC Hydro interconnection studies give project-specific network costs: 4.3 M$ (Elko, 2016),
-  29 M$ (Long Lake, with a new 138 kV switching station), and 62–115 M$ for 2024–2025
-  studies (Class 5 estimates, accuracy as wide as +150 %/−50 %). These include network
-  upgrades beyond the tap, so the 6.18 M$ B&V value is a lower bound for a BC connection.
+* SWITCH-WECC uses multipliers normalised so that existing lines average 1.50. reVX
+  multipliers are given in Section 4.1.
+* BC Hydro system impact studies (SIS) give non-binding estimates of the network upgrade cost
+  for each project, in CAD:
+
+  | Project | Report | Size, POI | Scope | Network upgrade cost |
+  |---|---|---|---|---|
+  | Long Lake Hydro | ASP2010-T053, August 2010 | 34.2 MW, new 138 kV switching station on 1L381 | switching station, protection, 3 MVAr capacitor | 29.0 M$ |
+  | Queue 9b (name redacted) | TGI 2025-08 SIS, 20 August 2025 | 197.2 MW (189.3 MW injection), new 230 kV switching station on 2L154 | switching station, re-termination of 2L154 | 76.8 M$ (+100 %/−35 %) |
+
+  Both were read from the PDFs on 22 December 2026. Two earlier figures, 4.3 M$ (Elko, 2016)
+  and 62–115 M$ for 2024–2025 studies, were not checked again and are **[SOURCE NEEDED]**.
+  The estimates include work beyond the tap, so the 6.18 M$ B&V value is a lower bound for
+  a BC connection. In 2025 dollars the Queue 9b tap costs about 12 times the B&V value,
+  before currency and inflation adjustment.
+
+### 4.1 Published water, wetland and ice multipliers
+
+NREL reVX (`NatLabRockies/reVX`, read 22 December 2026, `main` at commit `c920d2a`) is the only
+routing tool found that publishes a water value:
+
+* `config/constants.py`: `WATER_MULT = 10.0` for NLCD class 11 (open water). In
+  `layers/dry_cost_creator.py` it is set last and replaces land use and slope. The comment
+  explains why: this avoids "super high multipliers at water body boundaries next to steep
+  slopes".
+* `config/iso_multipliers.json`, wetland: TEPPC (WECC) 1.2, MISO 1.8, Southeast 1.33,
+  SCE 2. The TEPPC set equals B&V Table 2-5 (forest 2.25, urban 1.59, slope 1.4 above 2 % and
+  1.75 above 8 %).
+* Perennial ice and snow (NLCD 12) and barren land have no class in `land_use_classes.json`.
+  `_compute_land_use_mult` leaves such cells at 1 ("Land classes without specified
+  multipliers are left a 1").
+* reVX **multiplies** land use by slope. This add-on takes the **maximum** of the two
+  (Section 3.1), which is lower on steep forest.
+
+PNNL geopath's example configuration uses the same B&V values (wetland 1.2, forest 2.25,
+barren 1.05) and sets water and perennial ice to 1. It is a quick-start example for a window
+in the Appalachians, not a calibrated study, so it is not used as a source.
+
+The MISO Transmission Cost Estimation Guide has a terrain multiplier section (2.4). Its values
+could not be read from the copies found and are not used.
+
+Consequence: water 5 is half the reVX value, and the glacier value of 10 has no published
+support. reVX sets ice to 1, but that reflects the absence of glaciers from its scope, not a
+measured cost.
 
 ## 5. Results summary
 
@@ -225,6 +264,10 @@ adds 8 USD/MWh at the median.
 Shared collector networks save 0–7 % in WB6 (computed with the earlier analyst values,
 not rerun), because ERA5 cells are about 25 km apart while the grid is a median 5 km away.
 
+A BC evidence note with a figure and its explanation is kept in the Canada study repository,
+`studies/2026-CAN/technical_note/grid_routing_BC_evidence.md`. Study results stay outside this
+public repository.
+
 The notebooks (`WB6_grid_routing.ipynb`, `BC_grid_routing.ipynb`),
 figures and earlier outputs (analyst friction values; B&V without slope) are in the study
 repositories [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) (`notebooks/studies_WB6/`) and
@@ -249,7 +292,8 @@ repositories [VRE_studies_WB6](https://github.com/eliasinul/VRE_studies_WB6) (`n
 
 1. **The class mapping and the water, snow and ice values are assumptions.** B&V gives
    terrain types, not land-cover classes. It has no class for open water, sea, glaciers or
-   airports.
+   airports. The only published water value found is reVX's 10, twice the value used here
+   (Section 4.1). No published glacier value was found.
 2. **The tap layout is a design assumption.** The tap cost is derived from B&V unit costs for
    a three-position ring bus at 230 kV. BC Hydro project studies are much higher, because
    they include network upgrades.
@@ -358,7 +402,16 @@ over a substation would then be about 4.7 M$, not 6.18 M$.
   <https://rael.berkeley.edu/old_drupal/sites/default/files/SWITCH-WECC_Documentation_October_2013.pdf>
 * Land use trade-offs in decarbonization of electricity generation in the American West
   (Black & Veatch terrain multipliers reported): <https://arxiv.org/pdf/2211.05062>
-* BC Hydro interconnection studies, for example Long Lake SIS:
-  <https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf>;
-  2025 queue 9b SIS:
+* BC Hydro (2010). *Long Lake Hydro Project: Interconnection System Impact Study.* Report
+  ASP2010-T053, August 2010. Network upgrade estimate 29.0 M$.
+  <https://www.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/long-lake-system-impact-study-report.pdf>
+* BC Hydro (2025). *Interconnection System Impact Study Report, Queue 9b.* Letter dated
+  20 August 2025. Network upgrade estimate 76.8 M$, accuracy +100 %/−35 %.
   <https://app.bchydro.com/content/dam/BCHydro/customer-portal/documents/transmission/tgi/studies/2025/tgi-2025-08-queue-9b-system-impact-study.pdf>
+* NREL reVX, least-cost transmission: `reVX/least_cost_xmission/config/constants.py`
+  (`WATER_MULT`), `config/iso_multipliers.json`, `layers/dry_cost_creator.py`.
+  <https://github.com/NatLabRockies/reVX> (commit `c920d2a`, read 22 December 2026);
+  constant documented at
+  <https://natlabrockies.github.io/reVX/_autosummary/reVX.least_cost_xmission.config.constants.WATER_MULT.html>
+* PNNL geopath, example configuration `example_data/config.toml`:
+  <https://github.com/pnnl/geopath>
